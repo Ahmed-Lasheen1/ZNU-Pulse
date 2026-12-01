@@ -19,12 +19,16 @@ export interface PlanItem {
   link?: PlanLink | null
 }
 
+// Exam start times keyed by exam date (YYYY-MM-DD -> HH:mm, Cairo time); a date without an entry has no time.
+export type ExamTimes = Record<string, string>
+
 // A schedule row as stored in the `schedules` table.
 export interface ScheduleRow {
   id: string
   title: string
   week?: string | null
   dates?: string[] | null
+  exam_times?: ExamTimes | null
   url: string | null
   type: 'study' | 'exam'
   module_id: string

@@ -9,7 +9,6 @@ import ErrorBanner from '@/shared/ui/feedback/ErrorBanner'
 import { computeStreak } from '@/features/home/streak'
 import { nextUpcomingExam } from '@/features/home/upcomingExam'
 import HomeNoticeCard from '@/features/home/HomeNoticeCard'
-import { relativeDayLabel } from '@/features/tools/schedule'
 import { quizName } from '@/features/practice/quizNames'
 import { getGuestHistory } from '@/services/history/reviewStorage'
 import { loadSavedActiveExamSummary } from '@/services/exam/activeExam'
@@ -18,6 +17,7 @@ import { fetchModuleStages } from '@/services/content/moduleStages'
 import { fetchModuleFlashcards } from '@/services/content/moduleContent'
 import { loadDueCounts, loadReviewTimes } from '@/services/flashcards/progress'
 import { ENTRANCE_PAUSE, LOGO_DELAY } from '@/shared/theme/pulseMotion'
+import { useNow } from '@/shared/hooks/useNow'
 import { NotifyPermissionButton } from '@/features/notifications'
 import { GuestSignInButton } from '@/features/account'
 import LiquidGlassCard from '@/shared/ui/glass/liquid-glass-card'
@@ -135,6 +135,8 @@ export default function Home({ dark }: { dark: boolean }) {
   const [tickerDelay, setTickerDelay] = useState(0)
   const [dueByModule, setDueByModule] = useState<Record<string, number>>({})
   const [examSchedules, setExamSchedules] = useState<any[]>([])
+  // Current time, refreshed every minute so the exam countdown stays accurate.
+  const now = useNow()
 
   // Each notice source flips its flag once it has settled, so the cards can enter together.
   const [announcementLoaded, setAnnouncementLoaded] = useState(false)
@@ -294,7 +296,7 @@ export default function Home({ dark }: { dark: boolean }) {
   const completedModules = modules.filter(m => m.status === 'completed')
   const dueModules = activeModules.filter(m => (dueByModule[m.id] || 0) > 0)
   // The exam notice is shown only once the next exam is within EXAM_NOTICE_DAYS.
-  const nextExam = nextUpcomingExam(examSchedules, activeModules)
+  const nextExam = nextUpcomingExam(examSchedules, activeModules, now)
   const upcomingExam = nextExam && nextExam.days <= EXAM_NOTICE_DAYS ? nextExam : null
   const examColor = upcomingExam && upcomingExam.days <= EXAM_URGENT_DAYS ? pt.amber : pt.cobalt
   const pausedModule = pausedExam ? modules.find(m => m.id === pausedExam.moduleId) : undefined
@@ -336,7 +338,7 @@ export default function Home({ dark }: { dark: boolean }) {
             Icon={ExamIcon}
             title={<span dir="auto">{exam.title}</span>}
             body={exam.moduleName}
-            badge={relativeDayLabel(exam.days)}
+            badge={exam.label}
             onClick={() => navigate(`/schedule?module=${exam.moduleId}&type=exam`)}
             delay={entrance.delay}
             instant={entrance.instant}

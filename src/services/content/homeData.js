@@ -23,11 +23,11 @@ export function invalidateHomeAnnouncement() {
   invalidateCache(ANNOUNCEMENT_KEY)
 }
 
-// Loads every exam schedule's title, dates and module for the Home countdown, cached for 10 minutes.
+// Loads every exam schedule's title, dates, start times and module for the Home countdown, cached for 10 minutes.
 export function fetchExamSchedules() {
   return cachedQuery(
     EXAMS_KEY,
-    () => supabase.from('schedules').select('id, title, dates, module_id').eq('type', 'exam').not('dates', 'is', null),
+    () => supabase.from('schedules').select('id, title, dates, exam_times, module_id').eq('type', 'exam').not('dates', 'is', null),
     { ttl: 10 * MINUTE }
   )
 }

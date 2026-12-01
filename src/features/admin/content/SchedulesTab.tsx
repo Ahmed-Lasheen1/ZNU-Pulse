@@ -19,11 +19,13 @@ import { PlusIcon, TrashIcon, ConstructionIcon, CalendarDotIcon, XCircleIcon } f
 import { ExamIcon } from '@/shared/icons/medicalIcons'
 import { PLAN_TOOL_ORDER, PLAN_TOOL_META, planToolColor, itemTools, itemLessonId } from '@/features/tools/schedule/planItems'
 import type { AdminModule, AdminSubject, AdminLesson, AdminContext } from '@/features/admin/common/adminTypes'
-import type { PlanItem, PlanLinkKind, ScheduleRow } from '@/features/tools/schedule/types'
+import type { ExamTimes, PlanItem, PlanLinkKind, ScheduleRow } from '@/features/tools/schedule/types'
 
+// An exam date field with its optional start time (HH:mm, Cairo time; '' = no time).
 interface DateEntry {
   id: string
   value: string
+  time: string
 }
 
 // A plan item being edited. `subjectId` and `lessonId` are the item's own choice ('' = none).
@@ -53,7 +55,7 @@ const TYPE_OPTIONS = [
 ] as const
 
 // Creates an empty (or pre-filled) exam date field.
-const createDateEntry = (value = ''): DateEntry => ({ id: crypto.randomUUID(), value })
+const createDateEntry = (value = '', time = ''): DateEntry => ({ id: crypto.randomUUID(), value, time })
 
 // Creates a plan item: new ones start on the given subject, saved ones keep their stored subject and lesson.
 function createPlanDraft(item?: PlanItem, subjectId = ''): PlanDraft {
@@ -67,6 +69,13 @@ function createPlanDraft(item?: PlanItem, subjectId = ''): PlanDraft {
     tools: itemTools(item),
     note: item.note || '',
   }
+}
+
+// Builds the saved date-to-time map from the filled exam date fields; null when no date has a time.
+function examTimesOf(entries: { date: string; time: string }[]): ExamTimes | null {
+  const times: ExamTimes = {}
+  entries.forEach(entry => { if (entry.time) times[entry.date] = entry.time })
+  return Object.keys(times).length > 0 ? times : null
 }
 
 // Admin tab for adding, editing and deleting study plans and exam schedules; an image link is optional.
@@ -97,8 +106,8 @@ export default function SchedulesTab({ dark, modules, subjects, lessons, context
     return { subjectId, lessonId }
   }
 
-  // Non-empty exam dates from the form.
-  const cleanDates = () => dates.map(d => d.value.trim()).filter(Boolean)
+  // Exam dates with their times from the form, skipping empty date fields.
+  const cleanDates = () => dates.map(d => ({ date: d.value.trim(), time: d.time })).filter(d => d.date)
 
   // Plan items with text from the form; the text falls back to the lesson title, and tools are kept only with a lesson.
   const cleanPlan = (): PlanItem[] =>
@@ -125,7 +134,7 @@ export default function SchedulesTab({ dark, modules, subjects, lessons, context
     setTitle(schedule.title)
     setUrl(schedule.url || '')
     setType(schedule.type)
-    setDates((schedule.dates && schedule.dates.length > 0 ? schedule.dates : ['']).map(value => createDateEntry(value)))
+    setDates((schedule.dates && schedule.dates.length > 0 ? schedule.dates : ['']).map(value => createDateEntry(value, schedule.exam_times?.[value] ?? '')))
     setPlan(schedule.items && schedule.items.length > 0 ? schedule.items.map(item => createPlanDraft(item)) : [createPlanDraft()])
     context.setContext({ moduleId: schedule.module_id, subjectId: '', lessonId: '' })
   }
@@ -141,9 +150,9 @@ export default function SchedulesTab({ dark, modules, subjects, lessons, context
     setPlan([createPlanDraft()])
   }
 
-  // Updates one exam date field.
-  function updateDate(id: string, value: string) {
-    setDates(prev => prev.map(d => d.id === id ? { ...d, value } : d))
+  // Updates the date or the time of one exam date field.
+  function updateDate(id: string, changes: Partial<DateEntry>) {
+    setDates(prev => prev.map(d => d.id === id ? { ...d, ...changes } : d))
   }
 
   // Adds another exam date field.
@@ -204,7 +213,8 @@ export default function SchedulesTab({ dark, modules, subjects, lessons, context
         url: url.trim() || null,
         type,
         module_id: context.moduleId,
-        dates: type === 'exam' && cleanedDates.length > 0 ? cleanedDates : null,
+        dates: type === 'exam' && cleanedDates.length > 0 ? cleanedDates.map(d => d.date) : null,
+        exam_times: type === 'exam' ? examTimesOf(cleanedDates) : null,
         items: type === 'study' && cleanedPlan.length > 0 ? cleanedPlan : null,
       }
     },
@@ -353,15 +363,37 @@ export default function SchedulesTab({ dark, modules, subjects, lessons, context
 
       {type === 'exam' && (
         <>
-          <label style={fieldLabel(pt)}>Exam Date(s) (also used for reminder notifications and the Home countdown)</label>
+          <label style={fieldLabel(pt)}>Exam date(s) and start time — time is optional and uses Egypt (Cairo) time. Also used for reminder notifications and the Home countdown</label>
           {dates.map(d => (
-            <div key={d.id} style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
+            <div key={d.id} style={{ display: 'flex', gap: 8, marginBottom: 8, flexWrap: 'wrap' }}>
               <input
                 type="date"
                 value={d.value}
-                onChange={e => updateDate(d.id, e.target.value)}
-                style={{ ...inStyle, marginBottom: 0, flex: 1 }}
+                onChange={e => updateDate(d.id, { value: e.target.value })}
+                aria-label="Exam date"
+                style={{ ...inStyle, marginBottom: 0, flex: '1 1 150px', minWidth: 0 }}
               />
+              {/* Start time field with a clear button that shows once a time is set. */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, flex: '0 0 auto' }}>
+                <input
+                  type="time"
+                  value={d.time}
+                  onChange={e => updateDate(d.id, { time: e.target.value })}
+                  aria-label="Exam start time (Cairo time)"
+                  style={{ ...inStyle, marginBottom: 0, width: 130, flex: '0 0 130px', minWidth: 0 }}
+                />
+                {d.time && (
+                  <button
+                    type="button"
+                    onClick={() => updateDate(d.id, { time: '' })}
+                    aria-label="Clear this exam's start time"
+                    title="Clear time"
+                    style={miniBtn(pt.sub)}
+                  >
+                    <XCircleIcon color={pt.sub} size={12} />
+                  </button>
+                )}
+              </div>
               <button onClick={() => removeDate(d.id)} aria-label="Remove this date" style={miniBtn(pt.danger)}>
                 <TrashIcon color={pt.danger} size={12} />
               </button>
@@ -402,7 +434,7 @@ export default function SchedulesTab({ dark, modules, subjects, lessons, context
           <span style={{ color: pt.textMuted, fontSize: 12 }}>
             · {s.type}
             {s.items && s.items.length > 0 ? ` · ${plural(s.items.length, 'item')}` : ''}
-            {s.dates && s.dates.length > 0 ? ` · ${s.dates.slice().sort().join(', ')}` : ''}
+            {s.dates && s.dates.length > 0 ? ` · ${s.dates.slice().sort().map(d => s.exam_times?.[d] ? `${d} ${s.exam_times[d]}` : d).join(', ')}` : ''}
             {!s.url ? ' · no image' : ''}
           </span>
         </AdminRow>
