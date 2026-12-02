@@ -1,35 +1,10 @@
 import { getAdminClient, sendToSubscriptions, requireCronSecret, fetchAllRows, safeHandler } from '../_lib/webpush.js'
+import { cairoInstant } from '../../src/shared/utils/cairoTime.js'
 
-const EGYPT_TIMEZONE = 'Africa/Cairo'
 const REMINDER_WINDOW_HOURS = 6
 const MAX_OVERDUE_HOURS = 24
 
-const cairoTimeZoneFormatter = new Intl.DateTimeFormat('en-US', {
-  timeZone: EGYPT_TIMEZONE,
-  timeZoneName: 'longOffset'
-})
-
-function cairoOffsetMs(instant) {
-  const offset = cairoTimeZoneFormatter
-    .formatToParts(instant)
-    .find((part) => part.type === 'timeZoneName')?.value
-  const match = offset?.match(/^GMT([+-])(\d{1,2})(?::(\d{2}))?$/)
-  if (!match) throw new Error(`Could not determine ${EGYPT_TIMEZONE} offset`)
-  const [, sign, hours, minutes = '0'] = match
-  const milliseconds = (Number(hours) * 60 + Number(minutes)) * 60 * 1000
-  return sign === '+' ? milliseconds : -milliseconds
-}
-
-function deadlineInstant(dateStr) {
-  const [year, month, day] = dateStr.split('-').map(Number)
-  const wallClockTime = Date.UTC(year, month - 1, day, 23, 59, 59)
-  let timestamp = wallClockTime
-  for (let i = 0; i < 2; i += 1) {
-    timestamp = wallClockTime - cairoOffsetMs(new Date(timestamp))
-  }
-  return new Date(timestamp)
-}
-
+// Hourly cron: reminds students about unchecked tasks whose deadline (end of day, Cairo time) is close.
 async function handler(req, res) {
   if (!requireCronSecret(req, res)) return
 
@@ -55,7 +30,7 @@ async function handler(req, res) {
   const staleIds = []
 
   tasks.forEach((t) => {
-    const hoursLeft = (deadlineInstant(t.deadline).getTime() - now) / (1000 * 60 * 60)
+    const hoursLeft = (cairoInstant(t.deadline, '24:00').getTime() - now) / (1000 * 60 * 60)
     if (hoursLeft <= REMINDER_WINDOW_HOURS && hoursLeft >= -MAX_OVERDUE_HOURS) due.push(t)
     else if (hoursLeft < -MAX_OVERDUE_HOURS) staleIds.push(t.id)
   })

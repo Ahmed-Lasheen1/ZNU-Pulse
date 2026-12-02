@@ -1,32 +1,19 @@
 import { getAdminClient, sendToSubscriptions, requireCronSecret, fetchAllRows, safeHandler } from '../_lib/webpush.js'
+import { cairoDaysFromToday, isExamSlotPast, isValidExamTime, formatExamTime } from '../../src/shared/utils/cairoTime.js'
 
-const DAY_MS = 24 * 60 * 60 * 1000
-const EGYPT_TIMEZONE = 'Africa/Cairo'
-
-const cairoDayFormatter = new Intl.DateTimeFormat('en-CA', {
-  timeZone: EGYPT_TIMEZONE,
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-})
-
-// Formats an HH:mm exam time as 12-hour text such as "9:00 AM"; empty when the value is missing or malformed.
-function formatExamTime(time) {
-  const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(time || '')
-  if (!match) return ''
-  const hours = Number(match[1])
-  return `${hours % 12 || 12}:${match[2]} ${hours >= 12 ? 'PM' : 'AM'}`
-}
-
-// Returns the earliest exam date that falls today or within the next two days (Cairo), or null.
-function nearestReminderDate(dates, todayMs) {
-  const soon = (dates || []).filter((d) => {
-    const diffDays = Math.round((Date.parse(`${d}T00:00:00Z`) - todayMs) / DAY_MS)
-    return diffDays >= 0 && diffDays <= 2
+// Returns the earliest exam date within the next two Cairo days (today included) that has not started yet, or null.
+function nearestReminderDate(schedule, now) {
+  const soon = (schedule.dates || []).filter((date) => {
+    const diffDays = cairoDaysFromToday(date, now)
+    if (diffDays < 0 || diffDays > 2) return false
+    const saved = schedule.exam_times?.[date]
+    const time = isValidExamTime(saved) ? saved : null
+    return !isExamSlotPast({ date, time }, now.getTime())
   }).sort()
   return soon[0] ?? null
 }
 
+// Daily cron: sends one push listing the exams coming up in the next two days.
 async function handler(req, res) {
   if (!requireCronSecret(req, res)) return
 
@@ -40,9 +27,9 @@ async function handler(req, res) {
     .not('dates', 'is', null)
   if (schedulesError) return res.status(500).json({ error: 'schedules query: ' + schedulesError.message })
 
-  const todayMs = Date.parse(`${cairoDayFormatter.format(new Date())}T00:00:00Z`)
+  const now = new Date()
   const upcoming = (schedules || [])
-    .map((schedule) => ({ schedule, date: nearestReminderDate(schedule.dates, todayMs) }))
+    .map((schedule) => ({ schedule, date: nearestReminderDate(schedule, now) }))
     .filter((item) => item.date)
 
   if (upcoming.length === 0) return res.status(200).json({ sent: 0, reason: 'no upcoming exams' })

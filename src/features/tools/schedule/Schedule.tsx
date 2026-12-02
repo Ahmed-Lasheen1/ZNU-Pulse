@@ -23,7 +23,7 @@ import { ExamIcon } from '@/shared/icons/medicalIcons'
 import { SECTION_GAP } from '@/shared/theme/layout'
 import StudyPlanCard from '@/features/tools/schedule/StudyPlanCard'
 import ExamScheduleCard from '@/features/tools/schedule/ExamScheduleCard'
-import { daysFromToday } from '@/features/tools/schedule/scheduleDates'
+import { examSlots, nextExamSlot, examSlotSortKey } from '@/features/tools/schedule/scheduleDates'
 import type { ScheduleRow } from '@/features/tools/schedule/types'
 
 const SCHEDULE_ACCENT = '#a78bfa'
@@ -32,6 +32,10 @@ const TASK_GAP = 16
 
 // Gap left above a card scrolled into view so the fixed header never covers it.
 const SCROLL_OFFSET = 90
+
+// Sort keys that place undated exams after upcoming ones and finished exams last (most recent first).
+const UNDATED_SORT_KEY = 1e13
+const FINISHED_SORT_BASE = 1e14
 
 interface ScheduleModule {
   id: string
@@ -49,13 +53,13 @@ const SCHEDULE_TABS: { id: ScheduleType; label: string; Icon: (p: { color: strin
   { id: 'exam', label: 'Exam Schedule', Icon: ExamIcon },
 ]
 
-// Sort key for an exam: upcoming first (soonest), then undated, then finished (most recent first).
-function examSortKey(exam: ScheduleRow) {
-  const diffs = (exam.dates || []).map(daysFromToday)
-  const upcoming = diffs.filter(d => d >= 0).sort((a, b) => a - b)
-  if (upcoming.length > 0) return upcoming[0]
-  if (diffs.length === 0) return 50000
-  return 100000 + Math.abs(Math.max(...diffs))
+// Sort key for an exam, using the same slot logic as the exam card: upcoming first (soonest), then undated, then finished (most recent first).
+function examSortKey(exam: ScheduleRow, now: number) {
+  const slots = examSlots(exam.dates, exam.exam_times)
+  const next = nextExamSlot(slots, now)
+  if (next) return examSlotSortKey(next)
+  if (slots.length === 0) return UNDATED_SORT_KEY
+  return FINISHED_SORT_BASE - examSlotSortKey(slots[slots.length - 1])
 }
 
 // Schedules page: study plans and exam schedules per module, with an optional image for each.
@@ -173,7 +177,10 @@ export default function Schedule({ dark }: { dark: boolean }) {
 
   // Only the selected module's schedules are shown, so a failed load never leaks another module's rows.
   const filtered = schedules.filter(s => s.module_id === activeModule && s.type === activeType)
-  const visible = activeType === 'exam' ? [...filtered].sort((a, b) => examSortKey(a) - examSortKey(b)) : filtered
+  const sortNow = Date.now()
+  const visible = activeType === 'exam'
+    ? [...filtered].sort((a, b) => examSortKey(a, sortNow) - examSortKey(b, sortNow))
+    : filtered
 
   return (
     <PageShell dark={dark} backFallback="/" maxWidth={900}>
