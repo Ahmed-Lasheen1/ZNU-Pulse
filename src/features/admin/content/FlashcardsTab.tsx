@@ -1,22 +1,28 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { supabase } from '@/core/supabase'
 import { fetchAllRows } from '@/core/fetchAllRows'
 import { getPulseTheme } from '@/shared/theme/premiumTheme'
 import InlineMessage from '@/shared/ui/feedback/InlineMessage'
 import SearchInput from '@/shared/ui/controls/SearchInput'
+import Badge from '@/shared/ui/display/Badge'
 import AdminSplitLayout from '@/features/admin/common/AdminSplitLayout'
 import AdminFormCard from '@/features/admin/common/AdminFormCard'
 import AdminRow from '@/features/admin/common/AdminRow'
 import AdminGroupedList from '@/features/admin/common/AdminGroupedList'
 import AdminDeleteDialog from '@/features/admin/common/AdminDeleteDialog'
+import StageChips from '@/features/admin/common/StageChips'
+import BulkStageBar from '@/features/admin/common/BulkStageBar'
 import { inStyle as adminInStyle, miniBtn, LIST_LIMIT } from '@/features/admin/common/adminStyles'
 import { useAdminMessage } from '@/features/admin/common/useAdminMessage'
 import { useAdminEntityCrud } from '@/features/admin/common/useAdminEntityCrud'
 import { useConfirmDelete } from '@/features/admin/common/useConfirmDelete'
 import { useAdminList } from '@/features/admin/common/useAdminList'
+import { useIdSelection } from '@/features/admin/common/useIdSelection'
+import { useStageOptions } from '@/features/admin/common/useStageOptions'
 import { isDuplicateText, splitDuplicates, skippedNote } from '@/features/admin/common/duplicates'
 import { PICK_MODULE_MESSAGE, REQUIRED_FIELDS_MESSAGE } from '@/features/admin/common/useAdminContext'
 import { syncContentVersions } from '@/services/content/contentVersions'
+import { useLessonStages } from '@/services/content/useLessonStages'
 import { EditIcon, ListIcon, ConstructionIcon, SearchIcon2 } from '@/shared/icons/tool-icons'
 import type { AdminModule, AdminLesson, AdminContext } from '@/features/admin/common/adminTypes'
 
@@ -26,6 +32,7 @@ interface FlashcardRow {
   lesson_id: string
   front: string
   back: string
+  stages?: string[]
   created_at: string
 }
 
@@ -36,7 +43,7 @@ interface FlashcardsTabProps {
   context: AdminContext
 }
 
-const FLASHCARD_COLUMNS = 'id, module_id, lesson_id, front, back, created_at'
+const FLASHCARD_COLUMNS = 'id, module_id, lesson_id, front, back, stages, created_at'
 const PICK_LESSON_MESSAGE = '❌ Pick a subject and lesson above first'
 const DUPLICATE_CHECK_FAILED_MESSAGE = '❌ Could not check for duplicates — try again'
 const MAX_TEXT_LENGTH = 2000
@@ -96,6 +103,9 @@ export default function FlashcardsTab({ dark, modules, lessons, context }: Flash
   const pt = getPulseTheme(dark)
   const baseStyle = adminInStyle(pt, dark)
   const { message, showMessage } = useAdminMessage(5000)
+  const stageOptions = useStageOptions(context.moduleId)
+  const { map: lessonStageMap } = useLessonStages()
+  const selection = useIdSelection()
 
   const [search, setSearch] = useState('')
   const { rows: flashcards, loading, error, refresh } = useAdminList<FlashcardRow>({
@@ -108,6 +118,7 @@ export default function FlashcardsTab({ dark, modules, lessons, context }: Flash
   const [editingId, setEditingId] = useState<string | null>(null)
   const [front, setFront] = useState('')
   const [back, setBack] = useState('')
+  const [stages, setStages] = useState<string[]>([])
   const [bulkMode, setBulkMode] = useState(true)
   const [bulkText, setBulkText] = useState('')
   const [bulkSaving, setBulkSaving] = useState(false)
@@ -115,12 +126,20 @@ export default function FlashcardsTab({ dark, modules, lessons, context }: Flash
 
   const bulkActive = bulkMode && !editingId
   const lessonTitle = (id: string) => lessons.find(l => l.id === id)?.title ?? ''
+  const stageLabel = (value: string) => stageOptions.find(s => s.value === value)?.label ?? value
+
+  // Pre-ticks the stages of the chosen lesson for a new card; an edit keeps its own stages.
+  useEffect(() => {
+    if (editingId) return
+    setStages(lessonStageMap[context.lessonId] || [])
+  }, [context.lessonId, lessonStageMap, editingId])
 
   // Loads a card into the form and moves the context bar to its lesson.
   function editCard(row: FlashcardRow) {
     setEditingId(row.id)
     setFront(row.front)
     setBack(row.back)
+    setStages(row.stages || [])
     const lesson = lessons.find(l => l.id === row.lesson_id)
     context.setContext({ moduleId: row.module_id, subjectId: lesson?.subject_id || '', lessonId: row.lesson_id })
   }
@@ -136,7 +155,7 @@ export default function FlashcardsTab({ dark, modules, lessons, context }: Flash
     table: 'flashcards',
     label: 'Flashcard',
     editingId,
-    buildPayload: () => ({ front: front.trim(), back: back.trim(), module_id: context.moduleId, lesson_id: context.lessonId }),
+    buildPayload: () => ({ front: front.trim(), back: back.trim(), module_id: context.moduleId, lesson_id: context.lessonId, stages }),
     resetForm,
     refresh,
     showMessage,
@@ -189,7 +208,7 @@ export default function FlashcardsTab({ dark, modules, lessons, context }: Flash
 
     const { error: insertError } = await supabase
       .from('flashcards')
-      .insert(fresh.map(c => ({ ...c, module_id: context.moduleId, lesson_id: context.lessonId })))
+      .insert(fresh.map(c => ({ ...c, module_id: context.moduleId, lesson_id: context.lessonId, stages })))
     setBulkSaving(false)
 
     if (insertError) return showMessage('❌ ' + insertError.message)
@@ -244,6 +263,8 @@ export default function FlashcardsTab({ dark, modules, lessons, context }: Flash
           />
         </>
       )}
+
+      <StageChips dark={dark} label="Exam stages — pre-ticked from the lesson, change freely" options={stageOptions} value={stages} onChange={setStages} />
     </AdminFormCard>
   )
 
@@ -258,6 +279,16 @@ export default function FlashcardsTab({ dark, modules, lessons, context }: Flash
         placeholder="Search flashcards..."
         wrapperStyle={{ marginBottom: 16 }}
         style={{ borderRadius: 14 }}
+      />
+
+      <BulkStageBar
+        dark={dark}
+        kind="flashcard"
+        ids={selection.ids}
+        stageOptions={stageOptions}
+        showMessage={showMessage}
+        onDone={() => { selection.clear(); refresh() }}
+        onClear={selection.clear}
       />
 
       <AdminGroupedList
@@ -279,6 +310,8 @@ export default function FlashcardsTab({ dark, modules, lessons, context }: Flash
             noun="flashcard"
             label={c.front}
             active={editingId === c.id}
+            selected={selection.has(c.id)}
+            onSelect={() => selection.toggle(c.id)}
             onEdit={() => editCard(c)}
             onDelete={() => del.requestDelete(c.id)}
           >
@@ -288,7 +321,10 @@ export default function FlashcardsTab({ dark, modules, lessons, context }: Flash
                 wordBreak: 'break-word', overflowWrap: 'anywhere',
                 display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden',
               }}>{c.front}</p>
-              <span style={{ color: pt.textMuted, fontSize: 11 }}>{lessonTitle(c.lesson_id)}</span>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+                <span style={{ color: pt.textMuted, fontSize: 11 }}>{lessonTitle(c.lesson_id)}</span>
+                {(c.stages || []).map(stage => <Badge key={stage} color={pt.indigo} variant="outline" size="sm">{stageLabel(stage)}</Badge>)}
+              </div>
             </div>
           </AdminRow>
         )}

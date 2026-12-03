@@ -1,20 +1,25 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { getPulseTheme } from '@/shared/theme/premiumTheme'
 import InlineMessage from '@/shared/ui/feedback/InlineMessage'
 import PillTabs from '@/shared/ui/controls/PillTabs'
+import Badge from '@/shared/ui/display/Badge'
 import AdminSplitLayout from '@/features/admin/common/AdminSplitLayout'
 import AdminFormCard from '@/features/admin/common/AdminFormCard'
 import AdminRow from '@/features/admin/common/AdminRow'
 import AdminGroupedList from '@/features/admin/common/AdminGroupedList'
 import AdminDeleteDialog from '@/features/admin/common/AdminDeleteDialog'
+import StageChips from '@/features/admin/common/StageChips'
+import BulkStageBar from '@/features/admin/common/BulkStageBar'
 import { inStyle as adminInStyle, fieldLabel } from '@/features/admin/common/adminStyles'
 import { useAdminMessage } from '@/features/admin/common/useAdminMessage'
 import { useAdminEntityCrud } from '@/features/admin/common/useAdminEntityCrud'
 import { useConfirmDelete } from '@/features/admin/common/useConfirmDelete'
 import { useAdminList } from '@/features/admin/common/useAdminList'
+import { useIdSelection } from '@/features/admin/common/useIdSelection'
 import { useStageOptions } from '@/features/admin/common/useStageOptions'
 import { PICK_MODULE_MESSAGE, REQUIRED_FIELDS_MESSAGE } from '@/features/admin/common/useAdminContext'
 import { syncContentVersions } from '@/services/content/contentVersions'
+import { useLessonStages } from '@/services/content/useLessonStages'
 import { ConstructionIcon, LinkIcon, UploadIcon } from '@/shared/icons/tool-icons'
 import { publishSummary, MAX_UPLOAD_BYTES } from '@/features/admin/content/publishSummary'
 import type { AdminModule, AdminSubject, AdminContext } from '@/features/admin/common/adminTypes'
@@ -26,7 +31,7 @@ interface SummaryRow {
   module_id: string
   subject_id?: string | null
   lesson_id?: string | null
-  exam_stage?: string | null
+  stages?: string[]
 }
 
 interface SummariesTabProps {
@@ -43,37 +48,49 @@ const PUBLISH_MODES = [
   { id: 'upload', label: 'Upload HTML', Icon: UploadIcon },
 ] as const
 
+// Admin tab for adding summaries by link or HTML upload, and for editing or deleting them.
 export default function SummariesTab({ dark, modules, subjects, context }: SummariesTabProps) {
   const pt = getPulseTheme(dark)
   const inStyle = adminInStyle(pt, dark)
   const { message, showMessage } = useAdminMessage(4000)
   const stageOptions = useStageOptions(context.moduleId)
+  const { map: lessonStageMap } = useLessonStages()
+  const selection = useIdSelection()
   const { rows: summaries, loading, error, refresh } = useAdminList<SummaryRow>({ table: 'summaries', moduleId: context.moduleId })
 
   const [editingId, setEditingId] = useState<string | null>(null)
   const [title, setTitle] = useState('')
   const [url, setUrl] = useState('')
-  const [examStage, setExamStage] = useState('')
+  const [stages, setStages] = useState<string[]>([])
   const [publishMode, setPublishMode] = useState<PublishMode>('link')
   const [htmlFile, setHtmlFile] = useState<File | null>(null)
   const [imageFiles, setImageFiles] = useState<File[]>([])
   const [fileInputKey, setFileInputKey] = useState(0)
   const [publishing, setPublishing] = useState(false)
 
+  const stageLabel = (value: string) => stageOptions.find(s => s.value === value)?.label ?? value
+
+  // Pre-ticks the stages of the chosen lesson for a new summary; an edit keeps its own stages.
+  useEffect(() => {
+    if (editingId) return
+    setStages(lessonStageMap[context.lessonId] || [])
+  }, [context.lessonId, lessonStageMap, editingId])
+
+  // Loads a summary into the form and moves the context bar to it.
   function editSummary(summary: SummaryRow) {
     setEditingId(summary.id)
     setPublishMode('link')
     setTitle(summary.title)
     setUrl(summary.url)
-    setExamStage(summary.exam_stage || '')
+    setStages(summary.stages || [])
     context.setContext({ moduleId: summary.module_id, subjectId: summary.subject_id || '', lessonId: summary.lesson_id || '' })
   }
 
+  // Clears the form after a save or cancel.
   function resetForm() {
     setEditingId(null)
     setTitle('')
     setUrl('')
-    setExamStage('')
     setHtmlFile(null)
     setImageFiles([])
     setFileInputKey(k => k + 1)
@@ -89,7 +106,7 @@ export default function SummariesTab({ dark, modules, subjects, context }: Summa
       module_id: context.moduleId,
       subject_id: context.subjectId || null,
       lesson_id: context.lessonId || null,
-      exam_stage: examStage || null,
+      stages,
     }),
     resetForm,
     refresh,
@@ -97,6 +114,7 @@ export default function SummariesTab({ dark, modules, subjects, context }: Summa
   })
   const del = useConfirmDelete(crud.remove)
 
+  // Validates the form and saves a summary given as a link.
   function saveSummary() {
     if (crud.saving) return
     if (!context.moduleId) return showMessage(PICK_MODULE_MESSAGE)
@@ -104,6 +122,7 @@ export default function SummariesTab({ dark, modules, subjects, context }: Summa
     crud.save()
   }
 
+  // Uploads the HTML file (and images) and saves the published summary.
   async function publishFromFile() {
     if (publishing) return
     if (!context.moduleId) return showMessage(PICK_MODULE_MESSAGE)
@@ -119,7 +138,7 @@ export default function SummariesTab({ dark, modules, subjects, context }: Summa
         subjectId: context.subjectId || null,
         subjectName: subjects.find(s => s.id === context.subjectId)?.name || null,
         lessonId: context.lessonId || null,
-        examStage: examStage || null,
+        stages,
       })
       syncContentVersions({ force: true })
       showMessage('✅ Summary published! URL: ' + result.url)
@@ -184,38 +203,49 @@ export default function SummariesTab({ dark, modules, subjects, context }: Summa
         </>
       )}
 
-      <label style={fieldLabel(pt)}>Exam Stage (optional)</label>
-      <select value={examStage} onChange={e => setExamStage(e.target.value)} style={inStyle}>
-        <option value="">No specific stage</option>
-        {stageOptions.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
-      </select>
+      <StageChips dark={dark} label="Exam stages — pre-ticked from the lesson, change freely" options={stageOptions} value={stages} onChange={setStages} />
     </AdminFormCard>
   )
 
   const list = (
-    <AdminGroupedList
-      dark={dark}
-      modules={modules}
-      items={summaries}
-      moduleOf={s => s.module_id}
-      loading={loading}
-      error={error}
-      noun="summaries"
-      emptyMessage={<><ConstructionIcon color={pt.sub} size={14} /> No summaries yet — add one on the left</>}
-      renderItem={s => (
-        <AdminRow
-          key={s.id}
-          dark={dark}
-          noun="summary"
-          label={s.title}
-          active={editingId === s.id}
-          onEdit={() => editSummary(s)}
-          onDelete={() => del.requestDelete(s.id)}
-        >
-          <span style={{ color: pt.text, fontWeight: 600 }}>{s.title}</span>
-        </AdminRow>
-      )}
-    />
+    <div>
+      <BulkStageBar
+        dark={dark}
+        kind="summary"
+        ids={selection.ids}
+        stageOptions={stageOptions}
+        showMessage={showMessage}
+        onDone={() => { selection.clear(); refresh() }}
+        onClear={selection.clear}
+      />
+
+      <AdminGroupedList
+        dark={dark}
+        modules={modules}
+        items={summaries}
+        moduleOf={s => s.module_id}
+        loading={loading}
+        error={error}
+        noun="summaries"
+        emptyMessage={<><ConstructionIcon color={pt.sub} size={14} /> No summaries yet — add one on the left</>}
+        renderItem={s => (
+          <AdminRow
+            key={s.id}
+            dark={dark}
+            noun="summary"
+            label={s.title}
+            active={editingId === s.id}
+            selected={selection.has(s.id)}
+            onSelect={() => selection.toggle(s.id)}
+            onEdit={() => editSummary(s)}
+            onDelete={() => del.requestDelete(s.id)}
+          >
+            <span style={{ color: pt.text, fontWeight: 600 }}>{s.title}</span>
+            {(s.stages || []).map(stage => <Badge key={stage} color={pt.indigo} variant="outline" size="sm">{stageLabel(stage)}</Badge>)}
+          </AdminRow>
+        )}
+      />
+    </div>
   )
 
   return (

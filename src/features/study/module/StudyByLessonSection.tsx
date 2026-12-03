@@ -16,6 +16,8 @@ import { useDoneState } from '@/shared/hooks/useDoneState'
 import { useWeakSpots } from '@/features/practice'
 import { useLessonCompletion } from '@/features/study/module/useLessonCompletion'
 import { fetchModuleQuestions } from '@/services/content/moduleContent'
+import { stageLessonTitle } from '@/services/content/lessonStages'
+import { useLessonStages } from '@/services/content/useLessonStages'
 import { WEAK_BELOW } from '@/services/history/weakSpots'
 
 interface AccordionSubject {
@@ -53,6 +55,7 @@ const doneKey = (moduleId: string) => `module_lessons_done_${moduleId}`
 
 // Subject accordion that expands to lesson rows with a done checkbox and Summary/Flashcards/Practice actions.
 // Lessons tick themselves once studied (and can be unticked); struggling lessons carry an accuracy badge.
+// Inside an exam stage a lesson shows its stage-specific name when one was set.
 export default function StudyByLessonSection({
   dark, moduleId, stage, subjects, lessons, lessonQuestionIds, lessonFlashcardIds, lessonSummaries, onOpenSummary
 }: StudyByLessonSectionProps) {
@@ -61,6 +64,7 @@ export default function StudyByLessonSection({
   const [openSubjectId, setOpenSubjectId] = useState<string | null>(null)
   const [openPickerLessonId, setOpenPickerLessonId] = useState<string | null>(null)
   const [moduleQuestions, setModuleQuestions] = useState<any[]>([])
+  const { titles: stageTitles } = useLessonStages()
   const lessonAccuracy = useWeakSpots(moduleQuestions)
   const completedLessons = useLessonCompletion(moduleId, lessons.map(l => l.id))
   const { isDone: isLessonDone, toggle: toggleDone } = useDoneState(doneKey(moduleId), completedLessons)
@@ -77,8 +81,11 @@ export default function StudyByLessonSection({
     return () => { ignore = true }
   }, [moduleId])
 
-  // Carries the selected exam stage into the MCQ page, like the simulator link does.
+  // Carries the selected exam stage into the MCQ and flashcards pages, like the simulator link does.
   const stageQuery = stage ? `&stage=${encodeURIComponent(stage)}` : ''
+
+  // The lesson's name for the selected stage (its normal title outside a stage).
+  const lessonName = (lesson: AccordionLesson) => stageLessonTitle(lesson, stage ?? 'all', stageTitles)
 
   const bySubject = subjects
     .map(sub => ({ sub, lessonsForSub: lessons.filter(l => l.subject_id === sub.id) }))
@@ -96,7 +103,7 @@ export default function StudyByLessonSection({
   }
   // Opens the flashcards study session of one lesson.
   function studyFlashcards(lessonId: string) {
-    navigate(`/flashcards?module=${moduleId}&lesson=${lessonId}`)
+    navigate(`/flashcards?module=${moduleId}&lesson=${lessonId}${stageQuery}`)
   }
   // Opens the lesson's only summary, or toggles the picker when it has several.
   function handleSummary(lessonId: string, list: AccordionSummary[]) {
@@ -153,6 +160,7 @@ export default function StudyByLessonSection({
                 const weak = hasQuestions && !!stat && stat.accuracy < WEAK_BELOW
                 const weakColor = stat ? accuracyColor(stat.accuracy, pt) : pt.textMuted
                 const isDone = isLessonDone(lesson.id)
+                const name = lessonName(lesson)
                 return (
                   <div key={lesson.id}>
                     <PulseGlassRow dark={dark} radius={12}>
@@ -162,7 +170,7 @@ export default function StudyByLessonSection({
                             dark={dark}
                             checked={isDone}
                             onChange={() => toggleDone(lesson.id)}
-                            label={`Mark ${lesson.title} as done`}
+                            label={`Mark ${name} as done`}
                             color={pt.success}
                             checkColor={onDone}
                             tabIndex={open ? 0 : -1}
@@ -174,7 +182,7 @@ export default function StudyByLessonSection({
                           <span className="study-lesson-title" style={{
                             color: isDone ? pt.textMuted : pt.textPrimary, fontSize: 13, fontWeight: 600,
                             textDecoration: isDone ? 'line-through' : 'none',
-                          }}>{lesson.title}</span>
+                          }}>{name}</span>
                           {weak && (
                             <span
                               className="study-lesson-badge"

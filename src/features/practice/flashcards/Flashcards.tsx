@@ -12,7 +12,7 @@ import { resolveModule } from '@/services/content/modules'
 import { fetchLessonsForModule } from '@/services/content/lessons'
 import { fetchSubjectsForModule } from '@/services/content/subjects'
 import { fetchModuleStages } from '@/services/content/moduleStages'
-import { fetchLessonStageMap, inStage } from '@/services/content/lessonStages'
+import { fetchLessonStageMap, inStage, stageLessonTitle } from '@/services/content/lessonStages'
 import { loadProgress, saveReview, syncProgress } from '@/services/flashcards/progress'
 import { SESSION_SIZE, buildPracticeSession, buildSession, emptyCard, fromStored, isDue, newerProgress, reviewCard, toStored, type Answer, type ProgressMap, } from '@/services/flashcards/scheduler'
 import { FLASHCARD_ACCENT } from '@/shared/theme/accents'
@@ -20,7 +20,7 @@ import FlashcardStudy from '@/features/practice/flashcards/FlashcardStudy'
 import FlashcardsBrowse, { type SubjectGroup } from '@/features/practice/flashcards/FlashcardsBrowse'
 
 interface FlashcardModule { id: string; name: string; icon?: string | null; color: string; status: 'active' | 'completed' }
-interface FlashcardRow { id: string; lesson_id: string; front: string; back: string; created_at: string }
+interface FlashcardRow { id: string; lesson_id: string; front: string; back: string; created_at: string; stages?: string[] }
 interface FlashcardLesson { id: string; title: string; subject_id: string }
 interface FlashcardSubject { id: string; name: string; icon?: string | null; color?: string | null }
 // `lessonId` and `subjectId` are both null for the "study all due" session; `practice` sessions never change the saved schedule.
@@ -44,6 +44,7 @@ function ModuleFlashcards({ mod, dark, stage: initialStage, initialLessonId }: {
   const [stages, setStages] = useState<any[]>([])
   const [activeStage, setActiveStage] = useState(initialStage)
   const [lessonStageMap, setLessonStageMap] = useState<Record<string, string[]>>({})
+  const [lessonStageTitles, setLessonStageTitles] = useState<Record<string, string>>({})
   const [progress, setProgress] = useState<ProgressMap>({})
   const [loading, setLoading] = useState(true)
   const [progressLoaded, setProgressLoaded] = useState(false)
@@ -70,6 +71,7 @@ function ModuleFlashcards({ mod, dark, stage: initialStage, initialLessonId }: {
       if (cardsRes.data) setCards(cardsRes.data)
       setLessons(lessonsRes.lessons)
       setLessonStageMap(stageRes.map)
+      setLessonStageTitles(stageRes.titles)
       setSubjects(subjectsRes.subjects)
       setStages(stagesRes)
       if (cardsRes.error || lessonsRes.error || subjectsRes.error) setLoadError(true)
@@ -111,19 +113,21 @@ function ModuleFlashcards({ mod, dark, stage: initialStage, initialLessonId }: {
     }
   }, [userId, mod.id])
 
-  // Lessons that have cards, and the stages that contain at least one of them.
-  const lessonsWithCards = useMemo(() => lessons.filter(l => cards.some(c => c.lesson_id === l.id)), [lessons, cards])
+  // Stages that contain at least one card (cards carry their own stage tags).
   const visibleStages = useMemo(
-    () => stages.filter(s => lessonsWithCards.some(l => inStage({ lesson_id: l.id }, s.value, lessonStageMap))),
-    [stages, lessonsWithCards, lessonStageMap]
+    () => stages.filter(s => cards.some(c => inStage(c, s.value, lessonStageMap))),
+    [stages, cards, lessonStageMap]
   )
   const stage = loading || activeStage === 'all' || visibleStages.some(s => s.value === activeStage) ? activeStage : 'all'
 
-  // Cards of the lessons shown for the current stage (used by the "study all due" session).
-  const visibleCards = useMemo(() => {
-    const lessonIds = new Set(lessons.filter(l => inStage({ lesson_id: l.id }, stage, lessonStageMap)).map(l => l.id))
-    return cards.filter(c => lessonIds.has(c.lesson_id))
-  }, [cards, lessons, lessonStageMap, stage])
+  // Cards of the current stage (used by the "study all due" session).
+  const visibleCards = useMemo(
+    () => cards.filter(c => inStage(c, stage, lessonStageMap)),
+    [cards, lessonStageMap, stage]
+  )
+
+  // A lesson's name for the current stage (falls back to its normal title).
+  const lessonName = (lesson: FlashcardLesson) => stageLessonTitle(lesson, stage, lessonStageTitles)
 
   // Starts a session for a card list: due and new cards first, or a "review anyway" practice session when none are left.
   function begin(pool: FlashcardRow[], meta: Pick<Session, 'lessonId' | 'subjectId' | 'title'>, run: number, fromLink = false) {
@@ -139,23 +143,22 @@ function ModuleFlashcards({ mod, dark, stage: initialStage, initialLessonId }: {
     window.scrollTo({ top: 0 })
   }
 
-  // Starts a session for one lesson.
+  // Starts a session for the cards of one lesson in the current stage.
   function start(lessonId: string, run = 0, fromLink = false) {
+    const lesson = lessons.find(l => l.id === lessonId)
     begin(
-      cards.filter(c => c.lesson_id === lessonId),
-      { lessonId, subjectId: null, title: lessons.find(l => l.id === lessonId)?.title || 'Flashcards' },
+      cards.filter(c => c.lesson_id === lessonId && inStage(c, stage, lessonStageMap)),
+      { lessonId, subjectId: null, title: lesson ? lessonName(lesson) : 'Flashcards' },
       run,
       fromLink
     )
   }
 
-  // Starts a session for every lesson of a subject in the current stage.
+  // Starts a session for the cards of every lesson of a subject in the current stage.
   function startSubject(subjectId: string, run = 0) {
-    const lessonIds = new Set(
-      lessons.filter(l => l.subject_id === subjectId && inStage({ lesson_id: l.id }, stage, lessonStageMap)).map(l => l.id)
-    )
+    const lessonIds = new Set(lessons.filter(l => l.subject_id === subjectId).map(l => l.id))
     begin(
-      cards.filter(c => lessonIds.has(c.lesson_id)),
+      cards.filter(c => lessonIds.has(c.lesson_id) && inStage(c, stage, lessonStageMap)),
       { lessonId: null, subjectId, title: subjects.find(s => s.id === subjectId)?.name || 'Flashcards' },
       run
     )
@@ -234,12 +237,12 @@ function ModuleFlashcards({ mod, dark, stage: initialStage, initialLessonId }: {
   const groups: SubjectGroup[] = subjects
     .map(subject => {
       const rows = lessons
-        .filter(l => l.subject_id === subject.id && inStage({ lesson_id: l.id }, stage, lessonStageMap))
+        .filter(l => l.subject_id === subject.id)
         .map(lesson => {
-          const lessonCards = cards.filter(c => c.lesson_id === lesson.id)
+          const lessonCards = cards.filter(c => c.lesson_id === lesson.id && inStage(c, stage, lessonStageMap))
           const due = lessonCards.filter(c => progress[c.id] && isDue(progress[c.id], now)).length
           const fresh = lessonCards.filter(c => !progress[c.id]).length
-          return { lesson, total: lessonCards.length, due, toStudy: due + fresh }
+          return { lesson: { ...lesson, title: lessonName(lesson) }, total: lessonCards.length, due, toStudy: due + fresh }
         })
         .filter(row => row.total > 0)
       return {

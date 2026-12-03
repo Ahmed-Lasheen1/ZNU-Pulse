@@ -22,7 +22,8 @@ import { useWeakSpots } from '@/features/practice/mcq/useWeakSpots'
 import SimulatorCard from '@/features/practice/SimulatorCard'
 import { MCQ_ACCENT } from '@/shared/theme/accents'
 import { ON_ACCENT } from '@/shared/theme/tokens'
-import { stagesOf, inStage } from '@/services/content/lessonStages'
+import { stagesOf, inStage, stageLessonTitle } from '@/services/content/lessonStages'
+import { useLessonStages } from '@/services/content/useLessonStages'
 import { simulatorPool, simulatorTotal, QUIZ_MAX_QUESTIONS } from '@/services/exam/stageSimulator'
 import { WEAK_BELOW } from '@/services/history/weakSpots'
 import { quizName } from '@/features/practice/quizNames'
@@ -147,6 +148,7 @@ export default function MCQBrowse({
   const hoverTint = glassHoverTint(dark)
   const [expandedSubjectId, setExpandedSubjectId] = useState<string | null>(null)
   const lessonAccuracy = useWeakSpots(questions)
+  const { titles: stageTitles } = useLessonStages()
 
   // The accent and the module color as text/icon colors, adjusted to stay readable in the current mode (fills keep the original).
   const mcqText = adaptColor(MCQ_ACCENT, dark)
@@ -154,6 +156,9 @@ export default function MCQBrowse({
 
   const tabAccentColor = activeModuleObj?.color || pt.cobalt
   const stageActive = activeStage !== 'all'
+
+  // A lesson's name for the selected stage (its normal title when none was set).
+  const lessonName = (lesson: { id: string; title: string }) => stageLessonTitle(lesson, activeStage, stageTitles)
 
   const stagesWithQuestions = new Set(questions.flatMap(q => stagesOf(q, lessonStageMap)))
   const visibleStages = stages.filter(s => stagesWithQuestions.has(s.value))
@@ -346,7 +351,7 @@ export default function MCQBrowse({
                 borderTop: i === 0 ? 'none' : `1px solid ${pt.border}`
               }}>
                 <div style={{ minWidth: 0, flex: 1 }}>
-                  <div style={{ color: pt.textPrimary, fontWeight: 700, fontSize: 14, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{lesson.title}</div>
+                  <div style={{ color: pt.textPrimary, fontWeight: 700, fontSize: 14, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{lessonName(lesson)}</div>
                   <div style={{ color: pt.textMuted, fontSize: 11.5, marginTop: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {subject.name} · {plural(stat.answered, 'answer')}
                   </div>
@@ -395,7 +400,7 @@ export default function MCQBrowse({
           >
             {lessonRows.map(({ lesson, count: lessonQCount }) => (
               <AccordionRow key={lesson.id} dark={dark} onClick={() => onStartQuiz('practice', null, lesson.id)}>
-                <span style={{ color: pt.textPrimary, fontSize: 13, fontWeight: 600, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{lesson.title}</span>
+                <span style={{ color: pt.textPrimary, fontSize: 13, fontWeight: 600, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{lessonName(lesson)}</span>
                 <span style={{ color: pt.textMuted, fontSize: 11, flexShrink: 0 }}>{countLabel(lessonQCount)}</span>
               </AccordionRow>
             ))}

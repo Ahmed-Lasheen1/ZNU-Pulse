@@ -13,7 +13,7 @@ const FLASHCARDS = 'flashcards:'
 export const SIMULATOR_KEY = 'simulator:'
 const KEY_PREFIXES = [QUESTIONS, ANSWER_KEYS, SUMMARIES, FACETS, FILES, FLASHCARDS, SIMULATOR_KEY]
 
-const QUESTION_COLUMNS = 'id, question, option_a, option_b, option_c, option_d, exam_type, exam_stage, module_id, subject_id, lesson_id, source, created_at'
+const QUESTION_COLUMNS = 'id, question, option_a, option_b, option_c, option_d, exam_type, exam_stage, module_id, subject_id, lesson_id, source, created_at, stages'
 
 // Loads a module's questions (without answers), cached for 30 minutes.
 export function fetchModuleQuestions(moduleId, onUpdate) {
@@ -35,7 +35,7 @@ export function fetchModuleFlashcards(moduleId, onUpdate) {
     `${FLASHCARDS}${moduleId}`,
     () => fetchAllRows(() => supabase
       .from('flashcards')
-      .select('id, lesson_id, front, back, created_at')
+      .select('id, lesson_id, front, back, created_at, stages')
       .eq('module_id', moduleId)
       .order('created_at')
       .order('id')),
@@ -77,7 +77,7 @@ export function fetchModuleSummaries(moduleId, onUpdate) {
   )
 }
 
-// Loads the content facets (kind, type, stage, lesson) that decide what a module page shows.
+// Loads the content facets (kind, type, stage tags, lesson) that decide what a module page shows.
 export function fetchModuleFacets(moduleId, onUpdate) {
   return cachedQuery(
     `${FACETS}${moduleId}`,

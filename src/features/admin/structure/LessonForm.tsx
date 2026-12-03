@@ -3,14 +3,14 @@ import { supabase } from '@/core/supabase'
 import { getPulseTheme } from '@/shared/theme/premiumTheme'
 import IconPicker from '@/features/admin/common/IconPicker'
 import AdminFormCard from '@/features/admin/common/AdminFormCard'
+import StageChips from '@/features/admin/common/StageChips'
+import ConfirmDialog from '@/shared/ui/feedback/ConfirmDialog'
 import { inStyle as adminInStyle, fieldLabel } from '@/features/admin/common/adminStyles'
 import { useAdminEntityCrud } from '@/features/admin/common/useAdminEntityCrud'
-import { useStageOptions, type StageOption } from '@/features/admin/common/useStageOptions'
+import { useStageOptions } from '@/features/admin/common/useStageOptions'
 import { REQUIRED_FIELDS_MESSAGE } from '@/features/admin/common/useAdminContext'
 import { fetchLessonStageMap, invalidateLessonStagesCache } from '@/services/content/lessonStages'
-import { CheckCircleIcon } from '@/shared/icons/tool-icons'
 import type { AdminModule, AdminSubject, AdminLesson } from '@/features/admin/common/adminTypes'
-import { FALLBACK_STAGE_COLOR } from '@/features/admin/common/adminHelpers'
 
 interface LessonFormProps {
   dark: boolean
@@ -24,7 +24,7 @@ interface LessonFormProps {
   onLessonSaved?: (lessonId: string) => void
 }
 
-// Form for adding or editing a lesson, including its exam stages.
+// Form for adding or editing a lesson, including the exam stages it belongs to and its optional name in each stage.
 export default function LessonForm({ dark, lesson, module, subject, showMessage, onSaved, onDone, onLessonSaved }: LessonFormProps) {
   const pt = getPulseTheme(dark)
   const inStyle = adminInStyle(pt, dark)
@@ -35,12 +35,26 @@ export default function LessonForm({ dark, lesson, module, subject, showMessage,
   const [title, setTitle] = useState(lesson?.title ?? '')
   const [icon, setIcon] = useState(lesson?.icon || '')
   const [stages, setStages] = useState<string[]>([])
+  const [stageTitles, setStageTitles] = useState<Record<string, string>>({})
+  // Stages the lesson had when the form opened, used to detect removals.
+  const [savedStages, setSavedStages] = useState<string[]>([])
+  const [confirmRemovalOpen, setConfirmRemovalOpen] = useState(false)
 
+  // Loads the lesson's saved stages and stage names when editing.
   useEffect(() => {
     if (!lessonId) return
     let ignore = false
-    fetchLessonStageMap().then(({ map }) => {
-      if (!ignore) setStages(map[lessonId] || [])
+    fetchLessonStageMap().then(({ map, titles }) => {
+      if (ignore) return
+      const current: string[] = map[lessonId] || []
+      const names: Record<string, string> = {}
+      current.forEach(stage => {
+        const name = titles[`${lessonId}:${stage}`]
+        if (name) names[stage] = name
+      })
+      setStages(current)
+      setSavedStages(current)
+      setStageTitles(names)
     })
     return () => { ignore = true }
   }, [lessonId])
@@ -50,32 +64,32 @@ export default function LessonForm({ dark, lesson, module, subject, showMessage,
     setTitle('')
     setIcon('')
     setStages([])
+    setStageTitles({})
+    setSavedStages([])
     onDone()
   }
 
-  // Adds or removes an exam stage from the lesson being edited.
-  function toggleStage(value: string) {
-    setStages(prev => prev.includes(value) ? prev.filter(v => v !== value) : [...prev, value])
-  }
-
-  // Makes the lesson's saved stages match the selection (adds missing rows, removes unselected ones).
+  // Applies the stage changes: new stages tag the lesson's items, removed stages untag them, and kept stages only update their name.
   async function syncLessonStages(id: string) {
-    const { data: existing, error: readError } = await supabase.from('lesson_exam_stages').select('stage').eq('lesson_id', id)
+    const { data: existing, error: readError } = await supabase.from('lesson_exam_stages').select('stage, title').eq('lesson_id', id)
     if (readError) return { error: readError }
 
-    const have = new Set<string>((existing || []).map((r: any) => r.stage))
-    const want = new Set(stages)
-    const toRemove = [...have].filter(s => !want.has(s))
-    const toAdd = [...want].filter(s => !have.has(s))
+    const have = new Map<string, string>((existing || []).map((r: any) => [r.stage, r.title || '']))
 
-    if (toRemove.length > 0) {
-      const { error } = await supabase.from('lesson_exam_stages').delete().eq('lesson_id', id).in('stage', toRemove)
-      if (error) return { error }
+    for (const stage of stages) {
+      const stageTitle = (stageTitles[stage] || '').trim()
+      if (!have.has(stage)) {
+        const { error } = await supabase.rpc('admin_set_lesson_stage', { p_lesson_id: id, p_stage: stage, p_include: true, p_title: stageTitle || null })
+        if (error) return { error }
+      } else if (have.get(stage) !== stageTitle) {
+        const { error } = await supabase.from('lesson_exam_stages').update({ title: stageTitle || null }).eq('lesson_id', id).eq('stage', stage)
+        if (error) return { error }
+      }
     }
-    if (toAdd.length > 0) {
-      const { error } = await supabase
-        .from('lesson_exam_stages')
-        .upsert(toAdd.map(stage => ({ lesson_id: id, stage })), { onConflict: 'lesson_id,stage', ignoreDuplicates: true })
+
+    for (const stage of have.keys()) {
+      if (stages.includes(stage)) continue
+      const { error } = await supabase.rpc('admin_set_lesson_stage', { p_lesson_id: id, p_stage: stage, p_include: false, p_title: null })
       if (error) return { error }
     }
     return { error: null }
@@ -114,62 +128,66 @@ export default function LessonForm({ dark, lesson, module, subject, showMessage,
     },
   })
 
-  // Validates the form and saves the lesson.
+  // Validates the form and saves; removing a stage from a lesson asks for confirmation first.
   function save() {
     if (crud.saving) return
     if (!title) return showMessage(REQUIRED_FIELDS_MESSAGE)
+    const removed = savedStages.filter(stage => !stages.includes(stage))
+    if (editing && removed.length > 0) {
+      setConfirmRemovalOpen(true)
+      return
+    }
     crud.save()
   }
 
-  const options: StageOption[] = [
-    ...stageOptions,
-    ...stages
-      .filter(v => !stageOptions.some(o => o.value === v))
-      .map(v => ({ value: v, label: v, color: FALLBACK_STAGE_COLOR })),
-  ]
+  // Readable name of an exam stage value.
+  const stageLabel = (value: string) => stageOptions.find(o => o.value === value)?.label ?? value
 
   return (
-    <AdminFormCard
-      dark={dark}
-      noun="Lesson"
-      description={`In ${module.name} › ${subject.name}`}
-      editing={editing}
-      addLabel="Add Lesson"
-      saving={crud.saving}
-      onSave={save}
-      onCancel={editing ? resetForm : undefined}
-    >
-      <input placeholder="Lesson title" value={title} onChange={e => setTitle(e.target.value)} style={inStyle} />
-      <IconPicker value={icon} onChange={setIcon} inStyle={inStyle} pt={pt} />
+    <>
+      <AdminFormCard
+        dark={dark}
+        noun="Lesson"
+        description={`In ${module.name} › ${subject.name}`}
+        editing={editing}
+        addLabel="Add Lesson"
+        saving={crud.saving}
+        onSave={save}
+        onCancel={editing ? resetForm : undefined}
+      >
+        <input placeholder="Lesson title" value={title} onChange={e => setTitle(e.target.value)} style={inStyle} />
+        <IconPicker value={icon} onChange={setIcon} inStyle={inStyle} pt={pt} />
 
-      {options.length > 0 && (
-        <div style={{ marginBottom: 12 }}>
-          <label style={fieldLabel(pt)}>Exam stages (optional)</label>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-            {options.map(stage => {
-              const on = stages.includes(stage.value)
-              return (
-                <button
-                  key={stage.value}
-                  type="button"
-                  onClick={() => toggleStage(stage.value)}
-                  aria-pressed={on}
-                  style={{
-                    display: 'inline-flex', alignItems: 'center', gap: 6, padding: '7px 14px', borderRadius: 999,
-                    cursor: 'pointer', fontFamily: 'inherit', fontSize: 12, fontWeight: 700,
-                    border: `1.5px solid ${on ? stage.color : pt.border}`,
-                    background: on ? `${stage.color}22` : 'transparent',
-                    color: on ? stage.color : pt.sub
-                  }}
-                >
-                  {on && <CheckCircleIcon color={stage.color} size={13} />}
-                  {stage.label}
-                </button>
-              )
-            })}
+        <StageChips dark={dark} label="Exam stages (optional) — adding a stage tags every item of this lesson" options={stageOptions} value={stages} onChange={setStages} />
+
+        {stages.length > 0 && (
+          <div style={{ marginBottom: 12 }}>
+            <label style={fieldLabel(pt)}>Lesson name inside a stage (optional)</label>
+            {stages.map(stage => (
+              <input
+                key={stage}
+                dir="auto"
+                placeholder={`Name in ${stageLabel(stage)} — leave empty to use the lesson title`}
+                value={stageTitles[stage] || ''}
+                maxLength={80}
+                onChange={e => setStageTitles(prev => ({ ...prev, [stage]: e.target.value }))}
+                style={{ ...inStyle, marginBottom: 8 }}
+              />
+            ))}
           </div>
-        </div>
-      )}
-    </AdminFormCard>
+        )}
+      </AdminFormCard>
+
+      <ConfirmDialog
+        dark={dark}
+        open={confirmRemovalOpen}
+        title="Remove this lesson from a stage?"
+        message="The stage tag will be removed from every question, flashcard, summary and file of this lesson. The lesson itself stays."
+        confirmLabel="Remove and save"
+        confirmColor={pt.danger}
+        onCancel={() => setConfirmRemovalOpen(false)}
+        onConfirm={() => { setConfirmRemovalOpen(false); crud.save() }}
+      />
+    </>
   )
 }

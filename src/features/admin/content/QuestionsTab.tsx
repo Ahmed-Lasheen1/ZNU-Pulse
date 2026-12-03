@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react'
+import { useState, useEffect, type CSSProperties } from 'react'
 import { supabase } from '@/core/supabase'
 import { getPulseTheme, pulseFonts } from '@/shared/theme/premiumTheme'
 import InlineMessage from '@/shared/ui/feedback/InlineMessage'
@@ -10,16 +10,20 @@ import AdminFormCard from '@/features/admin/common/AdminFormCard'
 import AdminRow from '@/features/admin/common/AdminRow'
 import AdminGroupedList from '@/features/admin/common/AdminGroupedList'
 import AdminDeleteDialog from '@/features/admin/common/AdminDeleteDialog'
+import StageChips from '@/features/admin/common/StageChips'
+import BulkStageBar from '@/features/admin/common/BulkStageBar'
 import { inStyle as adminInStyle, fieldLabel, miniBtn, LIST_LIMIT } from '@/features/admin/common/adminStyles'
 import type { PulseTheme } from '@/shared/theme/types'
 import { useAdminMessage } from '@/features/admin/common/useAdminMessage'
 import { useAdminEntityCrud } from '@/features/admin/common/useAdminEntityCrud'
 import { useConfirmDelete } from '@/features/admin/common/useConfirmDelete'
 import { useAdminList } from '@/features/admin/common/useAdminList'
+import { useIdSelection } from '@/features/admin/common/useIdSelection'
 import { useStageOptions } from '@/features/admin/common/useStageOptions'
 import { isDuplicateText, splitDuplicates, skippedNote } from '@/features/admin/common/duplicates'
 import { PICK_MODULE_MESSAGE, REQUIRED_FIELDS_MESSAGE } from '@/features/admin/common/useAdminContext'
 import { syncContentVersions } from '@/services/content/contentVersions'
+import { useLessonStages } from '@/services/content/useLessonStages'
 import { EditIcon, ListIcon, ConstructionIcon, SearchIcon2 } from '@/shared/icons/tool-icons'
 import type { AdminModule, AdminContext } from '@/features/admin/common/adminTypes'
 
@@ -30,7 +34,7 @@ interface QuestionRow {
   subject_id?: string | null
   lesson_id?: string | null
   exam_type: string
-  exam_stage?: string | null
+  stages?: string[]
   source?: string | null
   created_at: string
 }
@@ -44,7 +48,6 @@ interface QuestionDraft {
   correct: string
   explanation: string
   examType: string
-  examStage: string
   source: string
 }
 
@@ -57,7 +60,7 @@ interface QuestionPayload {
   correct: string
   explanation: string
   exam_type: string
-  exam_stage: string | null
+  stages: string[]
   module_id: string
   subject_id: string | null
   lesson_id: string | null
@@ -72,12 +75,12 @@ interface QuestionsTabProps {
   context: AdminContext
 }
 
-const QUESTION_COLUMNS = 'id, question, module_id, subject_id, lesson_id, exam_type, exam_stage, source, created_at'
+const QUESTION_COLUMNS = 'id, question, module_id, subject_id, lesson_id, exam_type, stages, source, created_at'
 const DUPLICATE_CHECK_FAILED_MESSAGE = '❌ Could not check for duplicates — try again'
 
 const EMPTY_DRAFT: QuestionDraft = {
   question: '', optionA: '', optionB: '', optionC: '', optionD: '',
-  correct: 'a', explanation: '', examType: 'both', examStage: '', source: '',
+  correct: 'a', explanation: '', examType: 'both', source: '',
 }
 
 const OPTION_FIELDS = [
@@ -185,6 +188,8 @@ export default function QuestionsTab({ dark, modules, context }: QuestionsTabPro
   const compactLabel: CSSProperties = { ...fieldLabel(pt), fontSize: 11, marginBottom: 3 }
   const { message, showMessage } = useAdminMessage(5000)
   const stageOptions = useStageOptions(context.moduleId)
+  const { map: lessonStageMap } = useLessonStages()
+  const selection = useIdSelection()
 
   const [search, setSearch] = useState('')
   const { rows: questions, loading, error, refresh } = useAdminList<QuestionRow>({
@@ -196,12 +201,19 @@ export default function QuestionsTab({ dark, modules, context }: QuestionsTabPro
 
   const [editingId, setEditingId] = useState<string | null>(null)
   const [draft, setDraft] = useState<QuestionDraft>(EMPTY_DRAFT)
+  const [stages, setStages] = useState<string[]>([])
   const [bulkMode, setBulkMode] = useState(true)
   const [bulkText, setBulkText] = useState('')
   const [bulkSaving, setBulkSaving] = useState(false)
   const [checking, setChecking] = useState(false)
 
   const bulkActive = bulkMode && !editingId
+
+  // Pre-ticks the stages of the chosen lesson for a new question; an edit keeps its own stages.
+  useEffect(() => {
+    if (editingId) return
+    setStages(lessonStageMap[context.lessonId] || [])
+  }, [context.lessonId, lessonStageMap, editingId])
 
   // Updates one field of the single-question form.
   function setField<K extends keyof QuestionDraft>(key: K, value: QuestionDraft[K]) {
@@ -223,23 +235,23 @@ export default function QuestionsTab({ dark, modules, context }: QuestionsTabPro
       correct: full.correct || 'a',
       explanation: full.explanation || '',
       examType: full.exam_type,
-      examStage: full.exam_stage || '',
       source: full.source || '',
     })
+    setStages(full.stages || [])
     context.setContext({ moduleId: full.module_id, subjectId: full.subject_id || '', lessonId: full.lesson_id || '' })
   }
 
   // Clears the form after a save or cancel, keeping the scope settings for the next question.
   function resetForm() {
     setEditingId(null)
-    setDraft(prev => ({ ...EMPTY_DRAFT, examType: prev.examType, examStage: prev.examStage, source: prev.source }))
+    setDraft(prev => ({ ...EMPTY_DRAFT, examType: prev.examType, source: prev.source }))
   }
 
   // Module, lesson and tag fields shared by single and bulk saves.
   function scopeFields() {
     return {
       exam_type: draft.examType,
-      exam_stage: draft.examStage || null,
+      stages,
       module_id: context.moduleId,
       subject_id: context.subjectId || null,
       lesson_id: context.lessonId || null,
@@ -274,11 +286,12 @@ export default function QuestionsTab({ dark, modules, context }: QuestionsTabPro
       p_correct: p.correct,
       p_explanation: p.explanation,
       p_exam_type: p.exam_type,
-      p_exam_stage: p.exam_stage,
+      p_exam_stage: null,
       p_module_id: p.module_id,
       p_subject_id: p.subject_id,
       p_lesson_id: p.lesson_id,
       p_source: p.source,
+      p_stages: p.stages,
     }),
   })
   const del = useConfirmDelete(crud.remove)
@@ -403,18 +416,13 @@ export default function QuestionsTab({ dark, modules, context }: QuestionsTabPro
         </>
       )}
 
-      <div className="admin-form-row-3">
+      <StageChips dark={dark} label="Exam stages — pre-ticked from the lesson, change freely" options={stageOptions} value={stages} onChange={setStages} />
+
+      <div className="admin-form-row-2">
         <div>
           <label style={compactLabel}>Use in</label>
           <select value={draft.examType} onChange={e => setField('examType', e.target.value)} style={selectStyle}>
             {EXAM_TYPES.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
-          </select>
-        </div>
-        <div>
-          <label style={compactLabel}>Exam stage</label>
-          <select value={draft.examStage} onChange={e => setField('examStage', e.target.value)} style={selectStyle}>
-            <option value="">No specific stage</option>
-            {stageOptions.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
           </select>
         </div>
         <div>
@@ -441,6 +449,16 @@ export default function QuestionsTab({ dark, modules, context }: QuestionsTabPro
         style={{ borderRadius: 14 }}
       />
 
+      <BulkStageBar
+        dark={dark}
+        kind="question"
+        ids={selection.ids}
+        stageOptions={stageOptions}
+        showMessage={showMessage}
+        onDone={() => { selection.clear(); refresh() }}
+        onClear={selection.clear}
+      />
+
       <AdminGroupedList
         dark={dark}
         modules={modules}
@@ -460,6 +478,8 @@ export default function QuestionsTab({ dark, modules, context }: QuestionsTabPro
             noun="question"
             label={q.question}
             active={editingId === q.id}
+            selected={selection.has(q.id)}
+            onSelect={() => selection.toggle(q.id)}
             onEdit={() => editQuestion(q)}
             onDelete={() => del.requestDelete(q.id)}
           >
@@ -473,7 +493,7 @@ export default function QuestionsTab({ dark, modules, context }: QuestionsTabPro
                 <Badge color={pt.cobalt} variant="outline" size="sm">
                   {EXAM_TYPES.find(t => t.value === q.exam_type)?.label ?? q.exam_type}
                 </Badge>
-                {q.exam_stage && <Badge color={pt.indigo} variant="outline" size="sm">{stageLabel(q.exam_stage)}</Badge>}
+                {(q.stages || []).map(stage => <Badge key={stage} color={pt.indigo} variant="outline" size="sm">{stageLabel(stage)}</Badge>)}
                 {q.source && <QuestionSourceBadge source={q.source} dark={dark} />}
               </div>
             </div>

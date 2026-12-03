@@ -25,7 +25,7 @@ export interface PublishSummaryParams {
   subjectId?: string | null
   subjectName?: string | null
   lessonId?: string | null
-  examStage?: string | null
+  stages?: string[]
 }
 
 export interface PublishSummaryResult {
@@ -37,7 +37,7 @@ export interface PublishSummaryResult {
 // Uploads the HTML (+ images) to /api/admin/publish-summary, which commits them
 // to the summaries repo and saves the public URL in the `summaries` table.
 export async function publishSummary(params: PublishSummaryParams): Promise<PublishSummaryResult> {
-  const { title, htmlFile, imageFiles, moduleId, moduleName, subjectId, subjectName, lessonId, examStage } = params
+  const { title, htmlFile, imageFiles, moduleId, moduleName, subjectId, subjectName, lessonId, stages } = params
 
   const [htmlContent, ...imageContents] = await Promise.all([
     readFileAsBase64(htmlFile),
@@ -59,7 +59,7 @@ export async function publishSummary(params: PublishSummaryParams): Promise<Publ
       subject_id: subjectId || null,
       subject_name: subjectName || null,
       lesson_id: lessonId || null,
-      exam_stage: examStage || null,
+      stages: stages || [],
     }),
   })
 

@@ -1,18 +1,23 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { getPulseTheme } from '@/shared/theme/premiumTheme'
 import InlineMessage from '@/shared/ui/feedback/InlineMessage'
+import Badge from '@/shared/ui/display/Badge'
 import AdminSplitLayout from '@/features/admin/common/AdminSplitLayout'
 import AdminFormCard from '@/features/admin/common/AdminFormCard'
 import AdminRow from '@/features/admin/common/AdminRow'
 import AdminGroupedList from '@/features/admin/common/AdminGroupedList'
 import AdminDeleteDialog from '@/features/admin/common/AdminDeleteDialog'
+import StageChips from '@/features/admin/common/StageChips'
+import BulkStageBar from '@/features/admin/common/BulkStageBar'
 import { inStyle as adminInStyle, fieldLabel } from '@/features/admin/common/adminStyles'
 import { useAdminMessage } from '@/features/admin/common/useAdminMessage'
 import { useAdminEntityCrud } from '@/features/admin/common/useAdminEntityCrud'
 import { useConfirmDelete } from '@/features/admin/common/useConfirmDelete'
 import { useAdminList } from '@/features/admin/common/useAdminList'
+import { useIdSelection } from '@/features/admin/common/useIdSelection'
 import { useStageOptions } from '@/features/admin/common/useStageOptions'
 import { PICK_MODULE_MESSAGE, REQUIRED_FIELDS_MESSAGE } from '@/features/admin/common/useAdminContext'
+import { useLessonStages } from '@/services/content/useLessonStages'
 import { ConstructionIcon } from '@/shared/icons/tool-icons'
 import { FileTypeIcon } from '@/shared/icons/FileTypeIcon'
 import type { AdminModule, AdminContext } from '@/features/admin/common/adminTypes'
@@ -26,7 +31,7 @@ interface FileRow {
   module_id: string
   subject_id?: string | null
   lesson_id?: string | null
-  exam_stage?: string | null
+  stages?: string[]
 }
 
 interface FilesTabProps {
@@ -35,11 +40,14 @@ interface FilesTabProps {
   context: AdminContext
 }
 
+// Admin tab for adding files and recordings, and for editing or deleting them.
 export default function FilesTab({ dark, modules, context }: FilesTabProps) {
   const pt = getPulseTheme(dark)
   const inStyle = adminInStyle(pt, dark)
   const { message, showMessage } = useAdminMessage()
   const stageOptions = useStageOptions(context.moduleId)
+  const { map: lessonStageMap } = useLessonStages()
+  const selection = useIdSelection()
   const { rows: files, loading, error, refresh } = useAdminList<FileRow>({ table: 'files', moduleId: context.moduleId })
 
   const [editingId, setEditingId] = useState<string | null>(null)
@@ -47,23 +55,32 @@ export default function FilesTab({ dark, modules, context }: FilesTabProps) {
   const [url, setUrl] = useState('')
   const [type, setType] = useState('sharah')
   const [fileType, setFileType] = useState<FileRow['file_type']>('pdf')
-  const [examStage, setExamStage] = useState('')
+  const [stages, setStages] = useState<string[]>([])
 
+  const stageLabel = (value: string) => stageOptions.find(s => s.value === value)?.label ?? value
+
+  // Pre-ticks the stages of the chosen lesson for a new file; an edit keeps its own stages.
+  useEffect(() => {
+    if (editingId) return
+    setStages(lessonStageMap[context.lessonId] || [])
+  }, [context.lessonId, lessonStageMap, editingId])
+
+  // Loads a file into the form and moves the context bar to it.
   function editFile(file: FileRow) {
     setEditingId(file.id)
     setName(file.name)
     setUrl(file.url)
     setType(file.type)
     setFileType(file.file_type)
-    setExamStage(file.exam_stage || '')
+    setStages(file.stages || [])
     context.setContext({ moduleId: file.module_id, subjectId: file.subject_id || '', lessonId: file.lesson_id || '' })
   }
 
+  // Clears the form after a save or cancel.
   function resetForm() {
     setEditingId(null)
     setName('')
     setUrl('')
-    setExamStage('')
   }
 
   const crud = useAdminEntityCrud({
@@ -78,7 +95,7 @@ export default function FilesTab({ dark, modules, context }: FilesTabProps) {
       module_id: context.moduleId,
       subject_id: context.subjectId || null,
       lesson_id: context.lessonId || null,
-      exam_stage: examStage || null,
+      stages,
     }),
     resetForm,
     refresh,
@@ -86,6 +103,7 @@ export default function FilesTab({ dark, modules, context }: FilesTabProps) {
   })
   const del = useConfirmDelete(crud.remove)
 
+  // Validates the form and saves the file.
   function saveFile() {
     if (crud.saving) return
     if (!context.moduleId) return showMessage(PICK_MODULE_MESSAGE)
@@ -126,40 +144,51 @@ export default function FilesTab({ dark, modules, context }: FilesTabProps) {
         </div>
       </div>
 
-      <label style={fieldLabel(pt)}>Exam Stage (optional)</label>
-      <select value={examStage} onChange={e => setExamStage(e.target.value)} style={inStyle}>
-        <option value="">No specific stage</option>
-        {stageOptions.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
-      </select>
+      <StageChips dark={dark} label="Exam stages — pre-ticked from the lesson, change freely" options={stageOptions} value={stages} onChange={setStages} />
     </AdminFormCard>
   )
 
   const list = (
-    <AdminGroupedList
-      dark={dark}
-      modules={modules}
-      items={files}
-      moduleOf={f => f.module_id}
-      loading={loading}
-      error={error}
-      noun="files"
-      emptyMessage={<><ConstructionIcon color={pt.sub} size={14} /> No files yet — add one on the left</>}
-      renderItem={f => (
-        <AdminRow
-          key={f.id}
-          dark={dark}
-          noun="file"
-          label={f.name}
-          active={editingId === f.id}
-          onEdit={() => editFile(f)}
-          onDelete={() => del.requestDelete(f.id)}
-        >
-          <FileTypeIcon type={f.file_type} color={pt.text} />
-          <span style={{ color: pt.text, fontWeight: 600 }}>{f.name}</span>
-          <span style={{ color: pt.textMuted, fontSize: 12 }}>· {f.type} · {f.file_type}</span>
-        </AdminRow>
-      )}
-    />
+    <div>
+      <BulkStageBar
+        dark={dark}
+        kind="file"
+        ids={selection.ids}
+        stageOptions={stageOptions}
+        showMessage={showMessage}
+        onDone={() => { selection.clear(); refresh() }}
+        onClear={selection.clear}
+      />
+
+      <AdminGroupedList
+        dark={dark}
+        modules={modules}
+        items={files}
+        moduleOf={f => f.module_id}
+        loading={loading}
+        error={error}
+        noun="files"
+        emptyMessage={<><ConstructionIcon color={pt.sub} size={14} /> No files yet — add one on the left</>}
+        renderItem={f => (
+          <AdminRow
+            key={f.id}
+            dark={dark}
+            noun="file"
+            label={f.name}
+            active={editingId === f.id}
+            selected={selection.has(f.id)}
+            onSelect={() => selection.toggle(f.id)}
+            onEdit={() => editFile(f)}
+            onDelete={() => del.requestDelete(f.id)}
+          >
+            <FileTypeIcon type={f.file_type} color={pt.text} />
+            <span style={{ color: pt.text, fontWeight: 600 }}>{f.name}</span>
+            <span style={{ color: pt.textMuted, fontSize: 12 }}>· {f.type} · {f.file_type}</span>
+            {(f.stages || []).map(stage => <Badge key={stage} color={pt.indigo} variant="outline" size="sm">{stageLabel(stage)}</Badge>)}
+          </AdminRow>
+        )}
+      />
+    </div>
   )
 
   return (

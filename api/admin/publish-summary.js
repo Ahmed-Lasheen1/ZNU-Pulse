@@ -27,6 +27,13 @@ function extOf(filename) {
   return m ? m[1].toLowerCase() : ''
 }
 
+// Keeps only real, unique stage values (an empty list means "general").
+function cleanStages(stages) {
+  if (!Array.isArray(stages)) return []
+  const values = stages.filter((s) => typeof s === 'string').map((s) => s.trim()).filter((s) => s && s !== 'general')
+  return [...new Set(values)]
+}
+
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
 // Parallel commits to one branch can 409/422 — retry with backoff.
@@ -81,7 +88,7 @@ export default async function handler(req, res) {
 
   if (!(await requireAdmin(req, res, supabase))) return
 
-  const { title, html, images, module_id, subject_id, lesson_id, exam_stage, module_name, subject_name } = req.body || {}
+  const { title, html, images, module_id, subject_id, lesson_id, stages, module_name, subject_name } = req.body || {}
 
   if (!title || !html?.content || !html?.name || !module_id) {
     return res.status(400).json({ error: 'title, an HTML file, and a module are required' })
@@ -127,7 +134,7 @@ export default async function handler(req, res) {
     module_id,
     subject_id: subject_id || null,
     lesson_id: lesson_id || null,
-    exam_stage: exam_stage || null,
+    stages: cleanStages(stages),
   }
 
   const { data: inserted, error: insertError } = await supabase
