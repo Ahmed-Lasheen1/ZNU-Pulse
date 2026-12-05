@@ -23,7 +23,6 @@ import { ExamIcon } from '@/shared/icons/medicalIcons'
 import { SECTION_GAP } from '@/shared/theme/layout'
 import StudyPlanCard from '@/features/tools/schedule/StudyPlanCard'
 import ExamScheduleCard from '@/features/tools/schedule/ExamScheduleCard'
-import NextExamCountdown from '@/features/tools/schedule/NextExamCountdown'
 import { examSlots, nextExamSlot, examSlotSortKey } from '@/features/tools/schedule/scheduleDates'
 import type { ScheduleRow } from '@/features/tools/schedule/types'
 
@@ -223,9 +222,6 @@ export default function Schedule({ dark }: { dark: boolean }) {
         )
       ) : (
         <div>
-          {/* Flip-clock countdown to the next exam (renders nothing when it has no start time). */}
-          {activeType === 'exam' && <NextExamCountdown dark={dark} exams={visible} accent={SCHEDULE_ACCENT} />}
-
           {visible.map((sch, i) => (
             <div
               key={sch.id}
