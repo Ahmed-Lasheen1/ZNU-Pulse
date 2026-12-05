@@ -274,7 +274,7 @@ export default function Checklist({ dark }: { dark: boolean }) {
     const urgent = tasks.filter(t => !t.done && (isOverdue(t.deadline) || isDueSoon(t.deadline)))
     if (urgent.length > 0) {
       storageSet(notifyKey, todayStr)
-      showLocalNotification('ZNU Future Doctors', {
+      showLocalNotification('ZNU Pulse', {
         body: `You have ${urgent.length} checklist item(s) due soon or overdue.`,
         data: { url: '/checklist' },
       })

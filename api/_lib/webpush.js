@@ -16,8 +16,9 @@ function ensureVapid() {
   if (!process.env.VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVATE_KEY) {
     throw new Error('Missing VAPID_PUBLIC_KEY or VAPID_PRIVATE_KEY environment variable')
   }
+  // The contact is an https URL, which RFC 8292 allows in place of a mailto address.
   webpush.setVapidDetails(
-    'mailto:admin@znu-future-doctors.app',
+    'https://znu-pulse.vercel.app',
     process.env.VAPID_PUBLIC_KEY,
     process.env.VAPID_PRIVATE_KEY
   )

@@ -1,4 +1,4 @@
-// ZNU Future Doctors — minimal service worker: installable app + offline shell.
+// ZNU Pulse: minimal service worker for the installable app and offline shell.
 
 // The shell cache is versioned. Hashed build assets live in their own cache that is never wiped on activate,
 // so a shell version bump cannot delete the chunks an already-open tab still needs.
@@ -119,10 +119,10 @@ self.addEventListener('push', (event) => {
   try {
     data = event.data ? event.data.json() : {}
   } catch {
-    data = { title: 'ZNU Future Doctors', body: event.data ? event.data.text() : '' }
+    data = { title: 'ZNU Pulse', body: event.data ? event.data.text() : '' }
   }
 
-  const title = data.title || 'ZNU Future Doctors'
+  const title = data.title || 'ZNU Pulse'
   const options = {
     body: data.body || '',
     icon: '/icon-192.png',

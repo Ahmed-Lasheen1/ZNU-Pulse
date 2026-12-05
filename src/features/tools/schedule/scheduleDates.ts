@@ -14,6 +14,11 @@ export interface ExamSlot {
   time: string | null
 }
 
+const MINUTES_PER_DAY = 24 * 60
+
+// Exams with a start time show an exact days/hours/minutes countdown once they are closer than this many days.
+const DETAILED_COUNTDOWN_DAYS = 3
+
 // Parses a YYYY-MM-DD string as a local calendar date (used for display formatting only).
 export function parseLocalDate(dateStr: string) {
   const [y, m, d] = dateStr.split('-').map(Number)
@@ -67,17 +72,24 @@ export function examSlotSortKey(slot: ExamSlot) {
   return cairoInstant(slot.date, slot.time ?? '00:00').getTime()
 }
 
-// Countdown label of an upcoming slot: calendar days first, then hours and minutes on the exam day when a time is set.
+// Countdown label of an upcoming slot. Exams with a start time count down from the real remaining time
+// ("In 1d 5h", "In 3h 20m", "In 40 min"); exams without a time can only use calendar days.
 export function examCountdownLabel(slot: ExamSlot, now: number = Date.now()) {
   const days = cairoDaysFromToday(slot.date, new Date(now))
-  if (days > 1) return relativeDayLabel(days)
-  if (days === 1) return 'Tomorrow'
-  if (!slot.time) return 'Today'
+
+  if (!slot.time) {
+    return days > 1 ? relativeDayLabel(days) : days === 1 ? 'Tomorrow' : 'Today'
+  }
 
   const minutes = Math.ceil((cairoInstant(slot.date, slot.time).getTime() - now) / 60000)
+  if (minutes >= DETAILED_COUNTDOWN_DAYS * MINUTES_PER_DAY) return relativeDayLabel(days)
   if (minutes <= 1) return 'Starting now'
-  if (minutes < 60) return `In ${minutes} min`
-  const hours = Math.floor(minutes / 60)
+
+  const wholeDays = Math.floor(minutes / MINUTES_PER_DAY)
+  const hours = Math.floor((minutes % MINUTES_PER_DAY) / 60)
   const rest = minutes % 60
-  return rest === 0 ? `In ${hours}h` : `In ${hours}h ${rest}m`
+
+  if (wholeDays > 0) return hours === 0 ? `In ${wholeDays}d` : `In ${wholeDays}d ${hours}h`
+  if (hours > 0) return rest === 0 ? `In ${hours}h` : `In ${hours}h ${rest}m`
+  return `In ${rest} min`
 }
