@@ -20,7 +20,7 @@ import HomeEntranceProvider from '@/app/HomeEntranceProvider'
 import OfflineStatus from '@/app/shell/OfflineStatus'
 import PulseBackground from '@/app/shell/PulseBackground'
 import { prefetchPages, RoutedContent } from '@/app/routes'
-import { SiteHeader, SiteFooter, ScrollToTop } from '@/app/AppShell'
+import { SiteHeader, SiteFooter, ScrollToTop, RouteSeo } from '@/app/AppShell'
 import { ensureProfile, readStoredUser } from '@/app/session'
 import { AuthContextProvider, ModulesContextProvider } from '@/app/ContextProviders'
 
@@ -208,6 +208,7 @@ export default function App() {
           <PulseBackground dark={dark} />
 
           <ScrollToTop />
+          <RouteSeo />
           <SiteHeader dark={dark} toggleTheme={toggleTheme} />
           <OfflineStatus dark={dark} />
           <main style={{ flex: 1, position: 'relative', zIndex: 1 }}>

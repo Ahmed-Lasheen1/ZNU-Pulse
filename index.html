@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" dir="ltr">
   <head>
+    <meta name="google-site-verification" content="UPESOf-b2_oEtMvqAqi8Ysa8ireZfU99h-htHO883iw" />
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 
@@ -14,19 +15,37 @@
     <!-- One tag only: the app updates it when the color mode changes (a media-query variant would follow the OS instead). -->
     <meta name="theme-color" content="#0B1F3B" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="description" content="ZNU Pulse — Your integrated medical study platform: schedules, checklists, question banks, lecture files, and smart summaries for ZNU medical students." />
+
+    <!-- SEO defaults for the home page; RouteSeo (src/app/AppShell.jsx) overrides them per route after load. -->
+    <title>ZNU Pulse | MCQ Bank, Study Materials &amp; Exam Prep for ZNU Medical Students</title>
+    <meta name="description" content="ZNU Pulse is a study platform for Zagazig National University medical students: medical MCQ bank, flashcards, summaries, exam schedules and study checklists." />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <link rel="canonical" href="https://znu-pulse.vercel.app/" />
 
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="ZNU Pulse" />
     <meta property="og:url" content="https://znu-pulse.vercel.app/" />
-    <meta property="og:title" content="ZNU Pulse" />
-    <meta property="og:description" content="Your integrated medical study platform for ZNU medical students — schedules, checklists, MCQ bank, files, and summaries in one place." />
+    <meta property="og:title" content="ZNU Pulse | MCQ Bank, Study Materials &amp; Exam Prep for ZNU Medical Students" />
+    <meta property="og:description" content="Medical MCQ bank, flashcards, summaries, exam schedules and study checklists for Zagazig National University medical students." />
     <meta property="og:image" content="https://znu-pulse.vercel.app/icon-512.png" />
 
     <meta name="twitter:card" content="summary" />
-    <meta name="twitter:title" content="ZNU Pulse" />
-    <meta name="twitter:description" content="Your integrated medical study platform for ZNU medical students." />
+    <meta name="twitter:title" content="ZNU Pulse | MCQ Bank, Study Materials &amp; Exam Prep for ZNU Medical Students" />
+    <meta name="twitter:description" content="Medical MCQ bank, flashcards, summaries, exam schedules and study checklists for Zagazig National University medical students." />
     <meta name="twitter:image" content="https://znu-pulse.vercel.app/icon-512.png" />
+
+    <!-- Structured data: tells Google the site name and its alternate name. -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": "ZNU Pulse",
+        "alternateName": ["ZNU Future Doctors", "ZNU Pulse Medical Study Platform"],
+        "url": "https://znu-pulse.vercel.app/",
+        "inLanguage": "en",
+        "description": "Medical MCQ bank, flashcards, summaries, exam schedules and study checklists for Zagazig National University medical students."
+      }
+    </script>
 
     <style>
       /* Critical page background, painted before the app stylesheet loads. Keep in sync with --page-bg in src/styles/index.css. */
@@ -66,11 +85,14 @@
     <noscript>
       <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     </noscript>
-
-    <title>ZNU Pulse</title>
   </head>
   <body>
     <div id="root"></div>
+    <!-- Shown only when JavaScript is disabled or unavailable to a crawler. -->
+    <noscript>
+      <h1>ZNU Pulse</h1>
+      <p>ZNU Pulse is a study platform for Faculty of Medicine students at Zagazig National University. It brings together a medical MCQ question bank, flashcards, smart summaries, lecture files, exam schedules and study checklists. Please enable JavaScript to use the site.</p>
+    </noscript>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
