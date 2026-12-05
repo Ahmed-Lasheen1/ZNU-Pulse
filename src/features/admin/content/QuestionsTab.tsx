@@ -286,7 +286,6 @@ export default function QuestionsTab({ dark, modules, context }: QuestionsTabPro
       p_correct: p.correct,
       p_explanation: p.explanation,
       p_exam_type: p.exam_type,
-      p_exam_stage: null,
       p_module_id: p.module_id,
       p_subject_id: p.subject_id,
       p_lesson_id: p.lesson_id,

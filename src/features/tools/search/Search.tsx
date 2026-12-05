@@ -72,7 +72,7 @@ async function searchOnline(q: string, mods: SearchModule[]): Promise<SearchResu
   const like = `%${escapeLikePattern(q)}%`
   const [fileRes, questionRes, summaryRes, scheduleRes] = await Promise.all([
     supabase.from('files').select('id, name, type, module_id').ilike('name', like).limit(20),
-    supabase.from('questions_public').select('id, question, option_a, option_b, option_c, option_d, module_id, subject_id, exam_type, exam_stage, created_at').ilike('question', like).limit(20),
+    supabase.from('questions_public').select('id, question, option_a, option_b, option_c, option_d, module_id, subject_id, exam_type, created_at').ilike('question', like).limit(20),
     supabase.from('summaries').select('id, title, module_id').ilike('title', like).limit(20),
     supabase.from('schedules').select('id, title, type, module_id').ilike('title', like).limit(20),
   ])

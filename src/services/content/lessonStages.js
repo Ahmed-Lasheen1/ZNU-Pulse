@@ -4,7 +4,7 @@ import { cachedQuery, invalidateCache, REFERENCE_TTL } from '@/core/dataCache'
 const KEY = 'lesson-stages'
 
 // Loads which stages each lesson belongs to (lesson_id -> stage values) and the optional per-stage lesson names.
-// Items carry their own stage tags; this lookup now serves lessons themselves and older saved copies of items.
+// Items carry their own stage tags; this lookup serves lessons themselves and older saved copies of items.
 // On error both maps are empty, so pages simply fall back to each item's own tags.
 export async function fetchLessonStageMap() {
   const { data, error } = await cachedQuery(
@@ -30,12 +30,11 @@ export function invalidateLessonStagesCache() {
 }
 
 // All stages an item belongs to. Items use their own stage tags (none means "general");
-// lessons and older saved items fall back to their own stage plus their lesson's stages.
+// lessons and older saved copies of items without tags use the lesson's stages instead.
 export function stagesOf(item, map) {
   if (Array.isArray(item.stages)) return item.stages.length > 0 ? item.stages : ['general']
-  const own = item.exam_stage || 'general'
   const viaLesson = item.lesson_id ? map[item.lesson_id] : null
-  return viaLesson ? [own, ...viaLesson] : [own]
+  return viaLesson ? ['general', ...viaLesson] : ['general']
 }
 
 // One yes/no per item, so an item matching through several tags is still listed once.
