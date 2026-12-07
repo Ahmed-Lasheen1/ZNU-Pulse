@@ -27,7 +27,7 @@ interface SummaryModule {
   id: string; name: string; icon?: string | null; color: string; status: 'active' | 'completed'
 }
 interface Summary {
-  id: string; title: string; url: string; module_id: string; subject_id?: string | null; lesson_id?: string | null; exam_stage?: string | null
+  id: string; title: string; url: string; module_id: string; subject_id?: string | null; lesson_id?: string | null; stages?: string[]
 }
 interface SummarySubject { id: string; module_id: string; name: string }
 interface ExamStage { value: string; title: string; emoji?: string; Icon?: (p: { color: string; size?: number }) => JSX.Element; color: string }
@@ -97,7 +97,7 @@ function ModuleSummaries({ mod, dark, initialStage, initialSummaryId }: {
     return () => { ignore = true }
   }, [mod.id])
 
-  // Opens the summary named in the link once, after the list has loaded.
+  // Opens the summary named in the link once, after the list has loaded, and switches to its first real stage tab.
   useEffect(() => {
     if (!initialSummaryId || summaries.length === 0 || openedLinkRef.current === initialSummaryId) return
     const match = summaries.find(s => s.id === initialSummaryId)
@@ -105,9 +105,10 @@ function ModuleSummaries({ mod, dark, initialStage, initialSummaryId }: {
       openedLinkRef.current = initialSummaryId
       setLinkedOpen(true)
       setSelected(match)
-      if (match.exam_stage) setActiveStage(match.exam_stage)
+      const linkedStage = stagesOf(match, lessonStageMap).find(stage => stage !== 'general')
+      if (linkedStage) setActiveStage(linkedStage)
     }
-  }, [initialSummaryId, summaries])
+  }, [initialSummaryId, summaries, lessonStageMap])
 
   // Closes the viewer: a linked summary returns to the page that linked it, a list summary just closes.
   function closeSummary() {

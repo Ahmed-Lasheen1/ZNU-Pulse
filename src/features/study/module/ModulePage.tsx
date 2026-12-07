@@ -35,9 +35,9 @@ interface PageModule {
 }
 interface PageSubject { id: string; module_id: string; name: string; icon?: string | null; color?: string | null }
 interface PageLesson { id: string; title: string; icon?: string | null; subject_id: string }
-interface ModuleSummary { id: string; title: string; url: string; exam_stage?: string | null; lesson_id?: string | null; subject_id?: string | null }
+interface ModuleSummary { id: string; title: string; url: string; lesson_id?: string | null; subject_id?: string | null }
 interface ExamStage { value: string; title: string; emoji?: string; Icon?: (p: { color: string; size?: number }) => JSX.Element; color: string }
-interface ContentFacet { kind: 'file' | 'question' | 'summary' | 'flashcard'; item_type: string | null; exam_stage: string | null; lesson_id: string | null }
+interface ContentFacet { kind: 'file' | 'question' | 'summary' | 'flashcard'; item_type: string | null; lesson_id: string | null }
 interface SimulatorRow { stage: string; subject_id: string; question_count: number }
 
 // Module page: stage tabs, study by lesson, materials, simulator, and the summaries, flashcards and practice cards (each only when it has content).
