@@ -12,38 +12,44 @@
     <link rel="icon" type="image/png" href="/icon-192.png?v=3" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3" />
     <link rel="manifest" href="/manifest.json" />
-    <!-- One tag only: the app updates it when the color mode changes (a media-query variant would follow the OS instead). -->
+
+    <!-- One tag only: the app updates it when the color mode changes. -->
     <meta name="theme-color" content="#0B1F3B" />
     <meta name="color-scheme" content="light dark" />
 
-    <!-- SEO defaults for the home page; RouteSeo (src/app/AppShell.jsx) overrides them per route after load. -->
-    <title>ZNU Pulse | MCQ Bank, Study Materials &amp; Exam Prep for ZNU Medical Students</title>
-    <meta name="description" content="ZNU Pulse is a study platform for Zagazig National University medical students: medical MCQ bank, flashcards, summaries, exam schedules and study checklists." />
+    <!-- SEO defaults for the home page. RouteSeo overrides these per route after load. Keep in sync with src/shared/seo/seoConfig.js. -->
+    <title>ZNU Pulse | Your Medical Journey, All in One Place</title>
+    <meta name="description" content="رحلتك في كلية الطب تستحق تجربة مذاكرة أفضل. كل أدواتك ومواردك التعليمية في مكان واحد مع ZNU Pulse. منصة متكاملة لطلاب كلية الطب بجامعة الزقازيق الأهلية، تضم بنك أسئلة MCQ، امتحانات تجريبية، فلاش كاردز، ملخصات وملفات المحاضرات. Your medical study platform for MCQs, flashcards, summaries and exam preparation." />
     <meta name="robots" content="index, follow, max-image-preview:large" />
     <link rel="canonical" href="https://znu-pulse.vercel.app/" />
 
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="ZNU Pulse" />
     <meta property="og:url" content="https://znu-pulse.vercel.app/" />
-    <meta property="og:title" content="ZNU Pulse | MCQ Bank, Study Materials &amp; Exam Prep for ZNU Medical Students" />
-    <meta property="og:description" content="Medical MCQ bank, flashcards, summaries, exam schedules and study checklists for Zagazig National University medical students." />
+    <meta property="og:title" content="ZNU Pulse | Your Medical Journey, All in One Place" />
+    <meta property="og:description" content="رحلتك في كلية الطب تستحق تجربة مذاكرة أفضل. كل أدواتك ومواردك التعليمية في مكان واحد مع ZNU Pulse. بنك أسئلة وامتحانات تجريبية وفلاش كاردز وملخصات لطلاب طب الزقازيق الأهلية." />
     <meta property="og:image" content="https://znu-pulse.vercel.app/icon-512.png" />
 
     <meta name="twitter:card" content="summary" />
-    <meta name="twitter:title" content="ZNU Pulse | MCQ Bank, Study Materials &amp; Exam Prep for ZNU Medical Students" />
-    <meta name="twitter:description" content="Medical MCQ bank, flashcards, summaries, exam schedules and study checklists for Zagazig National University medical students." />
+    <meta name="twitter:title" content="ZNU Pulse | Your Medical Journey, All in One Place" />
+    <meta name="twitter:description" content="Your medical journey, all in one place. Learn, practice, track your progress and prepare for every exam with ZNU Pulse. منصة متكاملة لطلاب طب الزقازيق الأهلية." />
     <meta name="twitter:image" content="https://znu-pulse.vercel.app/icon-512.png" />
 
-    <!-- Structured data: tells Google the site name and its alternate name. -->
+    <!-- Structured data: site identity and alternate names. -->
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
         "@type": "WebSite",
         "name": "ZNU Pulse",
-        "alternateName": ["ZNU Future Doctors", "ZNU Pulse Medical Study Platform"],
+        "alternateName": [
+          "ZNU Future Doctors",
+          "ZNU Pulse Medical Study Platform",
+          "منصة مذاكرة طب الزقازيق الأهلية",
+          "منصة طب جامعة الزقازيق الأهلية"
+        ],
         "url": "https://znu-pulse.vercel.app/",
-        "inLanguage": "en",
-        "description": "Medical MCQ bank, flashcards, summaries, exam schedules and study checklists for Zagazig National University medical students."
+        "inLanguage": ["en", "ar"],
+        "description": "رحلتك في كلية الطب تستحق تجربة مذاكرة أفضل. كل أدواتك ومواردك التعليمية في مكان واحد مع ZNU Pulse. منصة متكاملة لطلاب كلية الطب بجامعة الزقازيق الأهلية تضم بنك أسئلة طبية وامتحانات تجريبية وفلاش كاردز وملخصات وملفات المحاضرات. Your complete medical study platform for learning, practice and exam preparation."
       }
     </script>
 
@@ -90,8 +96,10 @@
     <div id="root"></div>
     <!-- Shown only when JavaScript is disabled or unavailable to a crawler. -->
     <noscript>
-      <h1>ZNU Pulse</h1>
-      <p>ZNU Pulse is a study platform for Faculty of Medicine students at Zagazig National University. It brings together a medical MCQ question bank, flashcards, smart summaries, lecture files, exam schedules and study checklists. Please enable JavaScript to use the site.</p>
+      <h1>ZNU Pulse | Your Medical Journey, All in One Place</h1>
+      <p>ZNU Pulse is a complete medical study platform for Zagazig National University medical students. Learn, practice, track your progress and prepare for every exam with medical MCQs, mock exams, flashcards, summaries and lecture materials.</p>
+      <p dir="rtl" lang="ar">رحلتك في كلية الطب تستحق تجربة مذاكرة أفضل. كل أدواتك ومواردك التعليمية في مكان واحد مع ZNU Pulse. منصة متكاملة لطلاب كلية الطب بجامعة الزقازيق الأهلية، تضم بنك أسئلة MCQ، امتحانات تجريبية، فلاش كاردز، ملخصات وملفات المحاضرات.</p>
+      <p>Please enable JavaScript to use the site.</p>
     </noscript>
     <script type="module" src="/src/main.jsx"></script>
   </body>

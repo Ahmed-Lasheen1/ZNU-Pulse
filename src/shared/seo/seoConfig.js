@@ -1,30 +1,38 @@
-// Per-route SEO data: which pages may be indexed, and the title/description each one gets.
 
 export const SITE_URL = 'https://znu-pulse.vercel.app'
 export const SITE_NAME = 'ZNU Pulse'
 
-const HOME_TITLE = 'ZNU Pulse | MCQ Bank, Study Materials & Exam Prep for ZNU Medical Students'
+const HOME_TITLE =
+  'ZNU Pulse | Your Medical Journey, All in One Place'
+
 const HOME_DESCRIPTION =
-  'ZNU Pulse is a study platform for Zagazig National University medical students: medical MCQ bank, flashcards, summaries, exam schedules and study checklists.'
+  'رحلتك في كلية الطب تستحق تجربة مذاكرة أفضل. كل أدواتك ومواردك التعليمية في مكان واحد مع ZNU Pulse. منصة متكاملة لطلاب كلية الطب بجامعة الزقازيق الأهلية، تضم بنك أسئلة MCQ، امتحانات تجريبية، فلاش كاردز، ملخصات وملفات المحاضرات. Your medical study platform for MCQs, flashcards, summaries and exam preparation.'
 
 // Public pages Google may index. Keep in sync with public/sitemap.xml.
 const INDEXABLE_PAGES = {
-  '/': { title: HOME_TITLE, description: HOME_DESCRIPTION },
+  '/': {
+    title: HOME_TITLE,
+    description: HOME_DESCRIPTION,
+  },
   '/mcq': {
-    title: 'Medical MCQ Bank & Mock Exams | ZNU Pulse',
-    description: 'Practice medical MCQs by module, subject and lesson, take mock exams and stage simulators, and review your mistakes. Built for Zagazig National University medical students.',
+    title: 'بنك أسئلة طب الزقازيق الأهلية | Medical MCQ Bank | ZNU Pulse',
+    description:
+      'اختبر معلوماتك وطوّر مستواك مع بنك أسئلة الطب من ZNU Pulse. تدرب على أسئلة MCQ حسب الموديول والمادة والمحاضرة، واستعد للامتحانات من خلال الاختبارات التجريبية ومحاكاة الامتحانات. Practice medical MCQs, mock exams and exam simulators for Zagazig National University medical students.',
   },
   '/schedule': {
-    title: 'Study Plans & Exam Schedules | ZNU Pulse',
-    description: 'Module-by-module study plans and exam dates with countdowns for Zagazig National University medical students.',
+    title: 'جدول المذاكرة والامتحانات | Study Schedule | ZNU Pulse',
+    description:
+      'خليك منظم وعارف خطوتك الجاية. تابع جداول الموديولات والمحاضرات ومواعيد الامتحانات، ونظم رحلتك الدراسية مع ZNU Pulse. Study schedules, module plans and exam dates for Zagazig National University medical students.',
   },
   '/checklist': {
-    title: 'Exam Study Checklist | ZNU Pulse',
-    description: 'Track the topics left to study before exam day, with optional deadlines and reminders. A study checklist for ZNU medical students.',
+    title: 'متابعة المذاكرة وإنجاز المنهج | Study Checklist | ZNU Pulse',
+    description:
+      'كل خطوة في مذاكرتك بتفرق. تابع إنجازك في الموضوعات والمحاضرات، وحدد الأجزاء المتبقية واستعد لامتحاناتك بثقة. Track your medical study progress and organize your exam preparation with ZNU Pulse.',
   },
   '/pulse-check': {
-    title: 'Pulse Check: Anonymous Questions & Polls | ZNU Pulse',
-    description: 'Ask questions, share suggestions and vote in polls anonymously. A community space for ZNU medical students.',
+    title: 'Pulse Check | مجتمع طلاب طب الزقازيق الأهلية',
+    description:
+      'مساحة تجمع طلاب طب جامعة الزقازيق الأهلية. شارك أسئلتك ومقترحاتك، وعبّر عن رأيك من خلال استطلاعات الرأي بشكل مجهول. Ask questions, share feedback and participate in anonymous student polls.',
   },
 }
 
