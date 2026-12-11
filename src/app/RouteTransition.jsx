@@ -2,20 +2,27 @@ import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigationType } from 'react-router-dom'
 import { useHomeEntrance } from '@/core/contexts'
 
+// Tuning values for the page motion.
+const ROUTE_MS = 320
+const ROUTE_SLIDE_PX = 40
+const ROUTE_SCALE_FROM = 0.94
+const ROUTE_EASE = 'cubic-bezier(0.33, 1, 0.68, 1)'
+
 // Enter-only page motion: shared axis for forward/back, fade through for everything else.
 // Keyframes use fill-mode "backwards" so no transform is left behind; a leftover transform
 // would become the containing block of every position: fixed descendant.
+// The horizontal clip sits on the static viewport wrapper, because a moving element cannot clip its own overflow.
 const ROUTE_CSS = `
-  .route-page { overflow-x: clip; }
-  .route-enter-forward { animation: route-from-right 260ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
-  .route-enter-back { animation: route-from-left 260ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+  .route-viewport { overflow-x: clip; }
+  .route-enter-forward { animation: route-from-right ${ROUTE_MS}ms ${ROUTE_EASE} backwards; }
+  .route-enter-back { animation: route-from-left ${ROUTE_MS}ms ${ROUTE_EASE} backwards; }
   .route-enter-through {
     transform-origin: 50% 0;
-    animation: route-fade-through 260ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    animation: route-fade-through ${ROUTE_MS}ms ${ROUTE_EASE} backwards;
   }
-  @keyframes route-from-right { from { opacity: 0; transform: translate3d(24px, 0, 0); } }
-  @keyframes route-from-left { from { opacity: 0; transform: translate3d(-24px, 0, 0); } }
-  @keyframes route-fade-through { from { opacity: 0; transform: scale(0.97); } }
+  @keyframes route-from-right { from { opacity: 0; transform: translate3d(${ROUTE_SLIDE_PX}px, 0, 0); } }
+  @keyframes route-from-left { from { opacity: 0; transform: translate3d(-${ROUTE_SLIDE_PX}px, 0, 0); } }
+  @keyframes route-fade-through { from { opacity: 0; transform: scale(${ROUTE_SCALE_FROM}); } }
   @keyframes route-fade-only { from { opacity: 0; } }
   @media (prefers-reduced-motion: reduce) {
     .route-enter-forward, .route-enter-back, .route-enter-through {
@@ -27,8 +34,7 @@ const ROUTE_CSS = `
 // One page's wrapper; the variant is frozen at mount so same-page query changes never replay it.
 function RoutePage({ variant, children }) {
   const [frozenVariant] = useState(variant)
-  const className = frozenVariant ? `route-page route-enter-${frozenVariant}` : 'route-page'
-  return <div className={className}>{children}</div>
+  return <div className={frozenVariant ? `route-enter-${frozenVariant}` : undefined}>{children}</div>
 }
 
 // Animates each new page by navigation direction; Home's first-load entrance keeps its own motion.
@@ -46,9 +52,9 @@ export default function RouteTransition({ children }) {
   else if (!firstRenderRef.current && navigationType === 'POP') variant = 'back'
 
   return (
-    <>
+    <div className="route-viewport">
       <style>{ROUTE_CSS}</style>
       <RoutePage key={pathname} variant={variant}>{children}</RoutePage>
-    </>
+    </div>
   )
 }

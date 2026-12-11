@@ -32,9 +32,11 @@
   --ecg-glow: rgba(7, 89, 133, 0.26);
 }
 
-/* The flat page background; the interactive grid is drawn over it. */
+/* The flat page background; the interactive grid is drawn over it.
+   The scrollbar gutter stays reserved so pages of different heights never shift sideways. */
 html {
   background-color: var(--page-bg);
+  scrollbar-gutter: stable;
 }
 
 * {
