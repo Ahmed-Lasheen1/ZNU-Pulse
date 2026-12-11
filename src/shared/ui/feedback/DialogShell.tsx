@@ -1,4 +1,5 @@
 import { useRef, type ReactNode, type RefObject } from 'react'
+import { createPortal } from 'react-dom'
 import { useDialogKeyboard } from '@/shared/hooks/useDialogKeyboard'
 import { Z } from '@/shared/theme/tokens'
 
@@ -13,8 +14,8 @@ interface DialogShellProps {
   children: ReactNode
 }
 
-// Modal scrim and dialog container (APG dialog pattern): backdrop click and Escape close it, Tab stays inside,
-// focus returns to the opener. Callers supply the card content and the title element with id `labelledBy`.
+// Modal scrim and dialog (APG pattern): backdrop click and Escape close it, Tab stays inside, focus returns to the opener.
+// Portaled to the body so no transformed ancestor can shift it.
 export default function DialogShell({
   open, onClose, labelledBy, maxWidth = 360, zIndex = Z.dialog, initialFocusRef, children,
 }: DialogShellProps) {
@@ -24,7 +25,7 @@ export default function DialogShell({
 
   if (!open) return null
 
-  return (
+  return createPortal(
     <div
       role="presentation"
       onClick={onClose}
@@ -44,6 +45,7 @@ export default function DialogShell({
       >
         {children}
       </div>
-    </div>
+    </div>,
+    document.body
   )
 }

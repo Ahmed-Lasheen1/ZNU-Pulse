@@ -1,7 +1,8 @@
 import { Suspense, lazy } from 'react'
 import { Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom'
-import { getPulseTheme } from '@/shared/theme/premiumTheme'
+import { ON_BACKGROUND } from '@/shared/theme/premiumTheme'
 import ErrorBoundary from '@/app/ErrorBoundary'
+import RouteTransition from '@/app/RouteTransition'
 import Home from '@/features/home/Home'
 
 const pageLoaders = {
@@ -31,14 +32,20 @@ export function prefetchPages() {
   Object.values(pageLoaders).forEach(load => load().catch(() => {}))
 }
 
-// Placeholder shown while a lazy page is loading.
-function PageLoader({ dark }) {
-  const pt = getPulseTheme(dark)
+const PAGE_LOADER_CSS = `
+  .page-loader { animation: page-loader-in 0.2s ease 0.3s backwards; }
+  @keyframes page-loader-in { from { opacity: 0; } }
+`
+
+// Placeholder while a lazy page loads; it appears after a short delay so quick loads show nothing.
+function PageLoader() {
   return (
-    <div style={{
-      minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center'
+    <div className="page-loader" role="status" style={{
+      minHeight: '60dvh', display: 'flex', alignItems: 'center', justifyContent: 'center',
+      color: ON_BACKGROUND.muted, fontSize: 14, fontWeight: 600,
     }}>
-      <div style={{ color: pt.textMuted, fontSize: 14, fontWeight: 600 }}>Loading...</div>
+      <style>{PAGE_LOADER_CSS}</style>
+      Loading...
     </div>
   )
 }
@@ -55,31 +62,33 @@ function PulseCheckRedirect() {
   return <Navigate to={`/pulse-check${search}`} replace />
 }
 
-// All routed pages inside the error boundary and suspense fallback.
+// All routed pages inside the error boundary, suspense fallback and page transition.
 export function RoutedContent({ dark }) {
   const location = useLocation()
   return (
     <ErrorBoundary resetKey={location.pathname}>
-      <Suspense fallback={<PageLoader dark={dark} />}>
-        <Routes>
-          <Route path="/" element={<Home dark={dark} />} />
-          <Route path="/module/:moduleId" element={<Pages.ModulePage dark={dark} />} />
-          <Route path="/module/:moduleId/stage/:stage" element={<StageRedirect />} />
-          <Route path="/checklist" element={<Pages.Checklist dark={dark} />} />
-          <Route path="/schedule" element={<Pages.Schedule dark={dark} />} />
-          <Route path="/files" element={<Pages.FilesPage dark={dark} />} />
-          <Route path="/summaries" element={<Pages.Summaries dark={dark} />} />
-          <Route path="/admin" element={<Admin dark={dark} />} />
-          <Route path="/mcq" element={<Pages.MCQ dark={dark} />} />
-          <Route path="/flashcards" element={<Pages.Flashcards dark={dark} />} />
-          <Route path="/review" element={<Pages.Review dark={dark} />} />
-          <Route path="/auth" element={<Pages.Auth dark={dark} />} />
-          <Route path="/reset-password" element={<Pages.ResetPassword dark={dark} />} />
-          <Route path="/profile" element={<Pages.Profile dark={dark} />} />
-          <Route path="/pulse-check" element={<Pages.PulseCheck dark={dark} />} />
-          <Route path="/search" element={<Pages.Search dark={dark} />} />
-          <Route path="*" element={<Pages.NotFound dark={dark} />} />
-        </Routes>
+      <Suspense fallback={<PageLoader />}>
+        <RouteTransition>
+          <Routes>
+            <Route path="/" element={<Home dark={dark} />} />
+            <Route path="/module/:moduleId" element={<Pages.ModulePage dark={dark} />} />
+            <Route path="/module/:moduleId/stage/:stage" element={<StageRedirect />} />
+            <Route path="/checklist" element={<Pages.Checklist dark={dark} />} />
+            <Route path="/schedule" element={<Pages.Schedule dark={dark} />} />
+            <Route path="/files" element={<Pages.FilesPage dark={dark} />} />
+            <Route path="/summaries" element={<Pages.Summaries dark={dark} />} />
+            <Route path="/admin" element={<Admin dark={dark} />} />
+            <Route path="/mcq" element={<Pages.MCQ dark={dark} />} />
+            <Route path="/flashcards" element={<Pages.Flashcards dark={dark} />} />
+            <Route path="/review" element={<Pages.Review dark={dark} />} />
+            <Route path="/auth" element={<Pages.Auth dark={dark} />} />
+            <Route path="/reset-password" element={<Pages.ResetPassword dark={dark} />} />
+            <Route path="/profile" element={<Pages.Profile dark={dark} />} />
+            <Route path="/pulse-check" element={<Pages.PulseCheck dark={dark} />} />
+            <Route path="/search" element={<Pages.Search dark={dark} />} />
+            <Route path="*" element={<Pages.NotFound dark={dark} />} />
+          </Routes>
+        </RouteTransition>
       </Suspense>
     </ErrorBoundary>
   )

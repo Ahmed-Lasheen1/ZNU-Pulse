@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react'
+import { createPortal } from 'react-dom'
 import { useGoBack } from '@/shared/hooks/useGoBack'
 import { getPulseTheme, pulseType } from '@/shared/theme/premiumTheme'
 import PulseGlassRow from '@/shared/ui/glass/PulseGlassRow'
@@ -12,17 +13,15 @@ interface BackButtonProps {
   style?: CSSProperties
 }
 
-// Back pill fixed to the viewport, so it stays in the same on-screen spot regardless of scroll position.
-// `top` sits just below the header's rendered height (16px top padding + 44px logo row + 16px bottom padding,
-// see PulseOverlayHeader.jsx) plus env(safe-area-inset-top), because index.html sets viewport-fit=cover and
-// the page bleeds under the notch/status bar. The safe-area inset is 0px where there is no notch.
+// Back pill fixed just below the header (16px padding + 44px row + 16px padding, plus the notch inset).
+// Portaled to the body so the page-transition transform can never move it.
 export default function BackButton({ dark, fallback = '/', onClick, style }: BackButtonProps) {
   const pt = getPulseTheme(dark)
   const goBack = useGoBack(fallback)
   const handleClick = onClick || goBack
   const hoverTint = glassHoverTint(dark)
 
-  return (
+  return createPortal(
     <div
       style={{
         position: 'fixed',
@@ -37,6 +36,7 @@ export default function BackButton({ dark, fallback = '/', onClick, style }: Bac
       >
         <div style={{ padding: '8px 18px', ...pulseType.small, fontWeight: 700, color: pt.sub }}>← Back</div>
       </PulseGlassRow>
-    </div>
+    </div>,
+    document.body
   )
 }

@@ -1,14 +1,14 @@
-import { useEffect } from 'react'
+import { useEffect, useLayoutEffect } from 'react'
 import { useLocation } from 'react-router-dom'
 import PulseOverlayHeader from '@/app/shell/PulseOverlayHeader'
 import { useHomeEntrance } from '@/core/contexts'
 import Footer from '@/app/shell/Footer'
 import { seoForPath, SITE_NAME } from '@/shared/seo/seoConfig'
 
-// Scrolls to the top of the page whenever the route path changes.
+// Scrolls to the top before paint whenever the route path changes, so a new page never flashes at the old scroll position.
 export function ScrollToTop() {
   const { pathname } = useLocation()
-  useEffect(() => { window.scrollTo(0, 0) }, [pathname])
+  useLayoutEffect(() => { window.scrollTo(0, 0) }, [pathname])
   return null
 }
 
