@@ -3,8 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { supabase } from '@/core/supabase'
 import { useAuth, useModules } from '@/core/contexts'
 import { useToast } from '@/shared/ui/feedback/ToastProvider'
-import PageShell from '@/shared/ui/layout/PageShell'
-import LoadingText from '@/shared/ui/feedback/LoadingText'
+import { StudySessionSkeleton } from '@/shared/ui/feedback/PageSkeletons'
 import { useStudyFontScale } from '@/shared/hooks/useStudyFontScale'
 import { useGiveUpTimer } from '@/shared/hooks/useGiveUpTimer'
 import { fetchModuleStages } from '@/services/content/moduleStages'
@@ -863,7 +862,7 @@ export default function MCQ({ dark }: { dark: boolean }) {
     if (!activeModule || !simLoaded) return false
     return activeStage === 'all' || !questions.some(q => q.module_id === activeModule)
   })()
-  // While a link-started quiz is still waiting for its data, a loading screen replaces the browse page.
+  // While a link-started quiz is still waiting for its data, a study-session skeleton replaces the browse page.
   const autoStartPending = hasAutoStartParam && !autoStartDone && !autoStartGaveUp && !autoStartBlocked
 
   if (quizMode) {
@@ -903,13 +902,7 @@ export default function MCQ({ dark }: { dark: boolean }) {
     )
   }
 
-  if (autoStartPending) {
-    return (
-      <PageShell dark={dark} backFallback="/" maxWidth={900}>
-        <LoadingText label="Starting your quiz..." />
-      </PageShell>
-    )
-  }
+  if (autoStartPending) return <StudySessionSkeleton />
 
   return (
     <MCQBrowse

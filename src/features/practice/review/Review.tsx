@@ -15,7 +15,7 @@ import LiquidGlassCard from '@/shared/ui/glass/liquid-glass-card'
 import PulseGlassRow from '@/shared/ui/glass/PulseGlassRow'
 import PageShell from '@/shared/ui/layout/PageShell'
 import PageIntro from '@/shared/ui/layout/PageIntro'
-import LoadingText from '@/shared/ui/feedback/LoadingText'
+import { CardRowsSkeleton, QuestionCardsSkeleton } from '@/shared/ui/feedback/Skeletons'
 import EmptyState from '@/shared/ui/feedback/EmptyState'
 import OfflineNote from '@/shared/ui/feedback/OfflineNote'
 import { getGuestFlags, getGuestHistory, toggleGuestFlag } from '@/services/history/reviewStorage'
@@ -351,7 +351,9 @@ export default function Review({ dark }: { dark: boolean }) {
         </InfoNotice>
       )}
 
-      {loading && <LoadingText />}
+      {loading && (tab === 'history'
+        ? <CardRowsSkeleton count={4} label="Loading history" />
+        : <QuestionCardsSkeleton count={2} />)}
 
       {tab === 'history' && !loading && !selectedHistory && (() => {
         const totalAttempted = history.reduce((a, h) => a + h.total, 0)

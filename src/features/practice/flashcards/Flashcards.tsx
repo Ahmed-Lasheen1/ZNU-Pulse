@@ -1,9 +1,8 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { useLocation } from 'react-router-dom'
 import { useAuth, useModules } from '@/core/contexts'
-import PageShell from '@/shared/ui/layout/PageShell'
 import ModuleFallbackPage from '@/shared/ui/layout/ModuleFallbackPage'
-import LoadingText from '@/shared/ui/feedback/LoadingText'
+import { FlashcardsBodySkeleton, StudySessionSkeleton } from '@/shared/ui/feedback/PageSkeletons'
 import { useToast } from '@/shared/ui/feedback/ToastProvider'
 import { useGoBack } from '@/shared/hooks/useGoBack'
 import { useGiveUpTimer } from '@/shared/hooks/useGiveUpTimer'
@@ -226,12 +225,8 @@ function ModuleFlashcards({ mod, dark, stage: initialStage, initialLessonId }: {
     />
   )
 
-  // While a link-started session is still waiting for its cards, a loading screen replaces the browse page.
-  if (initialLessonId && !autoStartDone && !autoStartGaveUp && !loadError) return (
-    <PageShell dark={dark} backFallback={`/module/${mod.id}`} maxWidth={PAGE_MAX_WIDTH}>
-      <LoadingText label="Starting your flashcards..." />
-    </PageShell>
-  )
+  // While a link-started session is still waiting for its cards, a study-session skeleton replaces the browse page.
+  if (initialLessonId && !autoStartDone && !autoStartGaveUp && !loadError) return <StudySessionSkeleton />
 
   const now = new Date()
   const groups: SubjectGroup[] = subjects
@@ -297,5 +292,13 @@ export default function Flashcards({ dark }: { dark: boolean }) {
     />
   )
 
-  return <ModuleFallbackPage dark={dark} hasError={modulesError} loaded={modulesLoaded} maxWidth={PAGE_MAX_WIDTH} />
+  return (
+    <ModuleFallbackPage
+      dark={dark}
+      hasError={modulesError}
+      loaded={modulesLoaded}
+      maxWidth={PAGE_MAX_WIDTH}
+      loadingContent={<FlashcardsBodySkeleton />}
+    />
+  )
 }

@@ -8,7 +8,7 @@ import LiquidGlassCard from '@/shared/ui/glass/liquid-glass-card'
 import PageShell from '@/shared/ui/layout/PageShell'
 import PageIntro from '@/shared/ui/layout/PageIntro'
 import SearchInput from '@/shared/ui/controls/SearchInput'
-import LoadingText from '@/shared/ui/feedback/LoadingText'
+import { SearchResultsSkeleton } from '@/shared/ui/feedback/PageSkeletons'
 import EmptyState from '@/shared/ui/feedback/EmptyState'
 import OfflineNote from '@/shared/ui/feedback/OfflineNote'
 import { ModuleIcon } from '@/shared/icons/medicalIcons'
@@ -217,7 +217,7 @@ export default function Search({ dark }: { dark: boolean }) {
         <p style={{ color: ON_BACKGROUND.secondary, textAlign: 'center', fontSize: 13 }}>Keep typing — at least 2 characters.</p>
       )}
 
-      {loading && <LoadingText label="Searching..." />}
+      {loading && <SearchResultsSkeleton />}
 
       {!loading && results && results.length === 0 && (
         <EmptyState dark={dark} icon={<SearchIcon2 color={pt.sub} size={15} />} message={`No results for "${query}"`} />

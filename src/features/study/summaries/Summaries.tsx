@@ -10,6 +10,7 @@ import PageShell from '@/shared/ui/layout/PageShell'
 import ModuleFallbackPage from '@/shared/ui/layout/ModuleFallbackPage'
 import TabRow from '@/shared/ui/controls/TabRow'
 import { SummaryListSkeleton } from '@/shared/ui/feedback/Skeletons'
+import { SummariesBodySkeleton } from '@/shared/ui/feedback/PageSkeletons'
 import EmptyState from '@/shared/ui/feedback/EmptyState'
 import { useModules } from '@/core/contexts'
 import { resolveModule } from '@/services/content/modules'
@@ -227,5 +228,13 @@ export default function Summaries({ dark }: { dark: boolean }) {
     />
   )
 
-  return <ModuleFallbackPage dark={dark} hasError={modulesError} loaded={modulesLoaded} maxWidth={PAGE_MAX_WIDTH} />
+  return (
+    <ModuleFallbackPage
+      dark={dark}
+      hasError={modulesError}
+      loaded={modulesLoaded}
+      maxWidth={PAGE_MAX_WIDTH}
+      loadingContent={<SummariesBodySkeleton />}
+    />
+  )
 }

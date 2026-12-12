@@ -3,6 +3,7 @@ import { supabase } from '@/core/supabase'
 import { getPulseTheme } from '@/shared/theme/premiumTheme'
 import AdminFormCard from '@/features/admin/common/AdminFormCard'
 import ConfirmDialog from '@/shared/ui/feedback/ConfirmDialog'
+import { Skeleton, SkeletonDecor } from '@/shared/ui/feedback/Skeletons'
 import { miniBtn, inStyle as adminInStyle, fieldLabel } from '@/features/admin/common/adminStyles'
 import { EXAM_STAGES as DEFAULT_STAGES } from '@/services/content/examStages'
 import { invalidateModuleStagesCache } from '@/services/content/moduleStages'
@@ -45,6 +46,49 @@ function toCount(value: string | undefined) {
 // Builds editable rows from the global default stages.
 function defaultStageRows(): StageRow[] {
   return DEFAULT_STAGES.map(s => ({ key: crypto.randomUUID(), value: s.value, title: s.title, emoji: s.emoji, color: s.color }))
+}
+
+// Placeholder shaped like the stage editor (status line, stage rows, add button) while the stages load.
+function StageRowsSkeleton() {
+  return (
+    <div role="status" aria-label="Loading stages">
+      <SkeletonDecor>
+        <div style={{ height: 16, display: 'flex', alignItems: 'center', marginBottom: 16 }}><Skeleton w={220} h={12} /></div>
+        {[0, 1, 2, 3].map(i => (
+          <div key={i} style={{ marginBottom: 14 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '50px 1fr 70px auto', gap: 8, alignItems: 'center' }}>
+              <Skeleton h={48} r={14} />
+              <Skeleton h={48} r={14} />
+              <Skeleton h={42} r={14} />
+              <Skeleton w={38} h={26} r={10} />
+            </div>
+            <div style={{ height: 14, marginTop: 4, marginLeft: 2, display: 'flex', alignItems: 'center' }}><Skeleton w={70} h={10} /></div>
+          </div>
+        ))}
+        <Skeleton h={30} r={10} style={{ marginBottom: 16 }} />
+      </SkeletonDecor>
+    </div>
+  )
+}
+
+// Placeholder shaped like the simulator's subject rows (name and availability on the left, count field on the right).
+function SimulatorRowsSkeleton() {
+  return (
+    <div role="status" aria-label="Loading simulator settings">
+      <SkeletonDecor>
+        {[0, 1, 2].map(i => (
+          <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <Skeleton w={i % 2 === 0 ? '55%' : '40%'} h={13} />
+              <div style={{ marginTop: 4 }}><Skeleton w="30%" h={10} /></div>
+            </div>
+            <Skeleton w={80} h={48} r={14} />
+          </div>
+        ))}
+        <div style={{ margin: '4px 0 14px' }}><Skeleton w={110} h={12} /></div>
+      </SkeletonDecor>
+    </div>
+  )
 }
 
 // Admin panel for a module's exam stages and its stage simulator settings.
@@ -205,7 +249,7 @@ export default function StagesPanel({ dark, module, subjects, showMessage }: Sta
         onCancel={isCustom ? () => setConfirmResetOpen(true) : undefined}
       >
         {stagesLoading ? (
-          <p style={{ color: pt.sub, textAlign: 'center' }}>Loading...</p>
+          <StageRowsSkeleton />
         ) : (
           <>
             <div style={{
@@ -269,7 +313,7 @@ export default function StagesPanel({ dark, module, subjects, showMessage }: Sta
           <p style={{ color: pt.textMuted, fontSize: 12, marginBottom: 12 }}>This module has no subjects yet.</p>
         )}
 
-        {simStage && simLoading && <p style={{ color: pt.sub, textAlign: 'center', marginBottom: 12 }}>Loading...</p>}
+        {simStage && simLoading && <SimulatorRowsSkeleton />}
 
         {simStage && !simLoading && subjects.length > 0 && (
           <>

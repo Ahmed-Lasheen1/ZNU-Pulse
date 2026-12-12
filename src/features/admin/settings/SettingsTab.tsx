@@ -5,6 +5,7 @@ import { getPulseTheme, pulseType } from '@/shared/theme/premiumTheme'
 import InlineMessage from '@/shared/ui/feedback/InlineMessage'
 import LiquidGlassCard from '@/shared/ui/glass/liquid-glass-card'
 import ConfirmDialog from '@/shared/ui/feedback/ConfirmDialog'
+import { Skeleton, SkeletonDecor } from '@/shared/ui/feedback/Skeletons'
 import AdminFormCard from '@/features/admin/common/AdminFormCard'
 import { inStyle as adminInStyle, fieldLabel } from '@/features/admin/common/adminStyles'
 import { useAdminMessage } from '@/features/admin/common/useAdminMessage'
@@ -23,6 +24,23 @@ interface SettingsTabProps {
 
 const ANNOUNCEMENT_PREVIEW_MAX_WIDTH = 380
 const SEMESTER_NAME_MAX_LENGTH = 30
+
+// Placeholder shaped like the semester card (current semester row, next-name field) while the overview loads.
+function SemesterSkeleton() {
+  return (
+    <div role="status" aria-label="Loading semester">
+      <SkeletonDecor>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16, height: 31 }}>
+          <Skeleton w={110} h={12} />
+          <Skeleton w={64} h={31} r={999} />
+          <Skeleton w={120} h={12} />
+        </div>
+        <Skeleton w={170} h={12} style={{ marginBottom: 8 }} />
+        <Skeleton h={48} r={14} />
+      </SkeletonDecor>
+    </div>
+  )
+}
 
 // Admin settings: push broadcast, home announcement, semester control and the Drive link.
 export default function SettingsTab({ dark }: SettingsTabProps) {
@@ -280,8 +298,10 @@ export default function SettingsTab({ dark }: SettingsTabProps) {
                   </div>
                 )}
               </>
+            ) : semesterError ? (
+              <p style={{ color: pt.textMuted, fontSize: 13 }}>{semesterError}</p>
             ) : (
-              <p style={{ color: pt.textMuted, fontSize: 13 }}>{semesterError || 'Loading...'}</p>
+              <SemesterSkeleton />
             )}
           </AdminFormCard>
         </div>

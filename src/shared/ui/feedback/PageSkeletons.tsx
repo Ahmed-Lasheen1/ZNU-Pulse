@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import PageShell from '@/shared/ui/layout/PageShell'
 import {
   Skeleton, SkeletonDecor, CardRowsSkeleton, ChecklistSkeleton, ScheduleSkeleton, FilesSkeleton,
@@ -7,6 +8,11 @@ import {
 
 interface PageSkeletonProps {
   dark: boolean
+}
+
+// Glass card look of a search result row (same recipe as the list rows in Skeletons.tsx).
+const resultCard: CSSProperties = {
+  background: 'rgba(255,255,255,0.14)', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.28)', borderRadius: 18,
 }
 
 // Body of the summaries page while loading: module header, stage and subject tabs, summary rows.
@@ -31,6 +37,60 @@ export function FlashcardsBodySkeleton() {
       <SectionLabelSkeleton w={140} />
       <CardRowsSkeleton count={3} label="Loading flashcards" />
     </>
+  )
+}
+
+// Full-screen study session (MCQ quiz or flashcards) while a link-started session waits for its data:
+// header buttons and title, divider, progress rail and the large card.
+export function StudySessionSkeleton() {
+  return (
+    <div role="status" aria-label="Starting your session">
+      <SkeletonDecor style={{
+        maxWidth: 'min(1080px, 92vw)', margin: '0 auto', boxSizing: 'border-box',
+        padding: '12px clamp(16px, 3vw, 36px) 16px',
+      }}>
+        <div style={{
+          display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto minmax(0, 1fr)',
+          alignItems: 'center', columnGap: 8, paddingBottom: 14,
+        }}>
+          <div style={{ display: 'flex', justifyContent: 'flex-start' }}><Skeleton w={96} h={44} r={999} /></div>
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+            <Skeleton w={140} h={10} />
+            <div style={{ marginTop: 8 }}><Skeleton w={110} h={13} /></div>
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'flex-end' }}><Skeleton w={96} h={44} r={999} /></div>
+        </div>
+
+        <div style={{ marginBottom: 16 }}><Skeleton h={1} r={0} /></div>
+
+        <div style={{ display: 'flex', gap: 'clamp(1px, 0.6vw, 4px)', marginBottom: 18 }}>
+          {Array.from({ length: 12 }, (_, i) => (
+            <div key={i} style={{ flex: 1, minWidth: 0 }}><Skeleton h={6} r={999} /></div>
+          ))}
+        </div>
+
+        <Skeleton h={0} r={18} style={{ height: 'clamp(320px, 58vh, 760px)' }} />
+      </SkeletonDecor>
+    </div>
+  )
+}
+
+// Search results while a search runs: rows shaped like the real result cards (icon tile, title, type line).
+export function SearchResultsSkeleton({ count = 4 }: { count?: number }) {
+  return (
+    <div role="status" aria-label="Searching...">
+      <SkeletonDecor style={{ display: 'grid', gap: 10 }}>
+        {Array.from({ length: count }, (_, i) => (
+          <div key={i} style={{ ...resultCard, padding: '14px 16px', display: 'flex', alignItems: 'center', gap: 12 }}>
+            <Skeleton w={38} h={38} r={10} />
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ height: 20.8, display: 'flex', alignItems: 'center' }}><Skeleton w={i % 2 === 0 ? '70%' : '50%'} h={14} /></div>
+              <div style={{ height: 17.5, marginTop: 2, display: 'flex', alignItems: 'center' }}><Skeleton w="35%" h={11} /></div>
+            </div>
+          </div>
+        ))}
+      </SkeletonDecor>
+    </div>
   )
 }
 

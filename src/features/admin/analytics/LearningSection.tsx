@@ -1,5 +1,6 @@
 import { getPulseTheme } from '@/shared/theme/premiumTheme'
 import ErrorBanner from '@/shared/ui/feedback/ErrorBanner'
+import { Skeleton, SkeletonDecor } from '@/shared/ui/feedback/Skeletons'
 import AdminFormCard from '@/features/admin/common/AdminFormCard'
 import { ProgressRow, RankRow } from '@/features/admin/analytics/AnalyticsWidgets'
 import { plural } from '@/shared/utils/format'
@@ -15,6 +16,30 @@ interface LearningSectionProps extends AnalyticsSectionProps {
 
 const QUIZ_TYPE_LABELS: Record<string, string> = { practice: 'Practice', mock: 'Mock exam', simulator: 'Simulator', retry: 'Retry' }
 
+// Placeholder rows shaped like RankRow (title and subtitle on the left, badge on the right) while the hardest questions load.
+function RankRowsSkeleton({ dark, count = 4 }: { dark: boolean; count?: number }) {
+  const pt = getPulseTheme(dark)
+  return (
+    <div role="status" aria-label="Loading hardest questions">
+      <SkeletonDecor>
+        {Array.from({ length: count }, (_, i) => (
+          <div key={i} style={{
+            display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12,
+            padding: '10px 0', borderBottom: `1px solid ${pt.border}`,
+          }}>
+            <div style={{ minWidth: 0, flex: 1 }}>
+              <Skeleton w={i % 2 === 0 ? '80%' : '60%'} h={13} />
+              <div style={{ marginTop: 6 }}><Skeleton w="45%" h={10} /></div>
+            </div>
+            <Skeleton w={52} h={27} r={999} />
+          </div>
+        ))}
+      </SkeletonDecor>
+    </div>
+  )
+}
+
+// Learning analytics: quiz types, weakest subjects, hardest and most flagged questions.
 export default function LearningSection({ dark, data, modules, difficulty }: LearningSectionProps) {
   const pt = getPulseTheme(dark)
   const quizTypes = Object.entries(data.performance.by_type).sort((a, b) => b[1] - a[1])
@@ -53,7 +78,7 @@ export default function LearningSection({ dark, data, modules, difficulty }: Lea
           description="Highest wrong-answer rate across all students (minimum 3 attempts). Worth double-checking for a wording issue or a wrong answer key."
         >
           {difficulty.error && <ErrorBanner message="Couldn't load hardest questions — check your connection." />}
-          {difficulty.loading && <EmptyNote dark={dark}>Loading...</EmptyNote>}
+          {difficulty.loading && <RankRowsSkeleton dark={dark} />}
           {!difficulty.loading && !difficulty.error && difficulty.rows.length === 0 && (
             <EmptyNote dark={dark}>Not enough attempts yet to report on.</EmptyNote>
           )}
