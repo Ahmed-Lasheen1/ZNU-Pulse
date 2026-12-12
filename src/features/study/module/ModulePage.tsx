@@ -162,6 +162,7 @@ export default function ModulePage({ dark }: { dark: boolean }) {
 
   if (!module) return (
     <ModuleNotFoundState
+      dark={dark}
       hasError={loadError || modulesError}
       loaded={modulesLoaded}
       errorMessage="Couldn't load this module — check your connection."
@@ -172,6 +173,7 @@ export default function ModulePage({ dark }: { dark: boolean }) {
     <SummaryOverlay dark={dark} onBack={() => setSelectedSummary(null)} title={selectedSummary.title} url={getPreviewUrl(selectedSummary.url)} />
   )
 
+  // True when an item belongs to the active stage.
   const here = (row: any) => inStage(row, activeStage, stageMap)
   const stageFacets = facets.filter(here)
   const stageSummaries = summaries.filter(here)

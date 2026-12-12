@@ -1,15 +1,9 @@
 import type { CSSProperties } from 'react'
-
-export const SKELETON_STYLES = `
-  @keyframes skeletonFadeIn { from { opacity: 0 } to { opacity: 1 } }
-  @keyframes skeletonPulse { 0%, 100% { opacity: 0.55 } 50% { opacity: 1 } }
-  .pulse-skeleton { animation: skeletonFadeIn 0.25s ease 0.15s both; }
-  .pulse-skeleton-block { animation: skeletonPulse 1.4s ease-in-out infinite; }
-  @media (prefers-reduced-motion: reduce) { .pulse-skeleton-block { animation: none; } }
-`
+import { SKELETON_STYLES } from '@/shared/ui/feedback/Skeletons'
 
 const block: CSSProperties = { background: 'rgba(255,255,255,0.28)', borderRadius: 8 }
 
+// Generic three-row skeleton; being replaced page by page with layout-specific skeletons.
 export default function LoadingText({ label = 'Loading...' }: { label?: string }) {
   return (
     <div className="pulse-skeleton" role="status" aria-label={label} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>

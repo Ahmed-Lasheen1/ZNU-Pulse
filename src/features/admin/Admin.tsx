@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '@/core/supabase'
 import { useAuth, useModules } from '@/core/contexts'
-import { getPulseTheme, pulseType, ON_BACKGROUND } from '@/shared/theme/premiumTheme'
+import { getPulseTheme, pulseType } from '@/shared/theme/premiumTheme'
 import PageShell from '@/shared/ui/layout/PageShell'
 import ErrorBanner from '@/shared/ui/feedback/ErrorBanner'
+import { AdminPageSkeleton } from '@/shared/ui/feedback/PageSkeletons'
 import PillTabs from '@/shared/ui/controls/PillTabs'
 import { fetchAllSubjects, invalidateSubjectsCache } from '@/services/content/subjects'
 import { fetchAllLessons, invalidateLessonsCache } from '@/services/content/lessons'
@@ -109,16 +110,8 @@ export default function Admin({ dark }: { dark: boolean }) {
     await Promise.all([reloadModules(), fetchSubjects(), fetchLessons()])
   }
 
-  // Waits for the auth check before deciding whether to show the panel or the not-found page.
-  if (!authLoaded) {
-    return (
-      <div style={{ position: 'relative' }}>
-        <div style={{ position: 'relative', zIndex: 1, height: '100dvh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <div style={{ color: ON_BACKGROUND.secondary, fontSize: 14, fontWeight: 600 }}>Loading...</div>
-        </div>
-      </div>
-    )
-  }
+  // Waits for the auth check (behind the admin skeleton) before deciding whether to show the panel or the not-found page.
+  if (!authLoaded) return <AdminPageSkeleton dark={dark} />
 
   if (!isAdmin) return <NotFound dark={dark} />
 

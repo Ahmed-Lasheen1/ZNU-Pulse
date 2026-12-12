@@ -1,18 +1,29 @@
 import type { CSSProperties, ReactNode } from 'react'
-import { SKELETON_STYLES } from '@/shared/ui/feedback/LoadingText'
+
+// Shared skeleton animation: a delayed fade-in so fast loads show nothing, then a soft pulse (off for reduced motion).
+export const SKELETON_STYLES = `
+  @keyframes skeletonFadeIn { from { opacity: 0 } to { opacity: 1 } }
+  @keyframes skeletonPulse { 0%, 100% { opacity: 0.55 } 50% { opacity: 1 } }
+  .pulse-skeleton { animation: skeletonFadeIn 0.25s ease 0.15s both; }
+  .pulse-skeleton-block { animation: skeletonPulse 1.4s ease-in-out infinite; }
+  @media (prefers-reduced-motion: reduce) { .pulse-skeleton-block { animation: none; } }
+`
 
 const BLOCK_BG = 'rgba(140,165,200,0.35)'
 const glass: CSSProperties = { background: 'rgba(255,255,255,0.14)', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.28)' }
 const card: CSSProperties = { ...glass, borderRadius: 18 }
 
+// One pulsing placeholder block.
 export function Skeleton({ w = '100%', h = 14, r = 8, style }: { w?: number | string; h?: number; r?: number | string; style?: CSSProperties }) {
   return <div className="pulse-skeleton-block" style={{ width: w, height: h, borderRadius: r, background: BLOCK_BG, flexShrink: 0, ...style }} />
 }
 
+// Fixed-height line box that centers a block, so skeleton rows match the height of the real text lines.
 function Line({ lh, mt = 0, children }: { lh: number; mt?: number; children: ReactNode }) {
   return <div style={{ height: lh, marginTop: mt, display: 'flex', alignItems: 'center' }}>{children}</div>
 }
 
+// Announced skeleton group: carries the status role and the fade-in animation.
 function Group({ label, className, style, children }: { label: string; className?: string; style?: CSSProperties; children: ReactNode }) {
   return (
     <div className={`pulse-skeleton${className ? ` ${className}` : ''}`} role="status" aria-label={label} style={style}>
@@ -22,8 +33,19 @@ function Group({ label, className, style, children }: { label: string; className
   )
 }
 
+// Wrapper for decorative skeleton pieces (intro, tabs): same fade-in as Group, hidden from assistive technology.
+export function SkeletonDecor({ style, children }: { style?: CSSProperties; children: ReactNode }) {
+  return (
+    <div className="pulse-skeleton" aria-hidden="true" style={style}>
+      <style>{SKELETON_STYLES}</style>
+      {children}
+    </div>
+  )
+}
+
 type RowsVariant = 'subject' | 'admin' | 'tree'
 
+// Stack of placeholder rows in one of the app's list shapes (pill, admin, tree or subject card).
 function Rows({ count, pill, variant }: { count: number; pill?: boolean; variant: RowsVariant }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: pill ? 12 : 10 }}>
@@ -88,10 +110,12 @@ function Rows({ count, pill, variant }: { count: number; pill?: boolean; variant
   )
 }
 
+// Generic list of placeholder rows (subject cards by default, or admin, tree and pill rows).
 export function CardRowsSkeleton({ count = 3, pill, variant = 'subject', label = 'Loading' }: { count?: number; pill?: boolean; variant?: RowsVariant; label?: string }) {
   return <Group label={label}><Rows count={count} pill={pill} variant={variant} /></Group>
 }
 
+// Placeholder for the checklist task rows.
 export function ChecklistSkeleton({ count = 3 }: { count?: number }) {
   return (
     <Group label="Loading checklist" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -112,6 +136,7 @@ export function ChecklistSkeleton({ count = 3 }: { count?: number }) {
   )
 }
 
+// Placeholder for the schedule cards.
 export function ScheduleSkeleton({ count = 3 }: { count?: number }) {
   return (
     <Group label="Loading schedules" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -129,6 +154,7 @@ export function ScheduleSkeleton({ count = 3 }: { count?: number }) {
   )
 }
 
+// Placeholder for the file rows.
 export function FilesSkeleton({ count = 4 }: { count?: number }) {
   return (
     <Group label="Loading files" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -145,6 +171,7 @@ export function FilesSkeleton({ count = 4 }: { count?: number }) {
   )
 }
 
+// Placeholder for the summary list.
 export function SummaryListSkeleton({ count = 3 }: { count?: number }) {
   return (
     <Group label="Loading summaries" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -162,6 +189,7 @@ export function SummaryListSkeleton({ count = 3 }: { count?: number }) {
   )
 }
 
+// Placeholder for the Pulse Check question cards.
 export function QuestionCardsSkeleton({ count = 3 }: { count?: number }) {
   return (
     <Group label="Loading questions" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -185,6 +213,7 @@ export function QuestionCardsSkeleton({ count = 3 }: { count?: number }) {
   )
 }
 
+// Placeholder for the Home weekly-report grid.
 export function ReportGridSkeleton() {
   return (
     <Group label="Loading weekly report" className="pulse-report-grid">
@@ -212,6 +241,7 @@ export function ReportGridSkeleton() {
   )
 }
 
+// Placeholder for the module page sections (stage tabs, lesson rows, practice cards).
 export function PageSectionsSkeleton() {
   return (
     <Group label="Loading content" style={{ marginBottom: 32 }}>
@@ -259,6 +289,7 @@ export function PageSectionsSkeleton() {
   )
 }
 
+// Placeholder for the profile tab.
 export function ProfileSkeleton() {
   return (
     <Group label="Loading profile" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -301,6 +332,7 @@ export function ProfileSkeleton() {
   )
 }
 
+// Placeholder for the leaderboard rows.
 export function LeaderboardSkeleton({ count = 10 }: { count?: number }) {
   return (
     <Group label="Loading leaderboard" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -316,6 +348,7 @@ export function LeaderboardSkeleton({ count = 10 }: { count?: number }) {
   )
 }
 
+// Placeholder shown while an exam is being graded.
 export function GradingSkeleton() {
   return (
     <Group label="Grading" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '19px 0 20px' }}>
@@ -336,6 +369,7 @@ export function GradingSkeleton() {
   )
 }
 
+// Placeholder for the admin analytics cards.
 export function CardGridSkeleton({ count = 2 }: { count?: number }) {
   return (
     <Group label="Loading" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: 16 }}>
@@ -358,5 +392,136 @@ export function CardGridSkeleton({ count = 2 }: { count?: number }) {
         </div>
       ))}
     </Group>
+  )
+}
+
+// ── Page-shape blocks: the pieces that make a whole-page skeleton match its real page ──
+
+// Glass track holding skeleton tabs, shaped like TabRow's pill (medium or the taller "lg" size).
+function TabTrack({ widths, large = false }: { widths: number[]; large?: boolean }) {
+  return (
+    <div style={{ ...glass, borderRadius: 999, padding: large ? 8 : 5, display: 'flex', gap: large ? 6 : 4, maxWidth: '100%', overflow: 'hidden' }}>
+      {widths.map((w, i) => <Skeleton key={i} w={w} h={large ? 50 : 36} r={999} />)}
+    </div>
+  )
+}
+
+// Matches PageIntro: centered icon, title and optional subtitle.
+export function PageIntroSkeleton({ subtitle = true, paddingBottom = 24 }: { subtitle?: boolean; paddingBottom?: number }) {
+  return (
+    <SkeletonDecor style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: `10px 0 ${paddingBottom}px` }}>
+      <div style={{ height: 48, marginBottom: 8, display: 'flex', alignItems: 'center' }}><Skeleton w={40} h={40} r={12} /></div>
+      <Line lh={28.8}><Skeleton w={150} h={22} /></Line>
+      {subtitle && <Line lh={17} mt={4}><Skeleton w={230} h={11} style={{ maxWidth: '100%' }} /></Line>}
+    </SkeletonDecor>
+  )
+}
+
+// Matches the module header (icon and name) of the module and summaries pages.
+export function ModuleHeaderSkeleton({ compact = false }: { compact?: boolean }) {
+  const icon = compact ? 44 : 52
+  return (
+    <SkeletonDecor style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: compact ? '10px 0 30px' : '20px 0 30px' }}>
+      <div style={{ marginBottom: compact ? 8 : 10 }}><Skeleton w={icon} h={icon} r={14} /></div>
+      <Line lh={compact ? 27.6 : 29.9}><Skeleton w={compact ? 170 : 190} h={compact ? 20 : 22} /></Line>
+    </SkeletonDecor>
+  )
+}
+
+// Matches the "icon and module name" row above the MCQ and flashcards tabs.
+export function ModuleNameRowSkeleton() {
+  return (
+    <SkeletonDecor style={{ display: 'flex', alignItems: 'center', gap: 8, height: 20, marginBottom: 16 }}>
+      <Skeleton w={18} h={18} r={5} />
+      <Skeleton w={120} h={13} />
+    </SkeletonDecor>
+  )
+}
+
+// Matches TabRow: one glass pill of tabs (left-aligned unless centered).
+export function TabRowSkeleton({ widths = [88, 110, 96], center = false, large = false, marginBottom = 16 }: {
+  widths?: number[]; center?: boolean; large?: boolean; marginBottom?: number
+}) {
+  return (
+    <SkeletonDecor style={{ display: 'flex', justifyContent: center ? 'center' : 'flex-start', maxWidth: '100%', marginBottom }}>
+      <TabTrack widths={widths} large={large} />
+    </SkeletonDecor>
+  )
+}
+
+// Matches PillTabs: separate pill buttons in a row.
+export function PillTabsSkeleton({ count = 2, width = 150, height = 42, gap = 14, align = 'center', marginBottom = 22 }: {
+  count?: number; width?: number; height?: number; gap?: number; align?: 'center' | 'start'; marginBottom?: number
+}) {
+  return (
+    <SkeletonDecor style={{ display: 'flex', justifyContent: align === 'center' ? 'center' : 'flex-start', gap, marginBottom, overflow: 'hidden' }}>
+      {Array.from({ length: count }, (_, i) => <Skeleton key={i} w={width} h={height} r={999} />)}
+    </SkeletonDecor>
+  )
+}
+
+// Matches SectionHeader: a small uppercase label.
+export function SectionLabelSkeleton({ w = 130, marginBottom = 16 }: { w?: number; marginBottom?: number }) {
+  return (
+    <SkeletonDecor style={{ marginBottom }}>
+      <Line lh={15}><Skeleton w={w} h={11} /></Line>
+    </SkeletonDecor>
+  )
+}
+
+// Matches ActionCard (Mock Exam, Due Today): icon tile, two text lines and a button, optionally with a tab row inside.
+export function ActionCardSkeleton({ withTabs = false, marginBottom = 32 }: { withTabs?: boolean; marginBottom?: number }) {
+  return (
+    <SkeletonDecor style={{ marginBottom }}>
+      <div style={{ ...card, padding: '22px 24px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 18, marginBottom: withTabs ? 16 : 0 }}>
+          <Skeleton w={60} h={60} r={18} />
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <Line lh={19.5}><Skeleton w="40%" h={14} /></Line>
+            <Line lh={17.5} mt={6}><Skeleton w="30%" h={11} /></Line>
+          </div>
+          <Skeleton w={96} h={46} r={999} />
+        </div>
+        {withTabs && <div style={{ display: 'flex' }}><TabTrack widths={[48, 100, 90]} /></div>}
+      </div>
+    </SkeletonDecor>
+  )
+}
+
+// Matches the sign-in and reset-password pages: centered brand, then the form fields and buttons.
+export function AuthSkeleton() {
+  return (
+    <SkeletonDecor style={{ minHeight: '100dvh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24, boxSizing: 'border-box' }}>
+      <div style={{ width: '100%', maxWidth: 400, display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 14, marginBottom: 10 }}>
+          <Skeleton w={56} h={56} r={12} />
+          <div>
+            <Skeleton w={130} h={20} />
+            <div style={{ marginTop: 8 }}><Skeleton w={100} h={9} /></div>
+          </div>
+        </div>
+        <div style={{ display: 'flex', justifyContent: 'center' }}><Skeleton w={180} h={22} /></div>
+        <Skeleton h={46} r={999} />
+        <Skeleton h={50} r={999} />
+        <Skeleton h={50} r={999} />
+        <Skeleton h={52} r={999} />
+        <Skeleton h={42} r={999} />
+      </div>
+    </SkeletonDecor>
+  )
+}
+
+// Matches the centered glass card of the not-found page.
+export function CenteredCardSkeleton() {
+  return (
+    <SkeletonDecor style={{ minHeight: '100dvh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20, boxSizing: 'border-box' }}>
+      <div style={{ ...card, width: '100%', maxWidth: 420, padding: '40px 32px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14 }}>
+        <Skeleton w={56} h={56} r={16} />
+        <Skeleton w={160} h={22} />
+        <Skeleton w="70%" h={12} />
+        <Skeleton w="55%" h={12} />
+        <Skeleton w={150} h={44} r={999} style={{ marginTop: 8 }} />
+      </div>
+    </SkeletonDecor>
   )
 }

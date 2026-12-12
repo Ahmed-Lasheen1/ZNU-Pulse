@@ -1,0 +1,173 @@
+import PageShell from '@/shared/ui/layout/PageShell'
+import {
+  Skeleton, SkeletonDecor, CardRowsSkeleton, ChecklistSkeleton, ScheduleSkeleton, FilesSkeleton,
+  SummaryListSkeleton, ProfileSkeleton, PageSectionsSkeleton, PageIntroSkeleton, TabRowSkeleton,
+  PillTabsSkeleton, ModuleHeaderSkeleton, ModuleNameRowSkeleton, ActionCardSkeleton, SectionLabelSkeleton,
+} from '@/shared/ui/feedback/Skeletons'
+
+interface PageSkeletonProps {
+  dark: boolean
+}
+
+// Body of the summaries page while loading: module header, stage and subject tabs, summary rows.
+export function SummariesBodySkeleton() {
+  return (
+    <>
+      <ModuleHeaderSkeleton compact />
+      <TabRowSkeleton widths={[56, 96, 110]} />
+      <TabRowSkeleton widths={[56, 110, 120]} marginBottom={20} />
+      <SummaryListSkeleton />
+    </>
+  )
+}
+
+// Body of the flashcards page while loading: intro, module name, stage tabs, subject rows.
+export function FlashcardsBodySkeleton() {
+  return (
+    <>
+      <PageIntroSkeleton paddingBottom={16} />
+      <ModuleNameRowSkeleton />
+      <TabRowSkeleton widths={[48, 70, 110, 90]} />
+      <SectionLabelSkeleton w={140} />
+      <CardRowsSkeleton count={3} label="Loading flashcards" />
+    </>
+  )
+}
+
+// Module page: header and the section placeholders.
+export function ModulePageSkeleton({ dark }: PageSkeletonProps) {
+  return (
+    <PageShell dark={dark} backFallback="/" maxWidth={900}>
+      <ModuleHeaderSkeleton />
+      <PageSectionsSkeleton />
+    </PageShell>
+  )
+}
+
+// Admin panel: title, the tab bar, the structure segments and the first list.
+export function AdminPageSkeleton({ dark }: PageSkeletonProps) {
+  return (
+    <PageShell dark={dark} backFallback="/" maxWidth={1500} containerStyle={{ paddingTop: 0 }}>
+      <SkeletonDecor style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, padding: '8px 0 16px' }}>
+        <Skeleton w={24} h={24} r={6} />
+        <Skeleton w={110} h={18} />
+      </SkeletonDecor>
+      <PillTabsSkeleton count={8} width={104} height={34} gap={10} align="start" marginBottom={16} />
+      <PillTabsSkeleton count={4} width={96} height={34} gap={10} align="start" marginBottom={16} />
+      <CardRowsSkeleton count={4} variant="admin" label="Loading admin panel" />
+    </PageShell>
+  )
+}
+
+// Checklist page: intro, module tabs, task rows.
+export function ChecklistPageSkeleton({ dark }: PageSkeletonProps) {
+  return (
+    <PageShell dark={dark} backFallback="/" maxWidth={900}>
+      <PageIntroSkeleton />
+      <TabRowSkeleton widths={[110, 96, 120]} center marginBottom={22} />
+      <ChecklistSkeleton />
+    </PageShell>
+  )
+}
+
+// Schedule page: intro, module tabs, study/exam tabs, schedule cards.
+export function SchedulePageSkeleton({ dark }: PageSkeletonProps) {
+  return (
+    <PageShell dark={dark} backFallback="/" maxWidth={900}>
+      <PageIntroSkeleton />
+      <TabRowSkeleton widths={[110, 96, 120]} center marginBottom={22} />
+      <PillTabsSkeleton count={2} width={150} height={40} />
+      <ScheduleSkeleton />
+    </PageShell>
+  )
+}
+
+// Files page: intro (no subtitle), module tabs, file rows.
+export function FilesPageSkeleton({ dark }: PageSkeletonProps) {
+  return (
+    <PageShell dark={dark} backFallback="/">
+      <PageIntroSkeleton subtitle={false} />
+      <TabRowSkeleton widths={[110, 96, 120]} />
+      <FilesSkeleton />
+    </PageShell>
+  )
+}
+
+// Summaries page.
+export function SummariesPageSkeleton({ dark }: PageSkeletonProps) {
+  return (
+    <PageShell dark={dark} backFallback="/" maxWidth={900}>
+      <SummariesBodySkeleton />
+    </PageShell>
+  )
+}
+
+// Flashcards page.
+export function FlashcardsPageSkeleton({ dark }: PageSkeletonProps) {
+  return (
+    <PageShell dark={dark} backFallback="/" maxWidth={900}>
+      <FlashcardsBodySkeleton />
+    </PageShell>
+  )
+}
+
+// MCQ page: intro, review button, module name, stage tabs, mock exam card, subject rows.
+export function McqPageSkeleton({ dark }: PageSkeletonProps) {
+  return (
+    <PageShell dark={dark} backFallback="/" maxWidth={900}>
+      <PageIntroSkeleton paddingBottom={16} />
+      <SkeletonDecor style={{ display: 'flex', justifyContent: 'center', marginBottom: 16 }}>
+        <Skeleton w={210} h={36} r={999} />
+      </SkeletonDecor>
+      <ModuleNameRowSkeleton />
+      <TabRowSkeleton widths={[48, 70, 110, 90]} />
+      <ActionCardSkeleton withTabs />
+      <SectionLabelSkeleton w={150} />
+      <CardRowsSkeleton count={3} label="Loading subjects" />
+    </PageShell>
+  )
+}
+
+// Review page: intro, history/flagged tabs, history rows.
+export function ReviewPageSkeleton({ dark }: PageSkeletonProps) {
+  return (
+    <PageShell dark={dark} backFallback="/mcq" maxWidth={900}>
+      <PageIntroSkeleton paddingBottom={16} />
+      <PillTabsSkeleton count={2} width={150} height={42} />
+      <CardRowsSkeleton count={4} label="Loading review" />
+    </PageShell>
+  )
+}
+
+// Profile page: profile/leaderboard tabs and the profile card.
+export function ProfilePageSkeleton({ dark }: PageSkeletonProps) {
+  return (
+    <PageShell dark={dark} backFallback="/" maxWidth={820}>
+      <PillTabsSkeleton count={2} width={150} height={42} marginBottom={24} />
+      <ProfileSkeleton />
+    </PageShell>
+  )
+}
+
+// Pulse Check page: intro, polls/questions tabs, poll cards.
+export function PulseCheckPageSkeleton({ dark }: PageSkeletonProps) {
+  return (
+    <PageShell dark={dark} backFallback="/" maxWidth={900}>
+      <PageIntroSkeleton paddingBottom={16} />
+      <PillTabsSkeleton count={2} width={110} height={40} gap={10} />
+      <CardRowsSkeleton count={2} label="Loading polls" />
+    </PageShell>
+  )
+}
+
+// Search page: intro and the search field.
+export function SearchPageSkeleton({ dark }: PageSkeletonProps) {
+  return (
+    <PageShell dark={dark} backFallback="/" maxWidth={700}>
+      <PageIntroSkeleton paddingBottom={20} />
+      <SkeletonDecor style={{ marginBottom: 20 }}>
+        <Skeleton h={50} r={999} />
+      </SkeletonDecor>
+    </PageShell>
+  )
+}

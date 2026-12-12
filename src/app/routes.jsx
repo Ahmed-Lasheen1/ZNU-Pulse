@@ -1,9 +1,14 @@
 import { Suspense, lazy } from 'react'
 import { Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom'
-import { ON_BACKGROUND } from '@/shared/theme/premiumTheme'
 import ErrorBoundary from '@/app/ErrorBoundary'
 import RouteTransition from '@/app/RouteTransition'
 import Home from '@/features/home/Home'
+import { AuthSkeleton, CenteredCardSkeleton } from '@/shared/ui/feedback/Skeletons'
+import {
+  ModulePageSkeleton, AdminPageSkeleton, ChecklistPageSkeleton, SchedulePageSkeleton, FilesPageSkeleton,
+  SummariesPageSkeleton, FlashcardsPageSkeleton, McqPageSkeleton, ReviewPageSkeleton, ProfilePageSkeleton,
+  PulseCheckPageSkeleton, SearchPageSkeleton,
+} from '@/shared/ui/feedback/PageSkeletons'
 
 const pageLoaders = {
   Checklist: () => import('@/features/tools/checklist/Checklist'),
@@ -32,22 +37,9 @@ export function prefetchPages() {
   Object.values(pageLoaders).forEach(load => load().catch(() => {}))
 }
 
-const PAGE_LOADER_CSS = `
-  .page-loader { animation: page-loader-in 0.2s ease 0.3s backwards; }
-  @keyframes page-loader-in { from { opacity: 0; } }
-`
-
-// Placeholder while a lazy page loads; it appears after a short delay so quick loads show nothing.
-function PageLoader() {
-  return (
-    <div className="page-loader" role="status" style={{
-      minHeight: '60dvh', display: 'flex', alignItems: 'center', justifyContent: 'center',
-      color: ON_BACKGROUND.muted, fontSize: 14, fontWeight: 600,
-    }}>
-      <style>{PAGE_LOADER_CSS}</style>
-      Loading...
-    </div>
-  )
+// Shows a lazy page behind the skeleton shaped like it while its chunk downloads.
+function Lazy({ fallback, children }) {
+  return <Suspense fallback={fallback}>{children}</Suspense>
 }
 
 // Redirects an old stage URL to the module page with the stage in the query.
@@ -62,34 +54,32 @@ function PulseCheckRedirect() {
   return <Navigate to={`/pulse-check${search}`} replace />
 }
 
-// All routed pages inside the error boundary, suspense fallback and page transition.
+// All routed pages inside the error boundary; each lazy page has its own skeleton fallback.
 export function RoutedContent({ dark }) {
   const location = useLocation()
   return (
     <ErrorBoundary resetKey={location.pathname}>
-      <Suspense fallback={<PageLoader />}>
-        <RouteTransition>
-          <Routes>
-            <Route path="/" element={<Home dark={dark} />} />
-            <Route path="/module/:moduleId" element={<Pages.ModulePage dark={dark} />} />
-            <Route path="/module/:moduleId/stage/:stage" element={<StageRedirect />} />
-            <Route path="/checklist" element={<Pages.Checklist dark={dark} />} />
-            <Route path="/schedule" element={<Pages.Schedule dark={dark} />} />
-            <Route path="/files" element={<Pages.FilesPage dark={dark} />} />
-            <Route path="/summaries" element={<Pages.Summaries dark={dark} />} />
-            <Route path="/admin" element={<Admin dark={dark} />} />
-            <Route path="/mcq" element={<Pages.MCQ dark={dark} />} />
-            <Route path="/flashcards" element={<Pages.Flashcards dark={dark} />} />
-            <Route path="/review" element={<Pages.Review dark={dark} />} />
-            <Route path="/auth" element={<Pages.Auth dark={dark} />} />
-            <Route path="/reset-password" element={<Pages.ResetPassword dark={dark} />} />
-            <Route path="/profile" element={<Pages.Profile dark={dark} />} />
-            <Route path="/pulse-check" element={<Pages.PulseCheck dark={dark} />} />
-            <Route path="/search" element={<Pages.Search dark={dark} />} />
-            <Route path="*" element={<Pages.NotFound dark={dark} />} />
-          </Routes>
-        </RouteTransition>
-      </Suspense>
+      <RouteTransition>
+        <Routes>
+          <Route path="/" element={<Home dark={dark} />} />
+          <Route path="/module/:moduleId" element={<Lazy fallback={<ModulePageSkeleton dark={dark} />}><Pages.ModulePage dark={dark} /></Lazy>} />
+          <Route path="/module/:moduleId/stage/:stage" element={<StageRedirect />} />
+          <Route path="/checklist" element={<Lazy fallback={<ChecklistPageSkeleton dark={dark} />}><Pages.Checklist dark={dark} /></Lazy>} />
+          <Route path="/schedule" element={<Lazy fallback={<SchedulePageSkeleton dark={dark} />}><Pages.Schedule dark={dark} /></Lazy>} />
+          <Route path="/files" element={<Lazy fallback={<FilesPageSkeleton dark={dark} />}><Pages.FilesPage dark={dark} /></Lazy>} />
+          <Route path="/summaries" element={<Lazy fallback={<SummariesPageSkeleton dark={dark} />}><Pages.Summaries dark={dark} /></Lazy>} />
+          <Route path="/admin" element={<Lazy fallback={<AdminPageSkeleton dark={dark} />}><Admin dark={dark} /></Lazy>} />
+          <Route path="/mcq" element={<Lazy fallback={<McqPageSkeleton dark={dark} />}><Pages.MCQ dark={dark} /></Lazy>} />
+          <Route path="/flashcards" element={<Lazy fallback={<FlashcardsPageSkeleton dark={dark} />}><Pages.Flashcards dark={dark} /></Lazy>} />
+          <Route path="/review" element={<Lazy fallback={<ReviewPageSkeleton dark={dark} />}><Pages.Review dark={dark} /></Lazy>} />
+          <Route path="/auth" element={<Lazy fallback={<AuthSkeleton />}><Pages.Auth dark={dark} /></Lazy>} />
+          <Route path="/reset-password" element={<Lazy fallback={<AuthSkeleton />}><Pages.ResetPassword dark={dark} /></Lazy>} />
+          <Route path="/profile" element={<Lazy fallback={<ProfilePageSkeleton dark={dark} />}><Pages.Profile dark={dark} /></Lazy>} />
+          <Route path="/pulse-check" element={<Lazy fallback={<PulseCheckPageSkeleton dark={dark} />}><Pages.PulseCheck dark={dark} /></Lazy>} />
+          <Route path="/search" element={<Lazy fallback={<SearchPageSkeleton dark={dark} />}><Pages.Search dark={dark} /></Lazy>} />
+          <Route path="*" element={<Lazy fallback={<CenteredCardSkeleton />}><Pages.NotFound dark={dark} /></Lazy>} />
+        </Routes>
+      </RouteTransition>
     </ErrorBoundary>
   )
 }

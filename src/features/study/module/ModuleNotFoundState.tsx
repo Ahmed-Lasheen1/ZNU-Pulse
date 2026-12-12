@@ -1,27 +1,29 @@
 import ErrorBanner from '@/shared/ui/feedback/ErrorBanner'
-import LoadingText from '@/shared/ui/feedback/LoadingText'
+import { ModulePageSkeleton } from '@/shared/ui/feedback/PageSkeletons'
 import { ON_BACKGROUND } from '@/shared/theme/premiumTheme'
 
 interface ModuleNotFoundStateProps {
+  dark: boolean
   hasError: boolean
   loaded: boolean
   errorMessage?: string
 }
 
-// "Module not found / still loading / failed to load" screen shown by ModulePage when its module can't be resolved.
+// Module page placeholder while modules load, or the error / "doesn't exist" message when the module can't be resolved.
 export default function ModuleNotFoundState({
+  dark,
   hasError,
   loaded,
   errorMessage = "Couldn't load this — check your connection.",
 }: ModuleNotFoundStateProps) {
+  if (!hasError && !loaded) return <ModulePageSkeleton dark={dark} />
+
   return (
     <div style={{ position: 'relative' }}>
       <div style={{ position: 'relative', zIndex: 1, padding: 24, textAlign: 'center', color: ON_BACKGROUND.secondary }}>
         {hasError
           ? <ErrorBanner message={errorMessage} />
-          : !loaded
-            ? <div style={{ maxWidth: 900, margin: '0 auto' }}><LoadingText /></div>
-            : "This module doesn't exist or was removed."}
+          : "This module doesn't exist or was removed."}
       </div>
     </div>
   )
