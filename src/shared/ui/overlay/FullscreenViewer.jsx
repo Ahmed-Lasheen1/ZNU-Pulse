@@ -21,13 +21,11 @@ function isTrustedEmbedHost(url) {
   }
 }
 
-// Shared full-screen "back + preview" viewer used by SummaryOverlay and
-// MediaOverlay. Portaled to document.body so its z-index always
-// competes globally against the site header. `srcDoc` renders saved HTML
-// (always without allow-same-origin, since it would inherit the app's origin);
-// `notice` replaces the preview with a message.
-// Escape, focus trapping and focus restore come from the shared dialog keyboard hook.
-export default function FullscreenViewer({ dark, onClose, src, srcDoc, notice, title, fileType, allow, allowFullScreen }) {
+// Shared full-screen "back + preview" viewer used by SummaryOverlay and MediaOverlay, portaled to
+// document.body so its z-index competes globally against the site header. `srcDoc` renders saved
+// HTML (always without allow-same-origin, since it would inherit the app's origin); `notice`
+// replaces the preview with a message; `frameRef` gives the caller the iframe to verify messages.
+export default function FullscreenViewer({ dark, onClose, src, srcDoc, notice, title, fileType, allow, allowFullScreen, frameRef }) {
   const pt = getPulseTheme(dark)
   const kind = previewKindFor(src, fileType)
   const dialogRef = useRef(null)
@@ -91,6 +89,7 @@ export default function FullscreenViewer({ dark, onClose, src, srcDoc, notice, t
       ) : (
         <div style={{ height: '100dvh' }}>
           <iframe
+            ref={frameRef}
             src={srcDoc ? undefined : src}
             srcDoc={srcDoc}
             style={{ height: '100%', width: '100%', border: 'none', display: 'block' }}

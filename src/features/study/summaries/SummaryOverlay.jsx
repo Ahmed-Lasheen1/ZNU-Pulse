@@ -1,13 +1,14 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import FullscreenViewer from '@/shared/ui/overlay/FullscreenViewer'
-import { useOnlineStatus } from '@/shared/hooks/useOnlineStatus'
-import { prepareOfflineSummary } from '@/features/study/summaries/summaryStore'
+import { openSummary, refreshSavedSummary } from '@/features/study/summaries/summaryStore'
+import { loadNotes, saveNote, migrateLegacyNotes, withNotes } from '@/features/study/summaries/annotationStore'
 
 const OFFLINE_NOTICE = "This summary isn't saved for offline use. Open it once while online and it will be available here."
+const LOADING_NOTICE = 'Preparing this summary…'
+const LOADING_NOTICE_DELAY_MS = 400
 
-// Full-screen summary viewer — thin adapter over the shared FullscreenViewer.
-// Online it shows the live page; the page is saved in the background so the
-// saved copy can be shown when there is no connection. `fileType` is optional.
+// Full-screen summary viewer. A saved copy opens instantly with the student's notes injected, and
+// every change the page reports is stored in the app; the live page is used only when no copy exists.
 /**
  * @param {{
  *   dark: boolean,
@@ -18,22 +19,68 @@ const OFFLINE_NOTICE = "This summary isn't saved for offline use. Open it once w
  * }} props
  */
 export default function SummaryOverlay({ dark, onBack, url, title, fileType }) {
-  const offline = !useOnlineStatus()
-  const [savedHtml, setSavedHtml] = useState(undefined)
+  const frameRef = useRef(null)
+  const [page, setPage] = useState({ status: 'loading' })
+  const [showLoading, setShowLoading] = useState(false)
+
+  useEffect(() => {
+    setShowLoading(false)
+    const timer = setTimeout(() => setShowLoading(true), LOADING_NOTICE_DELAY_MS)
+    return () => clearTimeout(timer)
+  }, [url])
 
   useEffect(() => {
     let ignore = false
-    prepareOfflineSummary(url).then(html => { if (!ignore) setSavedHtml(html) })
+    setPage({ status: 'loading' })
+
+    async function open() {
+      const html = await openSummary(url)
+      if (ignore) return
+      if (html === null) {
+        setPage({ status: navigator.onLine ? 'live' : 'none' })
+        return
+      }
+
+      const notes = await loadNotes(url)
+      if (ignore) return
+      setPage({ status: 'saved', doc: withNotes(html, notes) })
+
+      refreshSavedSummary(url)
+      migrateLegacyNotes(url).then(async imported => {
+        if (ignore || imported === 0) return
+        const fresh = await loadNotes(url)
+        if (!ignore) setPage({ status: 'saved', doc: withNotes(html, fresh) })
+      })
+    }
+
+    open()
     return () => { ignore = true }
   }, [url])
 
-  if (offline && savedHtml === undefined) return null
+  const saved = page.status === 'saved'
+
+  // Stores the notes and settings the summary page reports from its sandboxed frame.
+  useEffect(() => {
+    if (!saved) return
+    function onMessage(event) {
+      const frame = frameRef.current
+      const data = event.data
+      if (!frame || event.source !== frame.contentWindow || !data || data.zp !== 1 || typeof data.key !== 'string') return
+      if (data.type === 'set' && typeof data.value === 'string') saveNote(url, data.key, data.value)
+      else if (data.type === 'remove') saveNote(url, data.key, null)
+    }
+    window.addEventListener('message', onMessage)
+    return () => window.removeEventListener('message', onMessage)
+  }, [saved, url])
+
+  if (page.status === 'loading' && !showLoading) return null
 
   return (
     <FullscreenViewer
       dark={dark} onClose={onBack} src={url} title={title} fileType={fileType}
-      srcDoc={offline && savedHtml ? savedHtml : undefined}
-      notice={offline && !savedHtml ? OFFLINE_NOTICE : undefined}
+      frameRef={frameRef}
+      srcDoc={saved ? page.doc : undefined}
+      notice={page.status === 'loading' ? LOADING_NOTICE : page.status === 'none' ? OFFLINE_NOTICE : undefined}
     />
   )
 }
