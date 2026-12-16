@@ -12,8 +12,10 @@ import SubjectAccordion from '@/shared/ui/layout/SubjectAccordion'
 import PulseGlassRow from '@/shared/ui/glass/PulseGlassRow'
 import { MCQ_ACCENT, FLASHCARD_ACCENT } from '@/shared/theme/accents'
 import { accuracyColor } from '@/shared/utils/accuracy'
+import { getPreviewUrl } from '@/shared/utils/embedUrl'
 import { useDoneState } from '@/shared/hooks/useDoneState'
 import { useWeakSpots } from '@/features/practice'
+import { prefetchSummaries } from '@/features/study/summaries'
 import { useLessonCompletion } from '@/features/study/module/useLessonCompletion'
 import { fetchModuleQuestions } from '@/services/content/moduleContent'
 import { stageLessonTitle } from '@/services/content/lessonStages'
@@ -50,7 +52,6 @@ interface StudyByLessonSectionProps {
   onOpenSummary: (summary: AccordionSummary) => void
 }
 
-// Storage key of the lessons a student has ticked in a module on this device.
 const doneKey = (moduleId: string) => `module_lessons_done_${moduleId}`
 
 // Subject accordion that expands to lesson rows with a done checkbox and Summary/Flashcards/Practice actions.
@@ -68,10 +69,8 @@ export default function StudyByLessonSection({
   const lessonAccuracy = useWeakSpots(moduleQuestions)
   const completedLessons = useLessonCompletion(moduleId, lessons.map(l => l.id))
   const { isDone: isLessonDone, toggle: toggleDone } = useDoneState(doneKey(moduleId), completedLessons)
-  // Accents as text/icon colors, adjusted to stay readable in the current mode (fills keep the original).
   const mcqText = adaptColor(MCQ_ACCENT, dark)
   const flashcardText = adaptColor(FLASHCARD_ACCENT, dark)
-  // Letter color on the solid checked box.
   const onDone = dark ? '#08300f' : '#FFFFFF'
 
   // Loads the module's questions (shared cache) so answers can be matched to lessons.
@@ -81,10 +80,18 @@ export default function StudyByLessonSection({
     return () => { ignore = true }
   }, [moduleId])
 
-  // Carries the selected exam stage into the MCQ and flashcards pages, like the simulator link does.
+  // Saves the summaries of the expanded subject for offline use (bounded, one at a time).
+  useEffect(() => {
+    if (!openSubjectId) return
+    const urls = lessons
+      .filter(l => l.subject_id === openSubjectId)
+      .flatMap(l => (lessonSummaries[l.id] || []).map(s => getPreviewUrl(s.url)))
+    prefetchSummaries(urls)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openSubjectId])
+
   const stageQuery = stage ? `&stage=${encodeURIComponent(stage)}` : ''
 
-  // The lesson's name for the selected stage (its normal title outside a stage).
   const lessonName = (lesson: AccordionLesson) => stageLessonTitle(lesson, stage ?? 'all', stageTitles)
 
   const bySubject = subjects
@@ -93,15 +100,12 @@ export default function StudyByLessonSection({
 
   if (bySubject.length === 0) return null
 
-  // Opens practice questions of one lesson.
   function practiceLesson(lessonId: string) {
     navigate(`/mcq?module=${moduleId}&lesson=${lessonId}${stageQuery}`)
   }
-  // Opens practice questions of one subject.
   function practiceSubject(subjectId: string) {
     navigate(`/mcq?module=${moduleId}&subject=${subjectId}${stageQuery}`)
   }
-  // Opens the flashcards study session of one lesson.
   function studyFlashcards(lessonId: string) {
     navigate(`/flashcards?module=${moduleId}&lesson=${lessonId}${stageQuery}`)
   }

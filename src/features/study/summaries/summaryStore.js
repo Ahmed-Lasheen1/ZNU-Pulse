@@ -1,20 +1,27 @@
 import { idbGet, idbSet, idbDelete } from '@/core/idb'
 
 const KEY_PREFIX = 'summary:'
+const ASSET_PREFIX = 'summary-asset:'
 const INDEX_KEY = 'summary-index'
-const MAX_SAVED = 30
-const FORMAT = 4
+const FORMAT = 5
+// Budget for saved pages, counted in characters of saved HTML (shared files are stored once and not counted).
+const MAX_SAVED_CHARS = 40_000_000
+const PREFETCH_LIMIT = 12
+const PREFETCH_FILL = 0.8
+const PREFETCH_GAP_MS = 400
 const CHECK_INTERVAL_MS = 10 * 60 * 1000
+const VERSION_MEMO_MS = 60 * 1000
 
-// Shared lesson files (CSS and JS) are saved inside each offline copy.
-// CSS_IMPORT finds the import lines in shared/znu-pulse.css.
-// SCRIPT_LIST finds the file list in shared/znu-pulse.js.
 const CSS_IMPORT = /@import\s+(?:url\(\s*)?["']?([^"')\s;]+)["']?\s*\)?\s*;/g
 const SCRIPT_LIST = /ZNU_PULSE_FILES\s*=\s*\[([^\]]*)\]/
 const MAX_CSS_DEPTH = 3
+const ASSET_TAG = /<(style|script) data-zp-asset="([^"]+)"><\/\1>/g
 
 const lastChecked = new Map()
 const savingNow = new Map()
+const versionMemo = new Map()
+const prefetched = new Set()
+let indexChain = Promise.resolve()
 
 function canSaveOffline(url) {
   try {
@@ -23,6 +30,12 @@ function canSaveOffline(url) {
   } catch {
     return false
   }
+}
+
+// False on Data Saver and 2G connections (the Network Information API exists in Chromium browsers only).
+function wantsPrefetch() {
+  const connection = navigator.connection
+  return !(connection && (connection.saveData || /2g$/.test(connection.effectiveType || '')))
 }
 
 function readAsDataUrl(blob) {
@@ -71,14 +84,18 @@ function sharedVersionUrl(lessonUrl) {
   return cut === -1 ? null : `${origin}${pathname.slice(0, cut)}/shared/version.txt`
 }
 
+// Reads the shared version, reusing an answer from the last minute so a burst of saves asks once.
 async function fetchSharedVersion(lessonUrl) {
   const versionUrl = sharedVersionUrl(lessonUrl)
   if (!versionUrl) throw new Error('Shared folder not found for this lesson')
+  const memo = versionMemo.get(versionUrl)
+  if (memo && Date.now() - memo.at < VERSION_MEMO_MS) return memo.value
   const response = await fetch(versionUrl, { cache: 'no-store' })
   if (!response.ok) throw new Error(`Shared version failed to load (${response.status})`)
-  const version = (await response.text()).trim()
-  if (!version) throw new Error('Shared version is empty')
-  return version
+  const value = (await response.text()).trim()
+  if (!value) throw new Error('Shared version is empty')
+  versionMemo.set(versionUrl, { at: Date.now(), value })
+  return value
 }
 
 // Returns the stylesheet text with every @import line replaced by that file's text.
@@ -115,40 +132,116 @@ function isSameOrigin(href, baseUrl) {
   }
 }
 
-// Replaces same-origin stylesheet and script links with their contents.
-// Returns the shared version, or null when the lesson does not use shared files.
-async function inlineShared(doc, baseUrl, lessonUrl) {
+// Downloads each shared file once per shared version; files already saved at that version are skipped.
+async function ensureAssets(assets, version) {
+  await Promise.all(assets.map(async ({ u, k }) => {
+    const existing = await idbGet(ASSET_PREFIX + u)
+    if (existing && existing.version === version) return
+    const text = k === 'style' ? await expandCss(u) : await expandScript(u)
+    await idbSet(ASSET_PREFIX + u, { text, version })
+  }))
+}
+
+// Swaps each shared stylesheet and script link for an empty marker and saves the file itself once.
+async function externalizeShared(doc, baseUrl, lessonUrl) {
   const links = [...doc.querySelectorAll('link[rel~="stylesheet"][href]')]
     .filter(link => isSameOrigin(link.getAttribute('href'), baseUrl))
   const scripts = [...doc.querySelectorAll('script[src]')]
     .filter(script => isSameOrigin(script.getAttribute('src'), baseUrl))
-  if (!links.length && !scripts.length) return null
+  if (!links.length && !scripts.length) return { version: null, assets: [] }
 
   const version = await fetchSharedVersion(lessonUrl)
+  const assets = []
 
-  await Promise.all([
-    ...links.map(async link => {
-      const css = await expandCss(new URL(link.getAttribute('href'), baseUrl).href)
-      const style = doc.createElement('style')
-      style.textContent = css
-      link.replaceWith(style)
-    }),
-    ...scripts.map(async script => {
-      const code = await expandScript(new URL(script.getAttribute('src'), baseUrl).href)
-      const inline = doc.createElement('script')
-      inline.textContent = code.replace(/<\/script/gi, '<\\/script')
-      script.replaceWith(inline)
-    }),
-  ])
+  function replaceWithMarker(element, attribute, tag, kind) {
+    const href = new URL(element.getAttribute(attribute), baseUrl).href
+    const marker = doc.createElement(tag)
+    marker.setAttribute('data-zp-asset', encodeURIComponent(href))
+    element.replaceWith(marker)
+    assets.push({ u: href, k: kind })
+  }
+  links.forEach(link => replaceWithMarker(link, 'href', 'style', 'style'))
+  scripts.forEach(script => replaceWithMarker(script, 'src', 'script', 'script'))
 
-  return version
+  await ensureAssets(assets, version)
+  return { version, assets }
 }
 
-async function trackSavedSummary(url) {
-  const index = ((await idbGet(INDEX_KEY)) ?? []).filter(saved => saved !== url)
-  index.push(url)
-  const evicted = index.splice(0, Math.max(0, index.length - MAX_SAVED))
-  await Promise.all([idbSet(INDEX_KEY, index), ...evicted.map(old => idbDelete(KEY_PREFIX + old))])
+// Puts the saved shared files back into a saved page; null when one of them is missing.
+async function assemble(saved) {
+  if (!saved.assets || saved.assets.length === 0) return saved.html
+  const texts = new Map()
+  for (const { u } of saved.assets) {
+    const asset = await idbGet(ASSET_PREFIX + u)
+    if (!asset) return null
+    texts.set(encodeURIComponent(u), asset.text)
+  }
+  return saved.html.replace(ASSET_TAG, (match, tag, id) => {
+    const text = texts.get(id)
+    if (text === undefined) return match
+    return `<${tag}>${tag === 'script' ? text.replace(/<\/script/gi, '<\\/script') : text}</${tag}>`
+  })
+}
+
+// Runs one change on the list of saved summaries at a time. Old string entries are converted to { u, s }.
+function withIndex(change) {
+  const run = indexChain.then(async () => {
+    const raw = (await idbGet(INDEX_KEY)) ?? []
+    const entries = []
+    let converted = false
+    for (const item of raw) {
+      if (typeof item === 'string') {
+        converted = true
+        const record = await idbGet(KEY_PREFIX + item)
+        if (record) entries.push({ u: item, s: record.html?.length ?? 0 })
+      } else if (item && item.u) {
+        entries.push(item)
+      }
+    }
+    const next = await change(entries)
+    const write = next ?? (converted ? entries : null)
+    if (write) await idbSet(INDEX_KEY, write)
+    return write
+  })
+  indexChain = run.catch(() => {})
+  return run
+}
+
+// Records a saved page (prefetched ones go first in line for removal) and removes the oldest ones over budget.
+function addToIndex(url, size, prefetch) {
+  return withIndex(async entries => {
+    const rest = entries.filter(e => e.u !== url)
+    const entry = { u: url, s: size }
+    const next = prefetch ? [entry, ...rest] : [...rest, entry]
+    let total = next.reduce((sum, e) => sum + e.s, 0)
+    while (total > MAX_SAVED_CHARS) {
+      const at = next.findIndex(e => e.u !== url)
+      if (at === -1) break
+      const [gone] = next.splice(at, 1)
+      total -= gone.s
+      await idbDelete(KEY_PREFIX + gone.u)
+    }
+    return next
+  })
+}
+
+// Marks a summary as just opened so it is removed last.
+function touchInIndex(url) {
+  return withIndex(async entries => {
+    const at = entries.findIndex(e => e.u === url)
+    if (at === -1 || at === entries.length - 1) return null
+    const [entry] = entries.splice(at, 1)
+    return [...entries, entry]
+  })
+}
+
+async function usedChars() {
+  let total = 0
+  await withIndex(async entries => {
+    total = entries.reduce((sum, e) => sum + e.s, 0)
+    return null
+  })
+  return total
 }
 
 // Downloads the lesson page text (revalidated with the server); null when it cannot be loaded.
@@ -163,7 +256,7 @@ async function fetchLessonText(url) {
 }
 
 // Saves a lesson for offline use. When the caller already downloaded the page text, it is reused.
-async function saveSummary(url, knownSource = null) {
+async function saveSummary(url, knownSource = null, prefetch = false) {
   const baseUrl = new URL(url)
   let source = knownSource
   if (source === null) {
@@ -173,50 +266,37 @@ async function saveSummary(url, knownSource = null) {
   }
   const htmlHash = await hashText(source)
   const doc = new DOMParser().parseFromString(source, 'text/html')
-  const sharedVersion = await inlineShared(doc, baseUrl, url)
+  const { version, assets } = await externalizeShared(doc, baseUrl, url)
   await inlineImages(doc, baseUrl)
   const html = `<!DOCTYPE html>${doc.documentElement.outerHTML}`
-  await idbSet(KEY_PREFIX + url, { html, savedAt: Date.now(), sharedVersion, htmlHash, format: FORMAT })
-  await trackSavedSummary(url)
-  return html
+  const stored = await idbSet(KEY_PREFIX + url, { html, assets, savedAt: Date.now(), sharedVersion: version, htmlHash, format: FORMAT })
+  if (stored == null) return
+  await addToIndex(url, html.length, prefetch)
 }
 
-// Saves a copy without blocking anyone; two requests for the same summary share one download.
-function saveInBackground(url) {
-  if (savingNow.has(url)) return
-  const run = saveSummary(url).catch(() => null).finally(() => savingNow.delete(url))
+// Saves a copy without blocking anyone; requests for the same summary share one download.
+function saveInBackground(url, prefetch = false) {
+  const running = savingNow.get(url)
+  if (running) return running
+  const run = saveSummary(url, null, prefetch).catch(() => null).finally(() => savingNow.delete(url))
   savingNow.set(url, run)
-}
-
-// A saved copy is outdated when it was saved by an older version of this code, when the lesson's own
-// HTML changed, or when the shared version number changed since. Any problem running a check counts
-// as "not outdated", so the saved copy is kept. Also returns the lesson text when the check downloaded it.
-async function checkSaved(url, saved) {
-  if (saved.format !== FORMAT) return { outdated: true, source: null }
-
-  let source = null
-  if (saved.htmlHash) {
-    source = await fetchLessonText(url)
-    const current = source === null ? null : await hashText(source)
-    if (current && current !== saved.htmlHash) return { outdated: true, source }
-  }
-
-  if (!saved.sharedVersion) return { outdated: false, source }
-  try {
-    return { outdated: (await fetchSharedVersion(url)) !== saved.sharedVersion, source }
-  } catch {
-    return { outdated: false, source }
-  }
+  return run
 }
 
 // Returns the saved page right away, never waiting on the network. Null means "show the live page":
 // online with no current copy (one is then saved in the background), or nothing saved at all.
 export async function openSummary(url) {
   if (!canSaveOffline(url)) return null
+  const online = navigator.onLine
   const saved = await idbGet(KEY_PREFIX + url)
-  if (saved && saved.format === FORMAT) return saved.html
-  if (!navigator.onLine) return saved ? saved.html : null
-  saveInBackground(url)
+  if (saved && (saved.format === FORMAT || !online)) {
+    const html = await assemble(saved)
+    if (html !== null) {
+      touchInIndex(url).catch(() => {})
+      return html
+    }
+  }
+  if (online) saveInBackground(url)
   return null
 }
 
@@ -228,9 +308,40 @@ export async function refreshSavedSummary(url) {
   try {
     const saved = await idbGet(KEY_PREFIX + url)
     if (!saved) return
-    const check = await checkSaved(url, saved)
-    if (check.outdated) await saveSummary(url, check.source)
+    if (saved.format !== FORMAT) {
+      await saveSummary(url)
+      return
+    }
+    if (saved.htmlHash) {
+      const source = await fetchLessonText(url)
+      const current = source === null ? null : await hashText(source)
+      if (current && current !== saved.htmlHash) {
+        await saveSummary(url, source)
+        return
+      }
+    }
+    if (!saved.assets?.length) return
+    const version = await fetchSharedVersion(url)
+    if (version !== saved.sharedVersion) {
+      await ensureAssets(saved.assets, version)
+      await idbSet(KEY_PREFIX + url, { ...saved, sharedVersion: version })
+    }
   } catch {
     // Keep the saved copy.
+  }
+}
+
+// Saves a few summaries ahead of time, one at a time, while there is room in the budget.
+export async function prefetchSummaries(urls) {
+  if (!wantsPrefetch()) return
+  const wanted = [...new Set(urls)].filter(url => canSaveOffline(url) && !prefetched.has(url)).slice(0, PREFETCH_LIMIT)
+  for (const url of wanted) {
+    if (!navigator.onLine || !wantsPrefetch()) return
+    if ((await usedChars()) > MAX_SAVED_CHARS * PREFETCH_FILL) return
+    prefetched.add(url)
+    const saved = await idbGet(KEY_PREFIX + url)
+    if (saved && saved.format === FORMAT) continue
+    await saveInBackground(url, true)
+    await new Promise(resolve => setTimeout(resolve, PREFETCH_GAP_MS))
   }
 }
