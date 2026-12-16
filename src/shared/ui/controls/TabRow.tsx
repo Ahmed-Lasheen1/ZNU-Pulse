@@ -160,7 +160,7 @@ export default function TabRow({
   // Glass while the selected tab is held, or while the highlight travels after a tap.
   const [held, setHeld] = useState(false)
   const [moving, setMoving] = useState(false)
-  const travelTimer = useRef<ReturnType<typeof setTimeout>>()
+  const travelTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const glassRef = useRef(false)
   const glass = !reduced && (swiping || held || moving)
   const movingRef = useRef<HTMLDivElement>(null)
@@ -628,8 +628,8 @@ export default function TabRow({
         .tab-row-track::-webkit-scrollbar { display: none; }
         .tab-row-lg { gap: 6px; padding: 8px; }
         /* Horizontal gestures belong to the swipe when the row fits, or on the selected tab. */
-        .tab-row-fit, .tab-row-fit .tab-row-btn { touch-action: pan-y; }
-        .tab-row-btn[aria-pressed="true"] { touch-action: pan-y; }
+        .tab-row-fit, .tab-row-fit .tab-row-btn { touch-action: pan-y pinch-zoom; }
+        .tab-row-btn[aria-pressed="true"] { touch-action: pan-y pinch-zoom; }
         /* Scroll snapping would fight a swipe. */
         .tab-row-swiping { scroll-snap-type: none; }
         .tab-row-swiping, .tab-row-swiping * { cursor: grabbing !important; }

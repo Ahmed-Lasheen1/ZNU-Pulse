@@ -90,7 +90,7 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
   const wide = fullWidth || size === 'lg' || size === 'field'
   const [pressed, setPressed] = useState(false)
   const startedAt = useRef(0)
-  const timer = useRef<ReturnType<typeof setTimeout>>()
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
 
   // Clears the pending release on unmount.
   useEffect(() => () => clearTimeout(timer.current), [])
@@ -113,6 +113,11 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
     clearTimeout(timer.current)
     setPressed(false)
   }
+
+  // A button disabled mid-press gets no pointerup, so the press is dropped here.
+  useEffect(() => {
+    if (disabled) cancel()
+  }, [disabled])
 
   const looks: Record<ButtonVariant, CSSProperties> = {
     solid: { background: accent, color: onColor ?? ON_ACCENT, border: 'none' },
