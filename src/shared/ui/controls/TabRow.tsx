@@ -89,13 +89,6 @@ interface Stop {
   rgb: number[]
 }
 
-// Converts a hex colour to RGB channels.
-function toRgb(hex: string) {
-  const match = /^#?([0-9a-f]{6})$/i.exec(hex || '')
-  const n = match ? parseInt(match[1], 16) : 0x64748b
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
-}
-
 // Blends the two tabs around a position.
 function blendAt(stops: Stop[], x: number): Stop {
   if (stops.length === 0) return { x, w: 0, rgb: toRgb('') }
@@ -109,6 +102,20 @@ function blendAt(stops: Stop[], x: number): Stop {
   return { x, w: mix(a.w, b.w), rgb: a.rgb.map((channel, i) => Math.round(mix(channel, b.rgb[i]))) }
 }
 
+// White reflection across the top of the glass.
+const LENS_SHEEN = 'linear-gradient(160deg, rgba(255,255,255,0.30), rgba(255,255,255,0) 55%)'
+
+// While dragging a long row: width of the edge zone and scroll pixels per frame.
+const EDGE_ZONE = 36
+const EDGE_SPEED = 6
+
+// Converts a hex colour to RGB channels.
+function toRgb(hex: string) {
+  const match = /^#?([0-9a-f]{6})$/i.exec(hex || '')
+  const n = match ? parseInt(match[1], 16) : 0x64748b
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
+}
+
 // Formats RGB channels with an alpha.
 function rgba(rgb: number[], alpha: number) {
   return `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${alpha})`
@@ -116,11 +123,8 @@ function rgba(rgb: number[], alpha: number) {
 
 // Picks dark or light text for the highlight colour.
 function readableOn(hex: string) {
-  const match = /^#?([0-9a-f]{6})$/i.exec(hex || '')
-  if (!match) return '#0f172a'
-  const n = parseInt(match[1], 16)
-  const luminance = (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255
-  return luminance > 0.55 ? '#0f172a' : '#ffffff'
+  const [r, g, b] = toRgb(hex)
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.55 ? '#0f172a' : '#ffffff'
 }
 
 // Edge transitions; the edge facing the new tab arrives first.
@@ -149,6 +153,8 @@ export default function TabRow({
   const pressRef = useRef<PressState | null>(null)
   const swipeValueRef = useRef<string | null>(null)
   const suppressClickRef = useRef(false)
+  const pointerXRef = useRef(0)
+  const frameRef = useRef(0)
   const [box, setBox] = useState<HighlightBox | null>(null)
   const [swiping, setSwiping] = useState(false)
   // Glass while the selected tab is held, or while the highlight travels after a tap.
@@ -201,8 +207,20 @@ export default function TabRow({
     const stretch = Math.max(0, w / base - 1)
     return lift * (1 - Math.min(MAX_SQUASH, stretch * SQUASH_RATE)) - jelly * 0.004
   })
+  // The solid pill stays inside the tab bounds; growing it would make the track scrollable.
+  const solidXMV = useTransform(leftMV, l => Math.max(boundsRef.current.min, l))
+  const solidWidthMV = useTransform([leftMV, rightMV], ([l, r]: number[]) =>
+    Math.max(0, Math.min(boundsRef.current.max || r, r) - Math.max(boundsRef.current.min, l)))
+  const solidScaleYMV = useTransform(solidWidthMV, w => {
+    const stretch = Math.max(0, w / (targetWidthRef.current || w || 1) - 1)
+    return 1 - Math.min(MAX_SQUASH, stretch * SQUASH_RATE)
+  })
   // The lens sits outside the scrolling track (so it is never clipped) and follows it.
-  const lensXMV = useTransform([xMV, originXMV, scrollMV], ([x, origin, scroll]: number[]) => x + origin - scroll)
+  const lensXMV = useTransform([xMV, originXMV, scrollMV, widthMV], ([x, origin, scroll, width]: number[]) => {
+    // Keeps the lens over the visible part of the bar.
+    const last = origin + (trackRef.current?.clientWidth ?? 0) - width + 12
+    return Math.max(origin - 12, Math.min(last, x + origin - scroll))
+  })
   const lensYMV = useTransform([topMV, originYMV], ([top, origin]: number[]) => top + origin)
   // Colours of the two ends: one colour at rest, a flowing gradient while stretched or travelling.
   const colorsMV = useTransform([centerMV, widthMV, stopsMV], ([center, width]: number[]) => {
@@ -211,10 +229,10 @@ export default function TabRow({
   })
   const solidFillMV = useTransform(colorsMV, ([a, b]: number[][]) => `linear-gradient(90deg, ${rgba(a, 1)}, ${rgba(b, 1)})`)
   const lensFillMV = useTransform(colorsMV, ([a, b]: number[][]) =>
-    `linear-gradient(160deg, rgba(255,255,255,0.30), rgba(255,255,255,0) 55%), linear-gradient(90deg, ${rgba(a, 0.42)}, ${rgba(b, 0.42)})`)
+    `${LENS_SHEEN}, linear-gradient(90deg, ${rgba(a, 0.42)}, ${rgba(b, 0.42)})`)
   const solidShadowMV = useTransform(colorsMV, ([a]: number[][]) =>
     `0 8px 24px ${rgba(a, 0.4)}, inset 0 1px 0 rgba(255,255,255,0.45)`)
-  const lensShadowMV = useTransform(colorsMV, ([a, b]: number[][]) =>
+  const lensShadowMV = useTransform(colorsMV, ([a, b]: number[][]) => 
     `0 10px 28px ${rgba(a, 0.45)}, inset 0 1.5px 1px rgba(255,255,255,0.9), inset 0 -1.5px 1px rgba(255,255,255,0.55), inset 0 0 16px ${rgba(b, 0.6)}`)
   const leftControls = useRef<ReturnType<typeof animate> | null>(null)
   const rightControls = useRef<ReturnType<typeof animate> | null>(null)
@@ -335,8 +353,11 @@ export default function TabRow({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [box, reduced])
 
-  // Clears the travel timer on unmount.
-  useEffect(() => () => clearTimeout(travelTimer.current), [])
+  // Clears the travel timer and scroll loop on unmount.
+  useEffect(() => () => {
+    clearTimeout(travelTimer.current)
+    cancelAnimationFrame(frameRef.current)
+  }, [])
 
   // Centers the selected tab by scrolling the row only.
   useEffect(() => {
@@ -501,7 +522,14 @@ export default function TabRow({
       liftHighlight(true)
     }
 
-    const x = trackX(e.clientX)
+    pointerXRef.current = e.clientX
+    dragTo(e.clientX)
+    if (!frameRef.current) frameRef.current = requestAnimationFrame(scrollAtEdge)
+  }
+
+  // Puts the lens under a screen position.
+  function dragTo(clientX: number) {
+    const x = trackX(clientX)
     const stops = stopsRef.current
     if (stops.length === 0) return
     const center = Math.min(stops[stops.length - 1].x, Math.max(stops[0].x, x))
@@ -522,12 +550,38 @@ export default function TabRow({
     }
   }
 
+  // Scrolls a long row while the finger rests near an edge, so hidden tabs can be reached.
+  function scrollAtEdge() {
+    const track = trackRef.current
+    const press = pressRef.current
+    if (!track || !press?.swiping) {
+      frameRef.current = 0
+      return
+    }
+    const rect = track.getBoundingClientRect()
+    const x = pointerXRef.current
+    // Only scrolls toward the side the finger has moved to.
+    const step = x < rect.left + EDGE_ZONE && x < press.startX ? -EDGE_SPEED
+      : x > rect.right - EDGE_ZONE && x > press.startX ? EDGE_SPEED : 0
+    if (step) {
+      const before = track.scrollLeft
+      track.scrollLeft += step
+      if (track.scrollLeft !== before) {
+        scrollMV.set(track.scrollLeft)
+        dragTo(x)
+      }
+    }
+    frameRef.current = requestAnimationFrame(scrollAtEdge)
+  }
+
   // Ends a press and selects the swiped-to tab unless cancelled.
   function finishPress(e: ReactPointerEvent<HTMLDivElement>, cancelled: boolean) {
     const press = pressRef.current
     if (!press || press.pointerId !== e.pointerId) return
     releaseHold()
     if (!press.swiping) return
+    cancelAnimationFrame(frameRef.current)
+    frameRef.current = 0
 
     try { trackRef.current?.releasePointerCapture(e.pointerId) } catch { /* already released */ }
     const target = cancelled ? active : swipeValueRef.current ?? active
@@ -640,7 +694,7 @@ export default function TabRow({
               aria-hidden
               initial={{ opacity: 0 }}
               animate={{ opacity: shown && !glass ? 1 : 0 }}
-              style={{ x: xMV, y: topMV, width: widthMV, scaleY: scaleYMV, height: box.height, backgroundImage: solidFillMV, boxShadow: solidShadowMV }}
+              style={{ x: solidXMV, y: topMV, width: solidWidthMV, scaleY: solidScaleYMV, height: box.height, backgroundImage: solidFillMV, boxShadow: solidShadowMV }}
               transition={fade}
             />
           )}
