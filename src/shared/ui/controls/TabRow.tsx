@@ -64,8 +64,8 @@ const SQUASH_RATE = 0.2
 // Pixels before a press counts as a swipe.
 const SWIPE_THRESHOLD = 5
 
-// Glass lens size and the bouncy spring that lifts it (kept inside the bar so it is never clipped).
-const LIFT_SCALE = 1.22
+// Glass lens size and the bouncy spring that lifts it.
+const LIFT_SCALE = 1.42
 const LIFT_SPRING = { type: 'spring', stiffness: 380, damping: 17 } as const
 
 // Jelly stretch from speed; the loose spring makes it wobble when it stops.
@@ -76,6 +76,44 @@ const JELLY_SPRING = { stiffness: 320, damping: 14, mass: 0.6 }
 // How long a tapped highlight stays glass while it travels.
 const TRAVEL_MS = 360
 
+// Bar movement under the lens: growth, how far it leans toward the finger, and how far neighbour labels move aside.
+const BAR_SCALE = 1.035
+const BAR_LEAN = 6
+const LABEL_NUDGE = 3
+const BAR_SPRING = { type: 'spring', stiffness: 300, damping: 16 } as const
+
+// Position, width and colour of one tab, used to blend the highlight between tabs.
+interface Stop {
+  x: number
+  w: number
+  rgb: number[]
+}
+
+// Converts a hex colour to RGB channels.
+function toRgb(hex: string) {
+  const match = /^#?([0-9a-f]{6})$/i.exec(hex || '')
+  const n = match ? parseInt(match[1], 16) : 0x64748b
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
+}
+
+// Blends the two tabs around a position.
+function blendAt(stops: Stop[], x: number): Stop {
+  if (stops.length === 0) return { x, w: 0, rgb: toRgb('') }
+  const next = stops.findIndex(stop => stop.x >= x)
+  if (next === 0) return stops[0]
+  if (next === -1) return stops[stops.length - 1]
+  const a = stops[next - 1]
+  const b = stops[next]
+  const t = (x - a.x) / (b.x - a.x || 1)
+  const mix = (from: number, to: number) => from + (to - from) * t
+  return { x, w: mix(a.w, b.w), rgb: a.rgb.map((channel, i) => Math.round(mix(channel, b.rgb[i]))) }
+}
+
+// Formats RGB channels with an alpha.
+function rgba(rgb: number[], alpha: number) {
+  return `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${alpha})`
+}
+
 // Picks dark or light text for the highlight colour.
 function readableOn(hex: string) {
   const match = /^#?([0-9a-f]{6})$/i.exec(hex || '')
@@ -83,21 +121,6 @@ function readableOn(hex: string) {
   const n = parseInt(match[1], 16)
   const luminance = (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255
   return luminance > 0.55 ? '#0f172a' : '#ffffff'
-}
-
-// Converts a hex colour to rgba.
-function toRgba(hex: string, alpha: number) {
-  const match = /^#?([0-9a-f]{6})$/i.exec(hex || '')
-  if (!match) return `rgba(100,116,139,${alpha})`
-  const n = parseInt(match[1], 16)
-  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alpha})`
-}
-
-// Highlight shadow: soft colour when resting, bright rim when glass. Both share a structure so they interpolate.
-function glow(color: string, glass = false) {
-  return glass
-    ? `0 6px 18px rgba(0,0,0,0.22), inset 0 1.5px 1px rgba(255,255,255,0.9), inset 0 -1.5px 1px rgba(255,255,255,0.55), inset 0 0 12px ${toRgba(color, 0.45)}`
-    : `0 8px 24px ${toRgba(color, 0.4)}, inset 0 1px 0px rgba(255,255,255,0.45), inset 0 0px 0px rgba(255,255,255,0), inset 0 0 0px ${toRgba(color, 0)}`
 }
 
 // Edge transitions; the edge facing the new tab arrives first.
@@ -134,6 +157,9 @@ export default function TabRow({
   const travelTimer = useRef<ReturnType<typeof setTimeout>>()
   const glassRef = useRef(false)
   const glass = !reduced && (swiping || held || moving)
+  const movingRef = useRef<HTMLDivElement>(null)
+  const stopsRef = useRef<Stop[]>([])
+  const stopsKeyRef = useRef('')
   glassRef.current = glass
   const [swipeValue, setSwipeValue] = useState<string | null>(null)
   const [overflowing, setOverflowing] = useState(false)
@@ -143,6 +169,13 @@ export default function TabRow({
   const rightMV = useMotionValue(0)
   const topMV = useMotionValue(0)
   const liftMV = useMotionValue(1)
+  // Track position inside the bar, its scroll offset, the bar's lean and a colour refresh counter.
+  const originXMV = useMotionValue(0)
+  const originYMV = useMotionValue(0)
+  const scrollMV = useMotionValue(0)
+  const leanMV = useMotionValue(0)
+  const barScaleMV = useMotionValue(1)
+  const stopsMV = useMotionValue(0)
   // Speed of the highlight drives the jelly stretch.
   const centerMV = useTransform([leftMV, rightMV], (latest: number[]) => (latest[0] + latest[1]) / 2)
   const velocityMV = useVelocity(centerMV)
@@ -150,16 +183,16 @@ export default function TabRow({
     glassRef.current ? Math.min(MAX_STRETCH, Math.abs(v) * STRETCH_PER_SPEED) : 0)
   const jellyMV = useSpring(speedStretchMV, JELLY_SPRING)
 
-  // Visible edges: the lift and stretch add pixels, never spilling more than 4px past the outer tabs.
+  // Visible edges: the lift and stretch add pixels, up to 12px past the outer tabs.
   const xMV = useTransform([leftMV, liftMV, jellyMV], ([left, lift, jelly]: number[]) => {
-    const extra = (lift - 1) * 16 + jelly / 2
-    return Math.max(boundsRef.current.min - 4, Math.max(boundsRef.current.min, left) - extra)
+    const extra = (lift - 1) * 28 + jelly / 2
+    return Math.max(boundsRef.current.min - 12, Math.max(boundsRef.current.min, left) - extra)
   })
   const widthMV = useTransform([leftMV, rightMV, liftMV, jellyMV], ([l, r, lift, jelly]: number[]) => {
     const { min, max } = boundsRef.current
-    const extra = (lift - 1) * 16 + jelly / 2
-    const left = Math.max(min - 4, Math.max(min, l) - extra)
-    const right = Math.min((max || r) + 4, Math.min(max || r, r) + extra)
+    const extra = (lift - 1) * 28 + jelly / 2
+    const left = Math.max(min - 12, Math.max(min, l) - extra)
+    const right = Math.min((max || r) + 12, Math.min(max || r, r) + extra)
     return Math.max(0, right - left)
   })
   // Taller when lifted, flatter when stretched.
@@ -168,6 +201,21 @@ export default function TabRow({
     const stretch = Math.max(0, w / base - 1)
     return lift * (1 - Math.min(MAX_SQUASH, stretch * SQUASH_RATE)) - jelly * 0.004
   })
+  // The lens sits outside the scrolling track (so it is never clipped) and follows it.
+  const lensXMV = useTransform([xMV, originXMV, scrollMV], ([x, origin, scroll]: number[]) => x + origin - scroll)
+  const lensYMV = useTransform([topMV, originYMV], ([top, origin]: number[]) => top + origin)
+  // Colours of the two ends: one colour at rest, a flowing gradient while stretched or travelling.
+  const colorsMV = useTransform([centerMV, widthMV, stopsMV], ([center, width]: number[]) => {
+    const spread = Math.max(0, (width - targetWidthRef.current) / 2)
+    return [blendAt(stopsRef.current, center - spread).rgb, blendAt(stopsRef.current, center + spread).rgb]
+  })
+  const solidFillMV = useTransform(colorsMV, ([a, b]: number[][]) => `linear-gradient(90deg, ${rgba(a, 1)}, ${rgba(b, 1)})`)
+  const lensFillMV = useTransform(colorsMV, ([a, b]: number[][]) =>
+    `linear-gradient(160deg, rgba(255,255,255,0.30), rgba(255,255,255,0) 55%), linear-gradient(90deg, ${rgba(a, 0.42)}, ${rgba(b, 0.42)})`)
+  const solidShadowMV = useTransform(colorsMV, ([a]: number[][]) =>
+    `0 8px 24px ${rgba(a, 0.4)}, inset 0 1px 0 rgba(255,255,255,0.45)`)
+  const lensShadowMV = useTransform(colorsMV, ([a, b]: number[][]) =>
+    `0 10px 28px ${rgba(a, 0.45)}, inset 0 1.5px 1px rgba(255,255,255,0.9), inset 0 -1.5px 1px rgba(255,255,255,0.55), inset 0 0 16px ${rgba(b, 0.6)}`)
   const leftControls = useRef<ReturnType<typeof animate> | null>(null)
   const rightControls = useRef<ReturnType<typeof animate> | null>(null)
   const topControls = useRef<ReturnType<typeof animate> | null>(null)
@@ -176,7 +224,7 @@ export default function TabRow({
   const large = size === 'lg'
   const iconSize = large ? 18 : 14
   // Stable key, so inline `items` arrays do not re-run effects.
-  const itemsKey = items.map(item => `${item.value}:${item.label}`).join('|')
+  const itemsKey = items.map(item => `${item.value}:${item.label}:${item.color || accentColor || pt.cobalt}`).join('|')
   const shown = !!active && items.some(item => item.value === active)
 
   // Measures the selected tab and updates the highlight target.
@@ -188,6 +236,26 @@ export default function TabRow({
     const item = items.find(i => i.value === active)
     if (!button || !item) return
     const color = item.color || accentColor || pt.cobalt
+
+    const moved = movingRef.current
+    if (track && moved) {
+      const outer = moved.getBoundingClientRect()
+      const inner = track.getBoundingClientRect()
+      originXMV.set(inner.left - outer.left + track.clientLeft)
+      originYMV.set(inner.top - outer.top + track.clientTop)
+      scrollMV.set(track.scrollLeft)
+    }
+    const stops: Stop[] = []
+    items.forEach(i => {
+      const el = buttons.current[i.value]
+      if (el) stops.push({ x: el.offsetLeft + el.offsetWidth / 2, w: el.offsetWidth, rgb: toRgb(i.color || accentColor || pt.cobalt) })
+    })
+    const stopsKey = stops.map(stop => `${stop.x}:${stop.rgb}`).join('|')
+    stopsRef.current = stops
+    if (stopsKey !== stopsKeyRef.current) {
+      stopsKeyRef.current = stopsKey
+      stopsMV.set(stopsMV.get() + 1)
+    }
 
     const index = items.findIndex(i => i.value === active)
     const prevIndex = prevIndexRef.current
@@ -299,6 +367,21 @@ export default function TabRow({
     return () => track.removeEventListener('touchmove', handleTouchMove)
   }, [itemsKey])
 
+  // Gives the bar a soft bulge while the lens is up, and re-centers it after a swipe.
+  useEffect(() => {
+    if (reduced) {
+      barScaleMV.set(1)
+      leanMV.set(0)
+      return
+    }
+    const bulge = animate(barScaleMV, glass ? BAR_SCALE : 1, BAR_SPRING)
+    const center = swiping ? null : animate(leanMV, 0, BAR_SPRING)
+    return () => {
+      bulge.stop()
+      center?.stop()
+    }
+  }, [glass, swiping, reduced, barScaleMV, leanMV])
+
   // Stops the running highlight animations.
   function stopHighlightAnimations() {
     leftControls.current?.stop()
@@ -329,6 +412,7 @@ export default function TabRow({
     if (!button) return
     const left = button.offsetLeft
     const right = left + button.offsetWidth
+    targetWidthRef.current = button.offsetWidth
     stopHighlightAnimations()
     if (reduced) {
       leftMV.set(left)
@@ -344,7 +428,10 @@ export default function TabRow({
   // Converts a screen position to track coordinates.
   function trackX(clientX: number) {
     const track = trackRef.current as HTMLDivElement
-    return clientX - track.getBoundingClientRect().left - track.clientLeft + track.scrollLeft
+    const rect = track.getBoundingClientRect()
+    // Undoes the bar's bulge so positions stay accurate.
+    const scale = rect.width / track.offsetWidth || 1
+    return (clientX - rect.left) / scale - track.clientLeft + track.scrollLeft
   }
 
   // Finds the tab closest to a track position.
@@ -415,12 +502,18 @@ export default function TabRow({
     }
 
     const x = trackX(e.clientX)
-    const width = targetWidthRef.current
-    const { min, max } = boundsRef.current
-    const center = Math.min(max - width / 2, Math.max(min + width / 2, x))
+    const stops = stopsRef.current
+    if (stops.length === 0) return
+    const center = Math.min(stops[stops.length - 1].x, Math.max(stops[0].x, x))
+    // The lens takes the width of the tabs it passes over.
+    const width = blendAt(stops, center).w
+    targetWidthRef.current = width
     // Set directly, so the highlight follows the finger without lag.
     leftMV.set(center - width / 2)
     rightMV.set(center + width / 2)
+    // The bar leans a little toward the finger.
+    const { min, max } = boundsRef.current
+    leanMV.set(reduced ? 0 : Math.max(-1, Math.min(1, (x - (min + max) / 2) / ((max - min) / 2 || 1))) * BAR_LEAN)
 
     const value = nearestTab(x)
     if (value !== swipeValueRef.current) {
@@ -455,12 +548,11 @@ export default function TabRow({
   }
 
   const instant: Transition = { duration: 0 }
-  const colorFade: Transition = box?.jump && !glass ? instant : { duration: 0.22, ease: 'easeInOut' }
 
   // While swiping, the tab under the highlight looks active.
   const shownValue = swipeValue ?? active
-  const swipeItem = swipeValue ? items.find(item => item.value === swipeValue) : null
-  const highlightColor = swipeItem ? (swipeItem.color || accentColor || pt.cobalt) : box?.color
+  const shownIndex = items.findIndex(item => item.value === shownValue)
+  const fade: Transition = reduced ? instant : { duration: 0.28, ease: 'easeInOut' }
 
   // Lets a long row scroll instead of widening the page.
   const outerBase: CSSProperties = { display: 'flex', marginBottom: 16, minWidth: 0, maxWidth: '100%', ...style }
@@ -475,7 +567,7 @@ export default function TabRow({
       <style>{`
         .tab-row-track {
           position: relative; display: flex; gap: 4px; padding: 5px; overflow-x: auto;
-          scrollbar-width: none; -webkit-overflow-scrolling: touch;
+          scrollbar-width: none;
           scroll-snap-type: x proximity;
           user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
         }
@@ -490,14 +582,13 @@ export default function TabRow({
         .tab-row-highlight {
           position: absolute; top: 0; left: 0; z-index: 0;
           border-radius: 999px; pointer-events: none;
-          background-image: linear-gradient(135deg, rgba(255,255,255,0.22), rgba(255,255,255,0) 60%);
           will-change: transform, width;
         }
-        /* Lifted state: a clear lens floating over the labels. */
-        .tab-row-highlight.tab-row-glass {
+        /* Lifted state: a tinted lens floating above the labels. */
+        .tab-row-lens {
           z-index: 2;
-          -webkit-backdrop-filter: saturate(1.8) brightness(1.12);
-          backdrop-filter: saturate(1.8) brightness(1.12);
+          -webkit-backdrop-filter: saturate(1.9) brightness(1.12);
+          backdrop-filter: saturate(1.9) brightness(1.12);
         }
         .tab-row-label { transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1); }
         .tab-row-btn {
@@ -522,6 +613,7 @@ export default function TabRow({
         }
       `}</style>
 
+      <motion.div ref={movingRef} style={{ position: 'relative', display: 'flex', minWidth: 0, maxWidth: '100%', x: leanMV, scale: barScaleMV }}>
       <PulseGlassRow
         dark={dark}
         radius={999}
@@ -532,6 +624,7 @@ export default function TabRow({
           className={trackClass}
           role="group"
           aria-label={ariaLabel}
+          onScroll={e => scrollMV.set(e.currentTarget.scrollLeft)}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={e => finishPress(e, false)}
@@ -541,23 +634,17 @@ export default function TabRow({
           // Ignores this event when it bubbles up from a tab.
           onLostPointerCapture={e => { if (e.target === e.currentTarget) finishPress(e, true) }}
         >
-          {box && highlightColor && (
+          {box && (
             <motion.span
-              className={glass ? 'tab-row-highlight tab-row-glass' : 'tab-row-highlight'}
+              className="tab-row-highlight"
               aria-hidden
-              initial={{ opacity: 0, backgroundColor: toRgba(box.color, 1), boxShadow: glow(box.color) }}
-              animate={{
-                opacity: shown ? 1 : 0,
-                backgroundColor: toRgba(highlightColor, glass ? 0.16 : 1),
-                boxShadow: glow(highlightColor, glass),
-              }}
-              style={{ x: xMV, y: topMV, width: widthMV, scaleY: scaleYMV, height: box.height }}
-              transition={reduced || (box.jump && !glass)
-                ? instant
-                : { backgroundColor: colorFade, boxShadow: colorFade, opacity: { duration: 0.25 } }}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: shown && !glass ? 1 : 0 }}
+              style={{ x: xMV, y: topMV, width: widthMV, scaleY: scaleYMV, height: box.height, backgroundImage: solidFillMV, boxShadow: solidShadowMV }}
+              transition={fade}
             />
           )}
-          {items.map(item => {
+          {items.map((item, index) => {
             const isActive = item.value === active
             const isShownActive = item.value === shownValue
             const color = item.color || accentColor || pt.cobalt
@@ -581,7 +668,7 @@ export default function TabRow({
                 transition={{ type: 'spring', stiffness: 500, damping: 22 }}
                 style={{ color: filled ? onColor : pt.textPrimary, fontFamily: pulseFonts.body }}
               >
-                <span className="tab-row-label" style={{ transform: glass && isShownActive ? 'scale(1.1)' : 'none' }}>
+                <span className="tab-row-label" style={{ transform: !glass ? 'none' : isShownActive ? 'scale(1.14)' : `translateX(${Math.sign(index - shownIndex) * LABEL_NUDGE}px)` }}>
                   {item.Icon ? (
                     <motion.span className="tab-row-icon" {...iconMotion}>
                       <item.Icon color={iconColor} size={iconSize} />
@@ -599,6 +686,17 @@ export default function TabRow({
           })}
         </div>
       </PulseGlassRow>
+      {box && (
+        <motion.span
+          className="tab-row-highlight tab-row-lens"
+          aria-hidden
+          initial={{ opacity: 0 }}
+          animate={{ opacity: shown && glass ? 1 : 0 }}
+          style={{ x: lensXMV, y: lensYMV, width: widthMV, scaleY: scaleYMV, height: box.height, backgroundImage: lensFillMV, boxShadow: lensShadowMV }}
+          transition={fade}
+        />
+      )}
+      </motion.div>
     </div>
   )
 }
