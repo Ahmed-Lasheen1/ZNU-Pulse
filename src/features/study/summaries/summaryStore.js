@@ -3,9 +3,7 @@ import { idbGet, idbSet, idbDelete } from '@/core/idb'
 const KEY_PREFIX = 'summary:'
 const INDEX_KEY = 'summary-index'
 const MAX_SAVED = 30
-// Bumped when the saved page layout changes (4: includes the storage bridge from core/store.js).
 const FORMAT = 4
-const OPEN_DOWNLOAD_TIMEOUT_MS = 20000
 const CHECK_INTERVAL_MS = 10 * 60 * 1000
 
 // Shared lesson files (CSS and JS) are saved inside each offline copy.
@@ -16,6 +14,7 @@ const SCRIPT_LIST = /ZNU_PULSE_FILES\s*=\s*\[([^\]]*)\]/
 const MAX_CSS_DEPTH = 3
 
 const lastChecked = new Map()
+const savingNow = new Map()
 
 function canSaveOffline(url) {
   try {
@@ -182,6 +181,13 @@ async function saveSummary(url, knownSource = null) {
   return html
 }
 
+// Saves a copy without blocking anyone; two requests for the same summary share one download.
+function saveInBackground(url) {
+  if (savingNow.has(url)) return
+  const run = saveSummary(url).catch(() => null).finally(() => savingNow.delete(url))
+  savingNow.set(url, run)
+}
+
 // A saved copy is outdated when it was saved by an older version of this code, when the lesson's own
 // HTML changed, or when the shared version number changed since. Any problem running a check counts
 // as "not outdated", so the saved copy is kept. Also returns the lesson text when the check downloaded it.
@@ -203,18 +209,15 @@ async function checkSaved(url, saved) {
   }
 }
 
-// Returns the saved page right away, without a network check. Downloads it first only when nothing
-// usable is saved and the device is online. Null means the live page should be used (or nothing exists).
+// Returns the saved page right away, never waiting on the network. Null means "show the live page":
+// online with no current copy (one is then saved in the background), or nothing saved at all.
 export async function openSummary(url) {
   if (!canSaveOffline(url)) return null
   const saved = await idbGet(KEY_PREFIX + url)
   if (saved && saved.format === FORMAT) return saved.html
   if (!navigator.onLine) return saved ? saved.html : null
-
-  const download = saveSummary(url).catch(() => null)
-  const timeout = new Promise(resolve => setTimeout(() => resolve(null), OPEN_DOWNLOAD_TIMEOUT_MS))
-  const html = await Promise.race([download, timeout])
-  return html ?? (saved ? saved.html : null)
+  saveInBackground(url)
+  return null
 }
 
 // Refreshes the saved copy in the background when the lesson changed; the new copy is used on the next open.
