@@ -11,9 +11,9 @@ export interface TabRowItem {
   label: string
   // Emoji or "icon:<key>" string, resolved via ModuleIcon.
   icon?: string | null
-  // Real icon component — takes precedence over `icon` when both are set.
+  // Icon component; takes precedence over `icon`.
   Icon?: (props: { color: string; size?: number }) => JSX.Element
-  // Per-item color; falls back to `accentColor` when unset.
+  // Falls back to `accentColor`.
   color?: string
   completed?: boolean
 }
@@ -21,15 +21,13 @@ export interface TabRowItem {
 interface TabRowProps {
   items: TabRowItem[]
   active: string | null
-  // Receives null only when `allowDeselect` is on and the active tab is clicked again.
+  // Receives null only when `allowDeselect` is on.
   onSelect: (value: string | null) => void
   dark: boolean
   accentColor?: string
-  // Layout of the row (alignment, margins). A row that is too long stays on one line and scrolls sideways.
   style?: CSSProperties
-  // 'lg' is the taller variant used for the exam-stage tabs.
+  // 'lg' is used for the exam-stage tabs.
   size?: 'md' | 'lg'
-  // Lets a click on the active tab clear the selection.
   allowDeselect?: boolean
   ariaLabel?: string
 }
@@ -44,33 +42,33 @@ interface HighlightBox {
   jump: boolean
 }
 
-// State of a press that may turn into a swipe.
+// A press that may turn into a swipe.
 interface PressState {
   pointerId: number
   startX: number
+  startY: number
   swiping: boolean
 }
 
-// Exponential ease-out: almost all of the movement happens at the very start, then a long gentle tail.
+// Fast start, long gentle tail.
 const EASE_OUT_EXPO: [number, number, number, number] = [0.16, 1, 0.3, 1]
 
-// Seconds the leading edge takes, and the longer time the trailing edge takes to catch up (this stretches the highlight).
+// The slower trailing edge stretches the highlight.
 const LEADING_SECONDS = 0.5
 const TRAILING_SECONDS = 0.9
 
-// Largest height loss of the highlight while stretched (0.14 = 14%) and how fast it is reached.
+// Maximum squeeze of a stretched highlight, and how fast it is reached.
 const MAX_SQUASH = 0.14
 const SQUASH_RATE = 0.2
 
-// Pixels a pointer must travel before a press counts as a swipe instead of a tap.
+// Pixels before a press counts as a swipe.
 const SWIPE_THRESHOLD = 5
 
-// Size of the highlight while it is being swiped, and the springs that lift it and make it follow the pointer.
+// Highlight size while swiped, and the spring that lifts it.
 const LIFT_SCALE = 1.08
 const LIFT_SPRING = { type: 'spring', stiffness: 420, damping: 24 } as const
-const FOLLOW_SPRING = { type: 'spring', stiffness: 900, damping: 55, mass: 0.6 } as const
 
-// Picks dark or light text so the label stays readable on the highlight colour.
+// Picks dark or light text for the highlight colour.
 function readableOn(hex: string) {
   const match = /^#?([0-9a-f]{6})$/i.exec(hex || '')
   if (!match) return '#0f172a'
@@ -79,7 +77,7 @@ function readableOn(hex: string) {
   return luminance > 0.55 ? '#0f172a' : '#ffffff'
 }
 
-// Converts a hex colour to an rgba string with the given alpha.
+// Converts a hex colour to rgba.
 function toRgba(hex: string, alpha: number) {
   const match = /^#?([0-9a-f]{6})$/i.exec(hex || '')
   if (!match) return `rgba(100,116,139,${alpha})`
@@ -87,17 +85,14 @@ function toRgba(hex: string, alpha: number) {
   return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alpha})`
 }
 
-// Soft coloured shadow that makes the highlight look lifted; stronger while it is being swiped.
-// Both variants keep the same shadow structure so Framer Motion can interpolate between them.
+// Highlight shadow; both variants share a structure so they can be interpolated.
 function glow(color: string, lifted = false) {
   return lifted
     ? `0 12px 30px ${toRgba(color, 0.55)}, inset 0 1px 0 rgba(255,255,255,0.55)`
     : `0 8px 24px ${toRgba(color, 0.4)}, inset 0 1px 0 rgba(255,255,255,0.45)`
 }
 
-// Ease-out transitions for the two highlight edges; the edge toward the new tab finishes first.
-// The return type is inferred (a plain duration/ease object) because animate() on a MotionValue
-// accepts a value transition, not the full `Transition` union.
+// Edge transitions; the edge facing the new tab arrives first.
 function edgeTransitions(direction: 1 | -1) {
   const leading = { duration: LEADING_SECONDS, ease: EASE_OUT_EXPO }
   const trailing = { duration: TRAILING_SECONDS, ease: EASE_OUT_EXPO }
@@ -106,10 +101,7 @@ function edgeTransitions(direction: 1 | -1) {
     : { left: leading, right: trailing }
 }
 
-// Shared row of glass tabs with one highlight that launches fast, stretches, and settles on the selected tab.
-// Tabs respond to taps, clicks and keyboard, and the highlight can also be swiped (mouse, touch or pen) to pick a tab.
-// Used for module switching, exam-stage filters and subject filters across the app.
-// The row always stays on a single line: when the tabs do not fit, it scrolls sideways and keeps the selected tab centered.
+// Row of glass tabs with a sliding highlight that can be tapped or swiped.
 export default function TabRow({
   items, active, onSelect, dark, accentColor, style, size = 'md', allowDeselect = false, ariaLabel,
 }: TabRowProps) {
@@ -121,34 +113,28 @@ export default function TabRow({
   const hasScrolled = useRef(false)
   const prevIndexRef = useRef(-1)
   const lastDirectionRef = useRef<1 | -1>(1)
-  // Width of the selected tab; the stretch is measured against it.
   const targetWidthRef = useRef(0)
-  // Leftmost and rightmost tab edges; the highlight never extends past them.
   const boundsRef = useRef({ min: 0, max: 0 })
-  // Press in progress (may become a swipe), the tab currently under a swipe, and whether the next click must be ignored.
   const pressRef = useRef<PressState | null>(null)
   const swipeValueRef = useRef<string | null>(null)
   const suppressClickRef = useRef(false)
   const [box, setBox] = useState<HighlightBox | null>(null)
-  // True while the highlight is being swiped, the tab under it, and whether the row needs sideways scrolling.
   const [swiping, setSwiping] = useState(false)
   const [swipeValue, setSwipeValue] = useState<string | null>(null)
   const [overflowing, setOverflowing] = useState(false)
 
-  // Edge positions live in motion values, so the animation runs outside React's render cycle.
+  // Motion values animate outside React's render cycle.
   const leftMV = useMotionValue(0)
   const rightMV = useMotionValue(0)
   const topMV = useMotionValue(0)
-  // Uniform size of the highlight: 1 normally, LIFT_SCALE while swiping.
   const liftMV = useMotionValue(1)
-  // The highlight is placed with x (left edge) and width (right edge minus left edge), inside the tab bounds.
   const xMV = useTransform(leftMV, l => Math.max(boundsRef.current.min, l))
   const widthMV = useTransform([leftMV, rightMV], (latest: number[]) => {
     const left = Math.max(boundsRef.current.min, latest[0])
     const right = Math.min(boundsRef.current.max || latest[1], latest[1])
     return Math.max(0, right - left)
   })
-  // The highlight gets slightly shorter the more it is stretched, like a squeezed drop of liquid.
+  // A stretched highlight gets slightly shorter.
   const scaleYMV = useTransform(widthMV, w => {
     const base = targetWidthRef.current || w || 1
     const stretch = Math.max(0, w / base - 1)
@@ -161,11 +147,11 @@ export default function TabRow({
 
   const large = size === 'lg'
   const iconSize = large ? 18 : 14
-  // Changes only when tabs are added, removed or renamed, so inline `items` arrays do not re-run the effects below.
+  // Stable key, so inline `items` arrays do not re-run effects.
   const itemsKey = items.map(item => `${item.value}:${item.label}`).join('|')
   const shown = !!active && items.some(item => item.value === active)
 
-  // Measures the selected tab and updates the highlight target, remembering which way it moved.
+  // Measures the selected tab and updates the highlight target.
   function measure(jump: boolean) {
     const track = trackRef.current
     if (track) setOverflowing(track.scrollWidth > track.clientWidth + 1)
@@ -207,7 +193,7 @@ export default function TabRow({
     )
   }
 
-  // Keeps the highlight in place when the selection, the tabs or their sizes change (fonts loading, resizing).
+  // Re-measures when the selection, tabs or sizes change.
   useLayoutEffect(() => {
     if (!shown) {
       wasVisible.current = false
@@ -224,8 +210,7 @@ export default function TabRow({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active, itemsKey, size, shown])
 
-  // Moves the highlight toward the new target; stopping a running animation keeps its current position.
-  // A swipe in progress owns the highlight, so layout changes are applied when it ends.
+  // Animates the highlight to its target, unless a swipe owns it.
   useLayoutEffect(() => {
     if (!box) return
     if (pressRef.current?.swiping) return
@@ -246,7 +231,7 @@ export default function TabRow({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [box, reduced])
 
-  // Scrolls only the row itself (never the page) so the selected tab stays centered when the row overflows.
+  // Centers the selected tab by scrolling the row only.
   useEffect(() => {
     const track = trackRef.current
     const button = active ? buttons.current[active] : null
@@ -256,14 +241,33 @@ export default function TabRow({
     track.scrollTo({ left: button.offsetLeft - (track.clientWidth - button.offsetWidth) / 2, behavior: smooth ? 'smooth' : 'auto' })
   }, [active, reduced])
 
-  // Stops every running highlight animation, keeping the current position.
+  // Stops iOS Safari and other browsers from cancelling a swipe to pan.
+  useEffect(() => {
+    const track = trackRef.current
+    if (!track) return
+
+    // Blocks native panning only for a press that may swipe.
+    function handleTouchMove(e: TouchEvent) {
+      const press = pressRef.current
+      if (!press || !e.cancelable || e.touches.length !== 1) return
+      const dx = Math.abs(e.touches[0].clientX - press.startX)
+      const dy = Math.abs(e.touches[0].clientY - press.startY)
+      if (press.swiping || dx > dy) e.preventDefault()
+    }
+
+    // Attached directly because React's touch listeners are passive.
+    track.addEventListener('touchmove', handleTouchMove, { passive: false })
+    return () => track.removeEventListener('touchmove', handleTouchMove)
+  }, [itemsKey])
+
+  // Stops the running highlight animations.
   function stopHighlightAnimations() {
     leftControls.current?.stop()
     rightControls.current?.stop()
     topControls.current?.stop()
   }
 
-  // Scales the highlight up (swipe start) or back to normal size (swipe end).
+  // Scales the highlight up for a swipe and back after it.
   function liftHighlight(lifted: boolean) {
     liftControls.current?.stop()
     if (reduced) {
@@ -273,19 +277,7 @@ export default function TabRow({
     liftControls.current = animate(liftMV, lifted ? LIFT_SCALE : 1, LIFT_SPRING)
   }
 
-  // Moves the highlight edges toward the pointer with a quick spring (instantly under reduced motion).
-  function followPointer(left: number, right: number) {
-    stopHighlightAnimations()
-    if (reduced) {
-      leftMV.set(left)
-      rightMV.set(right)
-      return
-    }
-    leftControls.current = animate(leftMV, left, FOLLOW_SPRING)
-    rightControls.current = animate(rightMV, right, FOLLOW_SPRING)
-  }
-
-  // Springs the highlight back onto the selected tab after a swipe that did not change the selection.
+  // Returns the highlight to the selected tab.
   function settleOnActive() {
     const button = active ? buttons.current[active] : null
     if (!button) return
@@ -303,13 +295,13 @@ export default function TabRow({
     rightControls.current = animate(rightMV, right, edges.right)
   }
 
-  // Converts a pointer's screen position into the track's own coordinates (including its sideways scroll).
+  // Converts a screen position to track coordinates.
   function trackX(clientX: number) {
     const track = trackRef.current as HTMLDivElement
     return clientX - track.getBoundingClientRect().left - track.clientLeft + track.scrollLeft
   }
 
-  // Finds the tab whose center is closest to a horizontal position in track coordinates.
+  // Finds the tab closest to a track position.
   function nearestTab(x: number) {
     let best: string | null = null
     let bestDistance = Infinity
@@ -325,25 +317,47 @@ export default function TabRow({
     return best
   }
 
-  // Starts tracking a press on a tab so it can turn into a swipe.
+  // Records a press that may become a swipe.
   function handlePointerDown(e: ReactPointerEvent<HTMLDivElement>) {
-    if (!shown || pressRef.current) return
+    if (!shown || !e.isPrimary || pressRef.current?.swiping) return
+    pressRef.current = null
     if (e.pointerType === 'mouse' && e.button !== 0) return
-    if (!(e.target as HTMLElement).closest('.tab-row-btn')) return
-    pressRef.current = { pointerId: e.pointerId, startX: e.clientX, swiping: false }
+    const button = (e.target as HTMLElement).closest('.tab-row-btn')
+    if (!button) return
+    // In a scrolling row, a finger on an unselected tab scrolls instead.
+    const track = e.currentTarget
+    const scrollable = track.scrollWidth > track.clientWidth + 1
+    if (e.pointerType !== 'mouse' && scrollable && button.getAttribute('aria-pressed') !== 'true') return
+    pressRef.current = { pointerId: e.pointerId, startX: e.clientX, startY: e.clientY, swiping: false }
   }
 
-  // Turns a long enough horizontal movement into a swipe and moves the highlight under the pointer.
+  // Starts the swipe and moves the highlight with the pointer.
   function handlePointerMove(e: ReactPointerEvent<HTMLDivElement>) {
     const press = pressRef.current
     const track = trackRef.current
     if (!press || !track || press.pointerId !== e.pointerId) return
 
     if (!press.swiping) {
-      if (Math.abs(e.clientX - press.startX) < SWIPE_THRESHOLD) return
+      // Forgets a mouse press released outside the row.
+      if (e.pointerType === 'mouse' && (e.buttons & 1) === 0) {
+        pressRef.current = null
+        return
+      }
+      const dx = Math.abs(e.clientX - press.startX)
+      const dy = Math.abs(e.clientY - press.startY)
+      if (Math.max(dx, dy) < SWIPE_THRESHOLD) return
+      // A mostly vertical finger movement is a page scroll.
+      if (e.pointerType !== 'mouse' && dy > dx) {
+        pressRef.current = null
+        return
+      }
+      if (dx < SWIPE_THRESHOLD) return
       press.swiping = true
       suppressClickRef.current = true
-      try { track.setPointerCapture(e.pointerId) } catch { /* the pointer is already gone */ }
+      // Touch is already captured by the tab; moving that capture breaks swipes on phones.
+      if (e.pointerType !== 'touch') {
+        try { track.setPointerCapture(e.pointerId) } catch { /* pointer already gone */ }
+      }
       stopHighlightAnimations()
       setSwiping(true)
       liftHighlight(true)
@@ -353,7 +367,9 @@ export default function TabRow({
     const width = targetWidthRef.current
     const { min, max } = boundsRef.current
     const center = Math.min(max - width / 2, Math.max(min + width / 2, x))
-    followPointer(center - width / 2, center + width / 2)
+    // Set directly, so the highlight follows the finger without lag.
+    leftMV.set(center - width / 2)
+    rightMV.set(center + width / 2)
 
     const value = nearestTab(x)
     if (value !== swipeValueRef.current) {
@@ -362,27 +378,27 @@ export default function TabRow({
     }
   }
 
-  // Ends a press: a swipe selects the tab under the highlight (or returns to the current one when cancelled).
+  // Ends a press and selects the swiped-to tab unless cancelled.
   function finishPress(e: ReactPointerEvent<HTMLDivElement>, cancelled: boolean) {
     const press = pressRef.current
     if (!press || press.pointerId !== e.pointerId) return
     pressRef.current = null
     if (!press.swiping) return
 
-    try { trackRef.current?.releasePointerCapture(e.pointerId) } catch { /* capture already released */ }
+    try { trackRef.current?.releasePointerCapture(e.pointerId) } catch { /* already released */ }
     const target = cancelled ? active : swipeValueRef.current ?? active
     swipeValueRef.current = null
     setSwiping(false)
     setSwipeValue(null)
     liftHighlight(false)
-    // The click that follows a swipe must not select anything a second time.
+    // Ignores the click that follows a swipe.
     setTimeout(() => { suppressClickRef.current = false }, 0)
 
     if (target && target !== active) onSelect(target)
     else settleOnActive()
   }
 
-  // Selects a tab from a click or tap, ignoring the click that ends a swipe.
+  // Selects a tab from a tap or click.
   function handleTabClick(item: TabRowItem, isActive: boolean) {
     if (suppressClickRef.current) return
     onSelect(allowDeselect && isActive ? null : item.value)
@@ -391,12 +407,12 @@ export default function TabRow({
   const instant: Transition = { duration: 0 }
   const colorFade: Transition = box?.jump ? instant : { duration: 0.5, ease: 'easeInOut' }
 
-  // While swiping, the tab under the highlight (not the selected one) is shown as active and lends its colour.
+  // While swiping, the tab under the highlight looks active.
   const shownValue = swipeValue ?? active
   const swipeItem = swipeValue ? items.find(item => item.value === swipeValue) : null
   const highlightColor = swipeItem ? (swipeItem.color || accentColor || pt.cobalt) : box?.color
 
-  // minWidth/maxWidth let the row shrink to its parent (also inside a flex parent) so a long row scrolls instead of widening the page.
+  // Lets a long row scroll instead of widening the page.
   const outerBase: CSSProperties = { display: 'flex', marginBottom: 16, minWidth: 0, maxWidth: '100%', ...style }
   if (items.length === 0) return <div style={outerBase} />
 
@@ -415,10 +431,10 @@ export default function TabRow({
         }
         .tab-row-track::-webkit-scrollbar { display: none; }
         .tab-row-lg { gap: 6px; padding: 8px; }
-        /* A row that fits hands horizontal gestures to the swipe; one that scrolls does so only on the selected tab. */
-        .tab-row-fit { touch-action: pan-y; }
+        /* Horizontal gestures belong to the swipe when the row fits, or on the selected tab. */
+        .tab-row-fit, .tab-row-fit .tab-row-btn { touch-action: pan-y; }
         .tab-row-btn[aria-pressed="true"] { touch-action: pan-y; }
-        /* Scroll snapping would fight the highlight while it is being swiped. */
+        /* Scroll snapping would fight a swipe. */
         .tab-row-swiping { scroll-snap-type: none; }
         .tab-row-swiping, .tab-row-swiping * { cursor: grabbing !important; }
         .tab-row-highlight {
@@ -439,7 +455,10 @@ export default function TabRow({
         .tab-row-label { display: inline-flex; align-items: center; gap: 6px; }
         .tab-row-lg .tab-row-label { gap: 9px; }
         .tab-row-icon { display: inline-flex; }
-        .tab-row-btn:not([aria-pressed="true"]):hover { background: var(--tab-row-hover); }
+        /* Hover only where a real pointer exists, so it does not stick after a tap. */
+        @media (hover: hover) {
+          .tab-row-btn:not([aria-pressed="true"]):hover { background: var(--tab-row-hover); }
+        }
         @media (max-width: 480px) {
           .tab-row-lg { padding: 6px; }
           .tab-row-lg .tab-row-btn { height: 44px; padding: 0 16px; font-size: 13px; }
@@ -460,7 +479,8 @@ export default function TabRow({
           onPointerMove={handlePointerMove}
           onPointerUp={e => finishPress(e, false)}
           onPointerCancel={e => finishPress(e, true)}
-          onLostPointerCapture={e => finishPress(e, true)}
+          // Ignores this event when it bubbles up from a tab.
+          onLostPointerCapture={e => { if (e.target === e.currentTarget) finishPress(e, true) }}
         >
           {box && highlightColor && (
             <motion.span
@@ -483,7 +503,6 @@ export default function TabRow({
             const isShownActive = item.value === shownValue
             const color = item.color || accentColor || pt.cobalt
             const onColor = readableOn(color)
-            // On the highlight the icon uses the contrasting text color; otherwise the item color, adjusted to stay readable on the glass.
             const iconColor = isShownActive ? onColor : adaptColor(color, dark)
             const iconMotion = {
               animate: reduced ? undefined : { scale: isShownActive ? 1.15 : 1 },
