@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
-import { animate, motion, useMotionValue, useTransform, type Transition } from 'framer-motion'
+import { animate, motion, useMotionValue, useSpring, useTransform, useVelocity, type Transition } from 'framer-motion'
 import { getPulseTheme, pulseFonts } from '@/shared/theme/premiumTheme'
 import { adaptColor } from '@/shared/theme/adaptColor'
 import { ModuleIcon } from '@/shared/icons/medicalIcons'
@@ -54,8 +54,8 @@ interface PressState {
 const EASE_OUT_EXPO: [number, number, number, number] = [0.16, 1, 0.3, 1]
 
 // The slower trailing edge stretches the highlight.
-const LEADING_SECONDS = 0.5
-const TRAILING_SECONDS = 0.9
+const LEADING_SECONDS = 0.42
+const TRAILING_SECONDS = 0.65
 
 // Maximum squeeze of a stretched highlight, and how fast it is reached.
 const MAX_SQUASH = 0.14
@@ -64,9 +64,17 @@ const SQUASH_RATE = 0.2
 // Pixels before a press counts as a swipe.
 const SWIPE_THRESHOLD = 5
 
-// Highlight size while swiped, and the spring that lifts it.
-const LIFT_SCALE = 1.08
-const LIFT_SPRING = { type: 'spring', stiffness: 420, damping: 24 } as const
+// Glass lens size and the bouncy spring that lifts it (kept inside the bar so it is never clipped).
+const LIFT_SCALE = 1.22
+const LIFT_SPRING = { type: 'spring', stiffness: 380, damping: 17 } as const
+
+// Jelly stretch from speed; the loose spring makes it wobble when it stops.
+const STRETCH_PER_SPEED = 0.022
+const MAX_STRETCH = 26
+const JELLY_SPRING = { stiffness: 320, damping: 14, mass: 0.6 }
+
+// How long a tapped highlight stays glass while it travels.
+const TRAVEL_MS = 360
 
 // Picks dark or light text for the highlight colour.
 function readableOn(hex: string) {
@@ -85,11 +93,11 @@ function toRgba(hex: string, alpha: number) {
   return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alpha})`
 }
 
-// Highlight shadow; both variants share a structure so they can be interpolated.
-function glow(color: string, lifted = false) {
-  return lifted
-    ? `0 12px 30px ${toRgba(color, 0.55)}, inset 0 1px 0 rgba(255,255,255,0.55)`
-    : `0 8px 24px ${toRgba(color, 0.4)}, inset 0 1px 0 rgba(255,255,255,0.45)`
+// Highlight shadow: soft colour when resting, bright rim when glass. Both share a structure so they interpolate.
+function glow(color: string, glass = false) {
+  return glass
+    ? `0 6px 18px rgba(0,0,0,0.22), inset 0 1.5px 1px rgba(255,255,255,0.9), inset 0 -1.5px 1px rgba(255,255,255,0.55), inset 0 0 12px ${toRgba(color, 0.45)}`
+    : `0 8px 24px ${toRgba(color, 0.4)}, inset 0 1px 0px rgba(255,255,255,0.45), inset 0 0px 0px rgba(255,255,255,0), inset 0 0 0px ${toRgba(color, 0)}`
 }
 
 // Edge transitions; the edge facing the new tab arrives first.
@@ -101,7 +109,7 @@ function edgeTransitions(direction: 1 | -1) {
     : { left: leading, right: trailing }
 }
 
-// Row of glass tabs with a sliding highlight that can be tapped or swiped.
+// Row of glass tabs whose highlight lifts into a liquid lens when tapped, held or swiped.
 export default function TabRow({
   items, active, onSelect, dark, accentColor, style, size = 'md', allowDeselect = false, ariaLabel,
 }: TabRowProps) {
@@ -120,6 +128,13 @@ export default function TabRow({
   const suppressClickRef = useRef(false)
   const [box, setBox] = useState<HighlightBox | null>(null)
   const [swiping, setSwiping] = useState(false)
+  // Glass while the selected tab is held, or while the highlight travels after a tap.
+  const [held, setHeld] = useState(false)
+  const [moving, setMoving] = useState(false)
+  const travelTimer = useRef<ReturnType<typeof setTimeout>>()
+  const glassRef = useRef(false)
+  const glass = !reduced && (swiping || held || moving)
+  glassRef.current = glass
   const [swipeValue, setSwipeValue] = useState<string | null>(null)
   const [overflowing, setOverflowing] = useState(false)
 
@@ -128,17 +143,30 @@ export default function TabRow({
   const rightMV = useMotionValue(0)
   const topMV = useMotionValue(0)
   const liftMV = useMotionValue(1)
-  const xMV = useTransform(leftMV, l => Math.max(boundsRef.current.min, l))
-  const widthMV = useTransform([leftMV, rightMV], (latest: number[]) => {
-    const left = Math.max(boundsRef.current.min, latest[0])
-    const right = Math.min(boundsRef.current.max || latest[1], latest[1])
+  // Speed of the highlight drives the jelly stretch.
+  const centerMV = useTransform([leftMV, rightMV], (latest: number[]) => (latest[0] + latest[1]) / 2)
+  const velocityMV = useVelocity(centerMV)
+  const speedStretchMV = useTransform(velocityMV, v =>
+    glassRef.current ? Math.min(MAX_STRETCH, Math.abs(v) * STRETCH_PER_SPEED) : 0)
+  const jellyMV = useSpring(speedStretchMV, JELLY_SPRING)
+
+  // Visible edges: the lift and stretch add pixels, never spilling more than 4px past the outer tabs.
+  const xMV = useTransform([leftMV, liftMV, jellyMV], ([left, lift, jelly]: number[]) => {
+    const extra = (lift - 1) * 16 + jelly / 2
+    return Math.max(boundsRef.current.min - 4, Math.max(boundsRef.current.min, left) - extra)
+  })
+  const widthMV = useTransform([leftMV, rightMV, liftMV, jellyMV], ([l, r, lift, jelly]: number[]) => {
+    const { min, max } = boundsRef.current
+    const extra = (lift - 1) * 16 + jelly / 2
+    const left = Math.max(min - 4, Math.max(min, l) - extra)
+    const right = Math.min((max || r) + 4, Math.min(max || r, r) + extra)
     return Math.max(0, right - left)
   })
-  // A stretched highlight gets slightly shorter.
-  const scaleYMV = useTransform(widthMV, w => {
+  // Taller when lifted, flatter when stretched.
+  const scaleYMV = useTransform([widthMV, liftMV, jellyMV], ([w, lift, jelly]: number[]) => {
     const base = targetWidthRef.current || w || 1
     const stretch = Math.max(0, w / base - 1)
-    return 1 - Math.min(MAX_SQUASH, stretch * SQUASH_RATE)
+    return lift * (1 - Math.min(MAX_SQUASH, stretch * SQUASH_RATE)) - jelly * 0.004
   })
   const leftControls = useRef<ReturnType<typeof animate> | null>(null)
   const rightControls = useRef<ReturnType<typeof animate> | null>(null)
@@ -228,8 +256,19 @@ export default function TabRow({
     leftControls.current = animate(leftMV, box.left, edges.left)
     rightControls.current = animate(rightMV, box.right, edges.right)
     topControls.current = animate(topMV, box.top, leading)
+    // Turns to glass for the trip, then lands solid.
+    clearTimeout(travelTimer.current)
+    setMoving(true)
+    liftHighlight(true)
+    travelTimer.current = setTimeout(() => {
+      setMoving(false)
+      if (!pressRef.current) liftHighlight(false)
+    }, TRAVEL_MS)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [box, reduced])
+
+  // Clears the travel timer on unmount.
+  useEffect(() => () => clearTimeout(travelTimer.current), [])
 
   // Centers the selected tab by scrolling the row only.
   useEffect(() => {
@@ -267,7 +306,7 @@ export default function TabRow({
     topControls.current?.stop()
   }
 
-  // Scales the highlight up for a swipe and back after it.
+  // Lifts the highlight into a lens, or sets it back down.
   function liftHighlight(lifted: boolean) {
     liftControls.current?.stop()
     if (reduced) {
@@ -275,6 +314,13 @@ export default function TabRow({
       return
     }
     liftControls.current = animate(liftMV, lifted ? LIFT_SCALE : 1, LIFT_SPRING)
+  }
+
+  // Drops a press and lets the lens settle.
+  function releaseHold() {
+    pressRef.current = null
+    setHeld(false)
+    liftHighlight(false)
   }
 
   // Returns the highlight to the selected tab.
@@ -329,6 +375,11 @@ export default function TabRow({
     const scrollable = track.scrollWidth > track.clientWidth + 1
     if (e.pointerType !== 'mouse' && scrollable && button.getAttribute('aria-pressed') !== 'true') return
     pressRef.current = { pointerId: e.pointerId, startX: e.clientX, startY: e.clientY, swiping: false }
+    // Holding the selected tab lifts it straight away.
+    if (button.getAttribute('aria-pressed') === 'true') {
+      setHeld(true)
+      liftHighlight(true)
+    }
   }
 
   // Starts the swipe and moves the highlight with the pointer.
@@ -340,7 +391,7 @@ export default function TabRow({
     if (!press.swiping) {
       // Forgets a mouse press released outside the row.
       if (e.pointerType === 'mouse' && (e.buttons & 1) === 0) {
-        pressRef.current = null
+        releaseHold()
         return
       }
       const dx = Math.abs(e.clientX - press.startX)
@@ -348,7 +399,7 @@ export default function TabRow({
       if (Math.max(dx, dy) < SWIPE_THRESHOLD) return
       // A mostly vertical finger movement is a page scroll.
       if (e.pointerType !== 'mouse' && dy > dx) {
-        pressRef.current = null
+        releaseHold()
         return
       }
       if (dx < SWIPE_THRESHOLD) return
@@ -382,7 +433,7 @@ export default function TabRow({
   function finishPress(e: ReactPointerEvent<HTMLDivElement>, cancelled: boolean) {
     const press = pressRef.current
     if (!press || press.pointerId !== e.pointerId) return
-    pressRef.current = null
+    releaseHold()
     if (!press.swiping) return
 
     try { trackRef.current?.releasePointerCapture(e.pointerId) } catch { /* already released */ }
@@ -390,7 +441,6 @@ export default function TabRow({
     swipeValueRef.current = null
     setSwiping(false)
     setSwipeValue(null)
-    liftHighlight(false)
     // Ignores the click that follows a swipe.
     setTimeout(() => { suppressClickRef.current = false }, 0)
 
@@ -405,7 +455,7 @@ export default function TabRow({
   }
 
   const instant: Transition = { duration: 0 }
-  const colorFade: Transition = box?.jump ? instant : { duration: 0.5, ease: 'easeInOut' }
+  const colorFade: Transition = box?.jump && !glass ? instant : { duration: 0.22, ease: 'easeInOut' }
 
   // While swiping, the tab under the highlight looks active.
   const shownValue = swipeValue ?? active
@@ -443,6 +493,13 @@ export default function TabRow({
           background-image: linear-gradient(135deg, rgba(255,255,255,0.22), rgba(255,255,255,0) 60%);
           will-change: transform, width;
         }
+        /* Lifted state: a clear lens floating over the labels. */
+        .tab-row-highlight.tab-row-glass {
+          z-index: 2;
+          -webkit-backdrop-filter: saturate(1.8) brightness(1.12);
+          backdrop-filter: saturate(1.8) brightness(1.12);
+        }
+        .tab-row-label { transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1); }
         .tab-row-btn {
           position: relative; z-index: 1; flex: 0 0 auto; height: 36px; padding: 0 16px;
           border: none; border-radius: 999px; background: transparent;
@@ -479,21 +536,23 @@ export default function TabRow({
           onPointerMove={handlePointerMove}
           onPointerUp={e => finishPress(e, false)}
           onPointerCancel={e => finishPress(e, true)}
+          // Releases a held lens when the mouse leaves before swiping.
+          onPointerLeave={e => { if (e.pointerType === 'mouse' && pressRef.current && !pressRef.current.swiping) releaseHold() }}
           // Ignores this event when it bubbles up from a tab.
           onLostPointerCapture={e => { if (e.target === e.currentTarget) finishPress(e, true) }}
         >
           {box && highlightColor && (
             <motion.span
-              className="tab-row-highlight"
+              className={glass ? 'tab-row-highlight tab-row-glass' : 'tab-row-highlight'}
               aria-hidden
-              initial={{ opacity: 0, backgroundColor: box.color, boxShadow: glow(box.color) }}
+              initial={{ opacity: 0, backgroundColor: toRgba(box.color, 1), boxShadow: glow(box.color) }}
               animate={{
                 opacity: shown ? 1 : 0,
-                backgroundColor: highlightColor,
-                boxShadow: glow(highlightColor, swiping),
+                backgroundColor: toRgba(highlightColor, glass ? 0.16 : 1),
+                boxShadow: glow(highlightColor, glass),
               }}
-              style={{ x: xMV, y: topMV, width: widthMV, scale: liftMV, scaleY: scaleYMV, height: box.height }}
-              transition={reduced || box.jump
+              style={{ x: xMV, y: topMV, width: widthMV, scaleY: scaleYMV, height: box.height }}
+              transition={reduced || (box.jump && !glass)
                 ? instant
                 : { backgroundColor: colorFade, boxShadow: colorFade, opacity: { duration: 0.25 } }}
             />
@@ -503,7 +562,9 @@ export default function TabRow({
             const isShownActive = item.value === shownValue
             const color = item.color || accentColor || pt.cobalt
             const onColor = readableOn(color)
-            const iconColor = isShownActive ? onColor : adaptColor(color, dark)
+            // Under the clear lens the label keeps a readable tint instead of the on-fill colour.
+            const filled = isShownActive && !glass
+            const iconColor = filled ? onColor : adaptColor(color, dark)
             const iconMotion = {
               animate: reduced ? undefined : { scale: isShownActive ? 1.15 : 1 },
               transition: { type: 'spring', stiffness: 380, damping: 11 } as Transition,
@@ -518,9 +579,9 @@ export default function TabRow({
                 className="tab-row-btn glass-focus-ring"
                 whileTap={reduced || swiping ? undefined : { scale: 0.92 }}
                 transition={{ type: 'spring', stiffness: 500, damping: 22 }}
-                style={{ color: isShownActive ? onColor : pt.textPrimary, fontFamily: pulseFonts.body }}
+                style={{ color: filled ? onColor : pt.textPrimary, fontFamily: pulseFonts.body }}
               >
-                <span className="tab-row-label">
+                <span className="tab-row-label" style={{ transform: glass && isShownActive ? 'scale(1.1)' : 'none' }}>
                   {item.Icon ? (
                     <motion.span className="tab-row-icon" {...iconMotion}>
                       <item.Icon color={iconColor} size={iconSize} />
