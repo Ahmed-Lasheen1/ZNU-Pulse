@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion'
 import { getPulseTheme } from '@/shared/theme/premiumTheme'
+import { useLiquidPress, LiquidPressLens, pressClassName } from '@/shared/ui/glass/liquidPress'
 
 interface PulseSwitchProps {
   on: boolean
@@ -16,8 +17,13 @@ const TRACK_PADDING = 3
 const BORDER_WIDTH = 1.5
 const THUMB_SIZE = BASE_H - TRACK_PADDING * 2
 
+// How far the thumb stretches while the switch is pressed.
+const THUMB_PRESS_STRETCH = 1.18
+
+// Small toggle switch with the shared liquid press (hover hint, scale, clear lens and a stretching thumb).
 export default function PulseSwitch({ on, onClick, disabled, dark, ariaLabel, size = 1 }: PulseSwitchProps) {
   const pt = getPulseTheme(dark)
+  const press = useLiquidPress({ disabled })
 
   const trackW = BASE_W * size
   const trackH = BASE_H * size
@@ -36,11 +42,14 @@ export default function PulseSwitch({ on, onClick, disabled, dark, ariaLabel, si
   return (
     <button
       type="button"
+      {...press.handlers}
       onClick={onClick}
       disabled={disabled}
       role="switch"
       aria-checked={on}
       aria-label={ariaLabel || (on ? 'Turn off' : 'Turn on')}
+      className={pressClassName('pill')}
+      data-pressed={press.pressed}
       style={{
         position: 'relative',
         display: 'flex', alignItems: 'center',
@@ -60,7 +69,7 @@ export default function PulseSwitch({ on, onClick, disabled, dark, ariaLabel, si
         boxShadow: dark
           ? 'inset 2px 2px 5px rgba(0,0,0,0.45), inset -2px -2px 5px rgba(90,120,165,0.25)'
           : 'inset 2px 2px 5px rgba(175,192,214,0.3), inset -2px -2px 5px rgba(255,255,255,0.9)',
-        transition: 'background 0.2s ease',
+        transition: 'background 0.2s ease, opacity 0.2s ease',
       }}
     >
       <motion.span
@@ -69,6 +78,8 @@ export default function PulseSwitch({ on, onClick, disabled, dark, ariaLabel, si
           display: 'block',
           width: thumbSize, height: thumbSize,
           borderRadius: 999,
+          // The thumb stretches inward from the edge it rests against.
+          originX: on ? 1 : 0,
           background: on
             ? `linear-gradient(145deg, #7fb0ff 0%, ${pt.cobalt} 60%, #2a5cd8 100%)`
             : (dark
@@ -80,9 +91,10 @@ export default function PulseSwitch({ on, onClick, disabled, dark, ariaLabel, si
                 ? '0 2px 4px rgba(0,0,0,0.35), inset 1px 1px 2px rgba(255,255,255,0.1)'
                 : '0 2px 4px rgba(0,0,0,0.12), inset 1px 1px 2px rgba(255,255,255,1)'),
         }}
-        animate={{ x: on ? thumbTravel : 0 }}
+        animate={{ x: on ? thumbTravel : 0, scaleX: press.pressed ? THUMB_PRESS_STRETCH : 1 }}
         transition={{ type: 'spring', stiffness: 400, damping: 28 }}
       />
+      <LiquidPressLens accent={pt.cobalt} secondary={pt.indigo} strength={0.7} />
     </button>
   )
 }

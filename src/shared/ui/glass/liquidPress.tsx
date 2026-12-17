@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
-import { PRESS_SCALE, PRESS_MIN_MS, PRESS_MOVE_CANCEL_PX } from '@/shared/theme/tokens'
+import { PRESS_SCALE, PRESS_MIN_MS, PRESS_MOVE_CANCEL_PX, PRESS_HOVER_OPACITY } from '@/shared/theme/tokens'
 
 // Surface size of a pressable element: small pill, wide row or button, or large card.
 export type PressSize = 'pill' | 'wide' | 'card'
@@ -7,13 +7,21 @@ export type PressSize = 'pill' | 'wide' | 'card'
 // Spring transition of the press scale; surfaces that define their own transition list append it.
 export const PRESS_SCALE_TRANSITION = 'scale .45s cubic-bezier(.34,1.8,.5,1)'
 
+// White reflection across the top of the clear glass (also used by TabRow's highlight lens).
+export const LENS_SHEEN = 'linear-gradient(160deg, rgba(255,255,255,0.30), rgba(255,255,255,0) 55%)'
+
+// Backdrop filter of the clear glass while it is up (also used by TabRow's highlight lens).
+export const LENS_BACKDROP = 'saturate(1.9) brightness(1.12)'
+
 // Press styles shared by every pressable surface. Plain .liquid-press uses :where() so a surface with its own
 // transition list (the nav menu pills) always wins; Button opts into its full list through .liquid-press-btn.
 // touch-action is pan-x pan-y pinch-zoom (same as manipulation) because iOS Safari does not fire pointercancel for "manipulation".
+// Hover hint: with a real pointer the lens shows at half strength without blur (cheap); pressed always wins over hover.
 const STYLE_ID = 'liquid-press-style'
 const STYLE = `
   .liquid-press {
     --liquid-scale: ${PRESS_SCALE.pill};
+    --liquid-hover-opacity: ${PRESS_HOVER_OPACITY};
     scale: 1;
     -webkit-tap-highlight-color: transparent;
     touch-action: pan-x pan-y pinch-zoom;
@@ -35,8 +43,13 @@ const STYLE = `
   }
   [data-pressed='true'] > .liquid-press-lens {
     opacity: 1;
-    -webkit-backdrop-filter: saturate(1.9) brightness(1.12);
-    backdrop-filter: saturate(1.9) brightness(1.12);
+    -webkit-backdrop-filter: ${LENS_BACKDROP};
+    backdrop-filter: ${LENS_BACKDROP};
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .liquid-press:not([data-pressed='true']):not(:disabled):not([aria-disabled='true']):hover > .liquid-press-lens {
+      opacity: var(--liquid-hover-opacity);
+    }
   }
   @media (prefers-reduced-motion: reduce) {
     .liquid-press[data-pressed='true'] { scale: 1; }
@@ -65,11 +78,10 @@ function toRgba(hex: string, alpha: number) {
 
 // Builds the tinted-glass look of the lens; strength scales the tint for large surfaces so content stays readable.
 function lensStyle(accent: string, secondary: string, filled: boolean, strength: number): CSSProperties {
-  const sheen = 'linear-gradient(160deg, rgba(255,255,255,0.30), rgba(255,255,255,0) 55%)'
   return {
     background: filled
-      ? sheen
-      : `${sheen}, linear-gradient(90deg, ${toRgba(accent, 0.34 * strength)}, ${toRgba(secondary, 0.26 * strength)})`,
+      ? LENS_SHEEN
+      : `${LENS_SHEEN}, linear-gradient(90deg, ${toRgba(accent, 0.34 * strength)}, ${toRgba(secondary, 0.26 * strength)})`,
     boxShadow: `0 10px 28px ${toRgba(accent, 0.45)}, inset 0 1.5px 1px rgba(255,255,255,0.9), inset 0 -1.5px 1px rgba(255,255,255,0.55), inset 0 0 16px ${toRgba(accent, 0.5 * strength)}`,
   }
 }
@@ -83,7 +95,7 @@ interface LiquidPressLensProps {
   style?: CSSProperties
 }
 
-// Clear tinted glass that fades in over its parent while the parent has data-pressed="true".
+// Clear tinted glass over its parent: faint while the parent is hovered, full while it has data-pressed="true".
 export function LiquidPressLens({ accent, secondary, filled = false, strength = 1, style }: LiquidPressLensProps) {
   return <span aria-hidden className="liquid-press-lens" style={{ ...lensStyle(accent, secondary, filled, strength), ...style }} />
 }

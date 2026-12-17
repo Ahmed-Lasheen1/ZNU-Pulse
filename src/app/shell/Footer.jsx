@@ -1,7 +1,6 @@
 import { useState, useEffect, useLayoutEffect } from 'react'
 import { motion } from 'framer-motion'
 import { getPulseTheme, pulseFonts, ON_BACKGROUND } from '@/shared/theme/premiumTheme'
-import { glassHoverTint } from '@/shared/theme/liquidGlass'
 import { HOME_ENTRANCE_END } from '@/shared/theme/pulseMotion'
 import PulseGlassRow from '@/shared/ui/glass/PulseGlassRow'
 import { WhatsAppIcon } from '@/shared/icons/tool-icons'
@@ -15,7 +14,6 @@ const VISIBLE = { opacity: 1, y: 0 }
 // Its only animation is the Home entrance (it fades in once Home's own entrance has finished); there is no scroll reveal.
 export default function Footer({ dark, animate = false }) {
   const pt = getPulseTheme(dark)
-  const hoverTint = glassHoverTint(dark)
   const year = new Date().getFullYear()
 
   const [armed, setArmed] = useState(animate)
@@ -39,6 +37,11 @@ export default function Footer({ dark, animate = false }) {
   // Scrolls back to the top of the page.
   function backToTop() {
     window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  // Opens the WhatsApp contact link in a new tab.
+  function openContact() {
+    window.open(WHATSAPP_URL, '_blank', 'noopener,noreferrer')
   }
 
   return (
@@ -83,25 +86,20 @@ export default function Footer({ dark, animate = false }) {
           </span>
 
           <div style={{ marginTop: 2 }}>
-            <PulseGlassRow dark={dark} radius={999} hoverTint={hoverTint}>
-              <a
-                href={WHATSAPP_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{
-                  display: 'flex', alignItems: 'center', gap: 7,
-                  padding: '6px 14px', fontSize: 12, fontWeight: 700,
-                  color: ON_BACKGROUND.secondary, textDecoration: 'none',
-                }}
-              >
+            <PulseGlassRow dark={dark} radius={999} role="link" aria-label="Contact us on WhatsApp" onClick={openContact}>
+              <div style={{
+                display: 'flex', alignItems: 'center', gap: 7,
+                padding: '6px 14px', fontSize: 12, fontWeight: 700,
+                color: ON_BACKGROUND.secondary,
+              }}>
                 <WhatsAppIcon color={ON_BACKGROUND.secondary} size={14} />
                 Contact us
-              </a>
+              </div>
             </PulseGlassRow>
           </div>
 
           <div style={{ marginTop: 4 }}>
-            <PulseGlassRow dark={dark} radius={999} hoverTint={hoverTint} onClick={backToTop}>
+            <PulseGlassRow dark={dark} radius={999} onClick={backToTop}>
               <div style={{ padding: '6px 14px', fontSize: 12, fontWeight: 700, color: ON_BACKGROUND.secondary }}>
                 ↑ Back to top
               </div>

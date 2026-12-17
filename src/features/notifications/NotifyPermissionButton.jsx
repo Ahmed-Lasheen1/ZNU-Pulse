@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
-import { getPulseTheme, ON_BACKGROUND } from '@/shared/theme/premiumTheme'
+import { ON_BACKGROUND } from '@/shared/theme/premiumTheme'
 import { useToast } from '@/shared/ui/feedback/ToastProvider'
+import Button from '@/shared/ui/controls/Button'
 import { useNotificationStatus } from '@/features/notifications/useNotificationStatus'
 import { subscribeToPush } from '@/services/notifications/pushNotifications'
 import { useOncePerSession } from '@/shared/hooks/useOncePerSession'
@@ -15,9 +16,8 @@ function stripLeadingEmoji(text) {
   return text.replace(/^[^\p{L}\p{N}]+/u, '').trim()
 }
 
-// Small pill that asks the user to enable push notifications (shown only a few times).
+// Small pill that asks the user to enable push notifications (shown only a few times); uses the shared Button for the liquid press.
 export default function NotifyPermissionButton({ dark, label = 'Enable notifications' }) {
-  const pt = getPulseTheme(dark)
   const showToast = useToast()
   const { supported, permission, enabled, checked, refresh } = useNotificationStatus()
   const [busy, setBusy] = useState(false)
@@ -72,14 +72,12 @@ export default function NotifyPermissionButton({ dark, label = 'Enable notificat
   if (!wouldShow || !allowedByBudget) return null
 
   return (
-    <button onClick={handleClick} disabled={busy} style={{
-      background: 'transparent', border: `1px solid ${pt.border}`, borderRadius: 20,
-      padding: '6px 16px', color: ON_BACKGROUND.secondary, cursor: busy ? 'not-allowed' : 'pointer', fontFamily: 'inherit',
-      fontSize: 12, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, margin: '0 auto 16px',
-      opacity: busy ? 0.6 : 1
-    }}>
+    <Button
+      dark={dark} variant="ghost" size="sm" onClick={handleClick} disabled={busy}
+      style={{ display: 'flex', padding: '6px 16px', color: ON_BACKGROUND.secondary, margin: '0 auto 16px', whiteSpace: 'normal', textAlign: 'center' }}
+    >
       <BellIcon color={ON_BACKGROUND.secondary} size={13} />
       {busy ? 'Enabling...' : (permission === 'granted' ? 'Finish enabling notifications' : stripLeadingEmoji(label))}
-    </button>
+    </Button>
   )
 }

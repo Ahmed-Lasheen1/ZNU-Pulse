@@ -1,8 +1,9 @@
-import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
+import { forwardRef, useEffect, useRef, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { pulseFonts } from '@/shared/theme/premiumTheme'
+import { getPulseTheme, pulseFonts } from '@/shared/theme/premiumTheme'
 import { Z } from '@/shared/theme/tokens'
 import PulseGlassRow from '@/shared/ui/glass/PulseGlassRow'
+import { useLiquidPress, LiquidPressLens, pressClassName } from '@/shared/ui/glass/liquidPress'
 
 // The bar is a dark glass strip in both color modes, so everything inside it uses light text.
 const BAR_TINT = 'rgba(1,12,74,0.55)'
@@ -17,6 +18,51 @@ export const BAR_BUTTON_BASE: CSSProperties = {
   height: 46, padding: 0, boxSizing: 'border-box', borderRadius: 999, cursor: 'pointer',
   fontFamily: pulseFonts.body, fontWeight: 700, fontSize: 13, whiteSpace: 'nowrap',
 }
+
+// The bar is dark in both modes, so the lens secondary tint always comes from the dark theme.
+const BAR_LENS_SECONDARY = getPulseTheme(true).indigo
+
+interface BarButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  // Lens tint color; solid buttons pass their fill color.
+  accent?: string
+  // Solid buttons only gain a sheen under the lens.
+  filled?: boolean
+}
+
+// Pill button of the action bar: the bar look plus the shared liquid press; callers pass colors through style.
+export const BarButton = forwardRef<HTMLButtonElement, BarButtonProps>(function BarButton(
+  {
+    accent = '#38bdf8', filled = false, className, style, disabled, children,
+    onPointerDown, onPointerUp, onPointerCancel, onPointerLeave, onKeyDown, onKeyUp, onBlur, ...rest
+  },
+  ref
+) {
+  const press = useLiquidPress({ disabled })
+
+  return (
+    <button
+      ref={ref}
+      type="button"
+      disabled={disabled}
+      {...rest}
+      data-pressed={press.pressed}
+      // Press handlers also call the caller's own handlers.
+      onPointerDown={e => { press.handlers.onPointerDown(e); onPointerDown?.(e) }}
+      onPointerMove={press.handlers.onPointerMove}
+      onPointerUp={e => { press.handlers.onPointerUp(); onPointerUp?.(e) }}
+      onPointerCancel={e => { press.handlers.onPointerCancel(); onPointerCancel?.(e) }}
+      onPointerLeave={e => { press.handlers.onPointerLeave(); onPointerLeave?.(e) }}
+      onKeyDown={e => { press.handlers.onKeyDown(e); onKeyDown?.(e) }}
+      onKeyUp={e => { press.handlers.onKeyUp(); onKeyUp?.(e) }}
+      onBlur={e => { press.handlers.onBlur(); onBlur?.(e) }}
+      className={['glass-focus-ring', pressClassName('pill'), 'liquid-press-btn', className].filter(Boolean).join(' ')}
+      style={{ ...BAR_BUTTON_BASE, position: 'relative', ...style }}
+    >
+      {children}
+      <LiquidPressLens accent={accent} secondary={BAR_LENS_SECONDARY} filled={filled} />
+    </button>
+  )
+})
 
 interface StudyActionBarProps {
   dark: boolean

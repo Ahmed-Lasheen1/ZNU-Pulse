@@ -8,7 +8,7 @@ import StudyHeader from '@/shared/ui/study/StudyHeader'
 import StudyCard, { STUDY_CARD_HEIGHT } from '@/shared/ui/study/StudyCard'
 import FlipCard from '@/shared/ui/study/FlipCard'
 import ProgressRail from '@/shared/ui/study/ProgressRail'
-import StudyActionBar, { BAR_BUTTON_BASE } from '@/shared/ui/study/StudyActionBar'
+import StudyActionBar, { BarButton } from '@/shared/ui/study/StudyActionBar'
 import AutoDirText from '@/shared/ui/display/AutoDirText'
 import Button from '@/shared/ui/controls/Button'
 import { useStudyFontScale } from '@/shared/hooks/useStudyFontScale'
@@ -264,36 +264,38 @@ export default function FlashcardStudy({ dark, accent, title, queue: initialQueu
               </span>
             </div>
             {!flipped ? (
-              <button
+              <BarButton
                 onClick={() => setFlipped(true)}
-                className="study-btn glass-focus-ring"
+                accent={accent}
+                filled
                 style={{
-                  ...BAR_BUTTON_BASE, width: '100%',
+                  width: '100%',
                   background: accent, border: `1px solid ${accent}`, color: ON_ACCENT,
                   boxShadow: `0 6px 20px ${accent}40`,
                 }}
-              >Show answer</button>
+              >Show answer</BarButton>
             ) : (
               <div style={{ display: 'flex', gap: 10 }}>
-                <button
+                <BarButton
                   ref={againRef}
                   onClick={() => answer('again')}
-                  className="study-btn glass-focus-ring"
+                  accent="#f87171"
                   style={{
-                    ...BAR_BUTTON_BASE, flex: 1,
+                    flex: 1,
                     background: 'rgba(248,113,113,0.14)', border: '1px solid rgba(248,113,113,0.55)', color: '#f87171',
                   }}
-                >Again</button>
-                <button
+                >Again</BarButton>
+                <BarButton
                   ref={goodRef}
                   onClick={() => answer('good')}
-                  className="study-btn glass-focus-ring"
+                  accent={accent}
+                  filled
                   style={{
-                    ...BAR_BUTTON_BASE, flex: 1,
+                    flex: 1,
                     background: accent, border: `1px solid ${accent}`, color: ON_ACCENT,
                     boxShadow: `0 6px 20px ${accent}40`,
                   }}
-                >Got it</button>
+                >Got it</BarButton>
               </div>
             )}
           </StudyActionBar>

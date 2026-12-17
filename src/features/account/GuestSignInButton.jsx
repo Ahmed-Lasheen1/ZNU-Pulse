@@ -1,8 +1,9 @@
 import { useNavigate } from 'react-router-dom'
 import { LogIn } from 'lucide-react'
-import { getPulseTheme, ON_BACKGROUND } from '@/shared/theme/premiumTheme'
+import { ON_BACKGROUND } from '@/shared/theme/premiumTheme'
 import { useAuth } from '@/core/contexts'
 import { useLimitedAppearance } from '@/shared/hooks/useLimitedAppearance'
+import Button from '@/shared/ui/controls/Button'
 
 // Same reload budget as NotifyPermissionButton (see useLimitedAppearance)
 // — deliberately identical, per design decision: a guest gets nudged
@@ -13,9 +14,8 @@ import { useLimitedAppearance } from '@/shared/hooks/useLimitedAppearance'
 // bitten in the first few visits.
 const MAX_PROMPT_SHOWS = 3
 
-// Pill that invites guests to sign in (shown only a few times).
+// Pill that invites guests to sign in (shown only a few times); uses the shared Button for the liquid press.
 export default function GuestSignInButton({ dark }) {
-  const pt = getPulseTheme(dark)
   const navigate = useNavigate()
   const { user, authLoaded } = useAuth()
 
@@ -30,13 +30,12 @@ export default function GuestSignInButton({ dark }) {
   if (!wouldShow || !allowedByBudget) return null
 
   return (
-    <button onClick={() => navigate('/auth')} style={{
-      background: 'transparent', border: `1px solid ${pt.border}`, borderRadius: 20,
-      padding: '6px 16px', color: ON_BACKGROUND.secondary, cursor: 'pointer', fontFamily: 'inherit',
-      fontSize: 12, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, margin: '0 auto 16px',
-    }}>
+    <Button
+      dark={dark} variant="ghost" size="sm" onClick={() => navigate('/auth')}
+      style={{ display: 'flex', padding: '6px 16px', color: ON_BACKGROUND.secondary, margin: '0 auto 16px', whiteSpace: 'normal', textAlign: 'center' }}
+    >
       <LogIn size={13} color={ON_BACKGROUND.secondary} />
       Get started — sign in or create an account
-    </button>
+    </Button>
   )
 }

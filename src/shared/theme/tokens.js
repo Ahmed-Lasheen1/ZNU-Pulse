@@ -34,3 +34,6 @@ export const PRESS_TOUCH_DELAY_MS = 70
 
 // A touch press is dropped once the finger moves this many pixels (it is a scroll, not a tap).
 export const PRESS_MOVE_CANCEL_PX = 10
+
+// Opacity of the lens while a pressable surface is hovered with a mouse (the hover hint).
+export const PRESS_HOVER_OPACITY = 0.5

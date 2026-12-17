@@ -4,6 +4,7 @@ import { Sun, Moon } from 'lucide-react'
 import { useState, useEffect, useRef } from 'react'
 import { motion } from 'framer-motion'
 import { getPulseTheme } from '@/shared/theme/premiumTheme'
+import { useLiquidPress, LiquidPressLens, pressClassName } from '@/shared/ui/glass/liquidPress'
 
 interface Particle {
   id: number
@@ -18,11 +19,13 @@ interface ThemeSwitchProps {
   stretchX?: number
 }
 
+// Dark/light switch with the shared liquid press (hover hint, scale and clear lens) over its own thumb animation.
 export default function ThemeSwitch({ dark, onToggle, scale = 1, stretchX = 1 }: ThemeSwitchProps) {
   const [particles, setParticles] = useState<Particle[]>([])
   const [isAnimating, setIsAnimating] = useState(false)
   const isDark = dark
   const pt = getPulseTheme(dark)
+  const press = useLiquidPress()
   const particleTimeoutRef = useRef<ReturnType<typeof setTimeout>>()
 
   useEffect(() => {
@@ -62,7 +65,10 @@ export default function ThemeSwitch({ dark, onToggle, scale = 1, stretchX = 1 }:
     }}>
       <div style={{ transform: `scale(${scale})`, transformOrigin: 'top left' }}>
         <motion.button
+          {...press.handlers}
           onClick={handleToggle}
+          className={pressClassName('wide')}
+          data-pressed={press.pressed}
           style={{
             position: 'relative',
             display: 'flex', height: BASE_H, width: trackW, alignItems: 'center',
@@ -79,7 +85,6 @@ export default function ThemeSwitch({ dark, onToggle, scale = 1, stretchX = 1 }:
           aria-label={`Switch to ${isDark ? 'light' : 'dark'} mode`}
           role="switch"
           aria-checked={isDark}
-          whileTap={{ scale: 0.98 }}
         >
           <div style={{
             position: 'absolute', inset: 3, borderRadius: 999, pointerEvents: 'none',
@@ -162,6 +167,8 @@ export default function ThemeSwitch({ dark, onToggle, scale = 1, stretchX = 1 }:
               {isDark ? <Moon size={20} color="#fff" /> : <Sun size={20} color={pt.amber} />}
             </div>
           </motion.div>
+
+          <LiquidPressLens accent={pt.cobalt} secondary={pt.indigo} strength={0.7} />
         </motion.button>
       </div>
     </div>
