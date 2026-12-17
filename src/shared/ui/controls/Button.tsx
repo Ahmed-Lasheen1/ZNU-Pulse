@@ -1,7 +1,8 @@
-import { forwardRef, useEffect, useRef, useState, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from 'react'
+import { forwardRef, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from 'react'
 import { getPulseTheme, pulseFonts } from '@/shared/theme/premiumTheme'
 import { liquidGlassBackdrop, liquidGlassShadow, liquidGlassTint } from '@/shared/theme/liquidGlass'
 import { ON_ACCENT, DISABLED_OPACITY, RADIUS } from '@/shared/theme/tokens'
+import { useLiquidPress, LiquidPressLens, pressClassName } from '@/shared/ui/glass/liquidPress'
 
 // solid: filled; tinted: soft fill; outline: accent border; ghost: neutral border; primary: gradient; glass: glass pill.
 export type ButtonVariant = 'solid' | 'tinted' | 'outline' | 'ghost' | 'primary' | 'glass'
@@ -29,53 +30,7 @@ const SIZES: Record<ButtonSize, CSSProperties> = {
   field: { padding: '11px', fontSize: 13, fontWeight: 700 },
 }
 
-// Shortest time a press stays glass, so quick taps are still visible.
-const MIN_PRESS_MS = 220
-
-// `scale` is used so existing `transform` press styles still apply.
-const STYLE_ID = 'liquid-button-style'
-const STYLE = `
-  button.liquid-press {
-    --liquid-scale: 1.09;
-    scale: 1;
-    transition: scale .45s cubic-bezier(.34,1.8,.5,1), transform .2s ease, opacity .2s ease, color .25s ease,
-      background-color .25s ease, border-color .25s ease, box-shadow .25s ease;
-    -webkit-tap-highlight-color: transparent;
-    -webkit-touch-callout: none;
-    -webkit-user-select: none;
-    user-select: none;
-    touch-action: manipulation;
-  }
-  button.liquid-press-wide { --liquid-scale: 1.025; }
-  button.liquid-press[data-pressed='true'] { scale: var(--liquid-scale); }
-  .liquid-press-lens {
-    position: absolute; inset: 0; z-index: 2; border-radius: inherit; pointer-events: none; opacity: 0;
-    -webkit-backdrop-filter: saturate(1.9) brightness(1.12);
-    backdrop-filter: saturate(1.9) brightness(1.12);
-    transition: opacity .28s ease;
-  }
-  button[data-pressed='true'] > .liquid-press-lens { opacity: 1; }
-  @media (prefers-reduced-motion: reduce) {
-    button.liquid-press[data-pressed='true'] { scale: 1; }
-  }
-`
-
-// Adds the press styles to the page once, however many buttons there are.
-if (typeof document !== 'undefined' && !document.getElementById(STYLE_ID)) {
-  const tag = document.createElement('style')
-  tag.id = STYLE_ID
-  tag.textContent = STYLE
-  document.head.appendChild(tag)
-}
-
-// Converts a hex colour to rgba.
-function toRgba(hex: string, alpha: number) {
-  const match = /^#?([0-9a-f]{6})$/i.exec(hex || '')
-  const n = match ? parseInt(match[1], 16) : 0x64748b
-  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alpha})`
-}
-
-// Shared pill button that lifts into tinted liquid glass while pressed.
+// Shared pill button that lifts into tinted liquid glass while pressed (press logic lives in ui/glass/liquidPress).
 const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
   {
     dark, variant = 'solid', size = 'sm', color, onColor, fullWidth = false, type = 'button', disabled, className, style, children,
@@ -88,36 +43,7 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
   const glass = variant === 'glass'
   const filled = variant === 'solid' || variant === 'primary'
   const wide = fullWidth || size === 'lg' || size === 'field'
-  const [pressed, setPressed] = useState(false)
-  const startedAt = useRef(0)
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
-
-  // Clears the pending release on unmount.
-  useEffect(() => () => clearTimeout(timer.current), [])
-
-  // Starts a press.
-  function press() {
-    clearTimeout(timer.current)
-    startedAt.current = Date.now()
-    setPressed(true)
-  }
-
-  // Ends a press once the minimum time has passed.
-  function release() {
-    clearTimeout(timer.current)
-    timer.current = setTimeout(() => setPressed(false), Math.max(0, MIN_PRESS_MS - (Date.now() - startedAt.current)))
-  }
-
-  // Drops a press at once, used when a touch turns into a scroll.
-  function cancel() {
-    clearTimeout(timer.current)
-    setPressed(false)
-  }
-
-  // A button disabled mid-press gets no pointerup, so the press is dropped here.
-  useEffect(() => {
-    if (disabled) cancel()
-  }, [disabled])
+  const press = useLiquidPress({ disabled })
 
   const looks: Record<ButtonVariant, CSSProperties> = {
     solid: { background: accent, color: onColor ?? ON_ACCENT, border: 'none' },
@@ -134,29 +60,23 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
     },
   }
 
-  // Filled buttons only gain shine; see-through ones also take a two-colour tint.
-  const sheen = 'linear-gradient(160deg, rgba(255,255,255,0.30), rgba(255,255,255,0) 55%)'
-  const lens: CSSProperties = {
-    background: filled ? sheen : `${sheen}, linear-gradient(90deg, ${toRgba(accent, 0.34)}, ${toRgba(pt.indigo, 0.26)})`,
-    boxShadow: `0 10px 28px ${toRgba(accent, 0.45)}, inset 0 1.5px 1px rgba(255,255,255,0.9), inset 0 -1.5px 1px rgba(255,255,255,0.55), inset 0 0 16px ${toRgba(accent, 0.5)}`,
-  }
-
   return (
     <button
       ref={ref}
       type={type}
       disabled={disabled}
       {...rest}
-      data-pressed={pressed && !disabled}
+      data-pressed={press.pressed}
       // Press handlers also call the caller's own handlers.
-      onPointerDown={e => { if (e.button === 0) press(); onPointerDown?.(e) }}
-      onPointerUp={e => { release(); onPointerUp?.(e) }}
-      onPointerCancel={e => { cancel(); onPointerCancel?.(e) }}
-      onPointerLeave={e => { release(); onPointerLeave?.(e) }}
-      onKeyDown={e => { if (!e.repeat && (e.key === ' ' || e.key === 'Enter')) press(); onKeyDown?.(e) }}
-      onKeyUp={e => { release(); onKeyUp?.(e) }}
-      onBlur={e => { release(); onBlur?.(e) }}
-      className={['study-btn', 'glass-focus-ring', 'liquid-press', wide && 'liquid-press-wide', className].filter(Boolean).join(' ')}
+      onPointerDown={e => { press.handlers.onPointerDown(e); onPointerDown?.(e) }}
+      onPointerMove={press.handlers.onPointerMove}
+      onPointerUp={e => { press.handlers.onPointerUp(); onPointerUp?.(e) }}
+      onPointerCancel={e => { press.handlers.onPointerCancel(); onPointerCancel?.(e) }}
+      onPointerLeave={e => { press.handlers.onPointerLeave(); onPointerLeave?.(e) }}
+      onKeyDown={e => { press.handlers.onKeyDown(e); onKeyDown?.(e) }}
+      onKeyUp={e => { press.handlers.onKeyUp(); onKeyUp?.(e) }}
+      onBlur={e => { press.handlers.onBlur(); onBlur?.(e) }}
+      className={['study-btn', 'glass-focus-ring', pressClassName(wide ? 'wide' : 'pill'), 'liquid-press-btn', className].filter(Boolean).join(' ')}
       style={{
         position: 'relative',
         display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6,
@@ -176,7 +96,7 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
           <span style={{ position: 'relative', zIndex: 1, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>{children}</span>
         </>
       ) : children}
-      <span aria-hidden className="liquid-press-lens" style={lens} />
+      <LiquidPressLens accent={accent} secondary={pt.indigo} filled={filled} />
     </button>
   )
 })

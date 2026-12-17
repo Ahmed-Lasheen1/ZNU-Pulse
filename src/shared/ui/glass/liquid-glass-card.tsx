@@ -1,12 +1,18 @@
 "use client"
 
-import { useState, type CSSProperties, type ReactNode, type KeyboardEvent } from "react"
+import type { CSSProperties, ReactNode, KeyboardEvent } from "react"
 import { motion } from "framer-motion"
 import { ENTRANCE_PAUSE } from "@/shared/theme/pulseMotion"
+import { PRESS_TOUCH_DELAY_MS } from "@/shared/theme/tokens"
+import { getPulseTheme } from "@/shared/theme/premiumTheme"
 import { liquidGlassShadow, liquidGlassBackdrop, liquidGlassTint, glassLift } from "@/shared/theme/liquidGlass"
+import { useLiquidPress, LiquidPressLens, pressClassName } from "@/shared/ui/glass/liquidPress"
 
 // Visual weight of a card: 'hero' is the one main card of a page, 'quiet' is for repeated or secondary rows.
 export type GlassTone = "standard" | "hero" | "quiet"
+
+// Lens tint strength on cards: kept light so the card's own text stays readable while pressed.
+const CARD_LENS_STRENGTH = 0.45
 
 interface LiquidGlassCardProps {
   children: ReactNode
@@ -24,7 +30,8 @@ interface LiquidGlassCardProps {
   tone?: GlassTone
 }
 
-// Glass card with an optional entrance animation, click handling and a visual weight (tone).
+// Glass card with an optional entrance animation, a visual weight (tone), and, when clickable,
+// keyboard activation plus the shared liquid press (scale + clear lens).
 export default function LiquidGlassCard({
   children,
   dark,
@@ -36,11 +43,13 @@ export default function LiquidGlassCard({
   tone = "standard",
 }: LiquidGlassCardProps) {
   const interactive = !!onClick
-  const [hovered, setHovered] = useState(false)
+  const pt = getPulseTheme(!!dark)
+  const press = useLiquidPress({ disabled: !interactive, touchDelayMs: PRESS_TOUCH_DELAY_MS })
 
-  // Activates a clickable card from the keyboard (Enter or Space).
+  // Activates a clickable card from the keyboard (Enter or Space) and shows the press.
   function handleKeyDown(e: KeyboardEvent<HTMLDivElement>) {
     if (!interactive) return
+    press.handlers.onKeyDown(e)
     if (e.key === "Enter" || e.key === " ") {
       e.preventDefault()
       onClick?.()
@@ -56,12 +65,11 @@ export default function LiquidGlassCard({
 
   return (
     <motion.div
+      {...(interactive ? press.handlers : {})}
       role={interactive ? "button" : undefined}
       tabIndex={interactive ? 0 : undefined}
       onClick={onClick}
       onKeyDown={handleKeyDown}
-      onMouseEnter={() => interactive && setHovered(true)}
-      onMouseLeave={() => interactive && setHovered(false)}
       className={rootClassName}
       style={{ position: 'relative', cursor: interactive ? 'pointer' : 'default', borderRadius, boxShadow: glassLift(!!dark, tone) }}
       initial={instant ? false : { opacity: 0, y: 16 }}
@@ -69,14 +77,14 @@ export default function LiquidGlassCard({
       transition={instant ? { duration: 0 } : { duration: 0.75, delay: entranceDelay, ease: [0.34, 1.56, 0.64, 1] }}
     >
       <div
+        className={interactive ? pressClassName('card') : undefined}
+        data-pressed={interactive ? press.pressed : undefined}
         style={{
           position: 'relative',
           isolation: 'isolate',
           overflow: 'hidden',
           borderRadius,
           height: '100%',
-          transform: hovered && interactive ? 'scale(1.05)' : 'scale(1)',
-          transition: 'transform 0.3s ease',
           ...liquidGlassBackdrop(),
         }}
       >
@@ -100,6 +108,8 @@ export default function LiquidGlassCard({
         <div style={{ position: 'relative', zIndex: 10, ...contentStyle }}>
           {children}
         </div>
+
+        {interactive && <LiquidPressLens accent={pt.cobalt} secondary={pt.indigo} strength={CARD_LENS_STRENGTH} style={{ zIndex: 20 }} />}
       </div>
     </motion.div>
   )

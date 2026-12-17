@@ -7,6 +7,8 @@ import ThemeSwitch from '@/shared/ui/controls/theme-switch'
 import { HomeIcon, ScheduleIcon, ChecklistIcon, AnonQAIcon, LeaderboardIcon, BookIcon, SignOutIcon, UserIcon, StarFilledIcon } from '@/shared/icons/tool-icons'
 import { getPulseTheme, pulseFonts, ON_BACKGROUND } from '@/shared/theme/premiumTheme'
 import { liquidGlassShadow, liquidGlassBackdrop, liquidGlassTint, glassHoverTint } from '@/shared/theme/liquidGlass'
+import { PRESS_TOUCH_DELAY_MS } from '@/shared/theme/tokens'
+import { useLiquidPress, LiquidPressLens, pressClassName, PRESS_SCALE_TRANSITION } from '@/shared/ui/glass/liquidPress'
 import ConfirmDialog from '@/shared/ui/feedback/ConfirmDialog'
 import type { PulseTheme } from '@/shared/theme/types'
 
@@ -110,6 +112,34 @@ function renderChain(pills: ReactNode[], index = 0): ReactNode {
   )
 }
 
+interface NavPillButtonProps {
+  pt: PulseTheme
+  tabIndex: number
+  onClick: () => void
+  style: CSSProperties
+  children: ReactNode
+}
+
+// Glass pill button of the menu with the shared liquid press (scale + clear lens).
+function NavPillButton({ pt, tabIndex, onClick, style, children }: NavPillButtonProps) {
+  const press = useLiquidPress({ touchDelayMs: PRESS_TOUCH_DELAY_MS })
+
+  return (
+    <button
+      type="button"
+      {...press.handlers}
+      className={`nav-pill nav-glass nav-pill-btn glass-focus-ring ${pressClassName('wide')}`}
+      data-pressed={press.pressed}
+      tabIndex={tabIndex}
+      onClick={onClick}
+      style={style}
+    >
+      {children}
+      <LiquidPressLens accent={pt.cobalt} secondary={pt.indigo} strength={0.7} />
+    </button>
+  )
+}
+
 interface NavSearchProps {
   pt: PulseTheme
   tabIndex: number
@@ -164,6 +194,7 @@ export default function NavMenu({ dark, toggleTheme, align = 'left' }: NavMenuPr
   const triggerButtonRef = useRef<HTMLButtonElement>(null)
   const hasOpenedRef = useRef(false)
   const skipFocusRestoreRef = useRef(false)
+  const togglePress = useLiquidPress()
   const pt = getPulseTheme(dark)
 
   const cornerSide: Align = align === 'right' ? 'right' : 'left'
@@ -240,9 +271,8 @@ export default function NavMenu({ dark, toggleTheme, align = 'left' }: NavMenuPr
   // Pills in display order: profile (or sign in), search, nav links, theme, then sign out.
   const pills: ReactNode[] = [
     user ? (
-      <button
-        type="button" className="nav-pill nav-glass nav-pill-btn glass-focus-ring" tabIndex={tabIndex}
-        onClick={() => goTo('/profile')}
+      <NavPillButton
+        pt={pt} tabIndex={tabIndex} onClick={() => goTo('/profile')}
         style={{ ...pillStyle(pt), flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'center', gap: 2, cursor: 'pointer', lineHeight: 1.15 }}
       >
         <span style={{ display: 'flex', alignItems: 'center', gap: 7, minWidth: 0, maxWidth: '100%' }}>
@@ -255,17 +285,16 @@ export default function NavMenu({ dark, toggleTheme, align = 'left' }: NavMenuPr
           <StarFilledIcon color={pt.amber} size={12} />
           {menuPoints.toLocaleString()} points
         </span>
-      </button>
+      </NavPillButton>
     ) : (
-      <button
-        type="button" className="nav-pill nav-glass nav-pill-btn glass-focus-ring" tabIndex={tabIndex}
-        onClick={() => goTo('/auth')}
+      <NavPillButton
+        pt={pt} tabIndex={tabIndex} onClick={() => goTo('/auth')}
         style={{
           ...pillStyle(pt), cursor: 'pointer',
           ['--nav-pill-tint' as string]: signInTint(pt),
           color: '#fff', fontWeight: 800,
         } as CSSProperties}
-      >Sign In →</button>
+      >Sign In →</NavPillButton>
     ),
 
     <div className="nav-pill nav-glass" style={{ ...pillStyle(pt), padding: 0 }}>
@@ -276,14 +305,13 @@ export default function NavMenu({ dark, toggleTheme, align = 'left' }: NavMenuPr
       const Icon = item.Icon
       const iconColor = pt[item.accent] || pt.text
       return (
-        <button
-          key={item.href} type="button" className="nav-pill nav-glass nav-pill-btn glass-focus-ring" tabIndex={tabIndex}
-          onClick={() => goTo(item.href)}
+        <NavPillButton
+          key={item.href} pt={pt} tabIndex={tabIndex} onClick={() => goTo(item.href)}
           style={{ ...pillStyle(pt), cursor: 'pointer', fontWeight: item.href === '/' ? 800 : 600 }}
         >
           <Icon color={iconColor} size={17} />
           {item.label}
-        </button>
+        </NavPillButton>
       )
     }),
 
@@ -296,14 +324,13 @@ export default function NavMenu({ dark, toggleTheme, align = 'left' }: NavMenuPr
     </div>,
 
     ...(user ? [(
-      <button
-        key="sign-out" type="button" className="nav-pill nav-glass nav-pill-btn glass-focus-ring" tabIndex={tabIndex}
-        onClick={() => setShowSignOutConfirm(true)}
+      <NavPillButton
+        key="sign-out" pt={pt} tabIndex={tabIndex} onClick={() => setShowSignOutConfirm(true)}
         style={{ ...pillStyle(pt), justifyContent: 'center', cursor: 'pointer', color: pt.danger, fontWeight: 700 }}
       >
         <SignOutIcon color={pt.danger} size={17} />
         Sign Out
-      </button>
+      </NavPillButton>
     )] : []),
   ]
 
@@ -403,19 +430,20 @@ export default function NavMenu({ dark, toggleTheme, align = 'left' }: NavMenuPr
           transition: transform ${OPEN_MS}ms var(--open-ease) var(--open-delay);
         }
 
-        /* Closed pills are invisible (the panel is also inert and aria-hidden); the switch happens after the pill has folded away. */
+        /* Closed pills are invisible (the panel is also inert and aria-hidden); the switch happens after the pill has folded away.
+           Every transition list also carries the press scale, so a pressed pill springs without touching the opacity timing. */
         .nav-pill {
           opacity: 0;
-          transition: opacity 0s linear calc(${CLOSE_MS}ms + var(--close-delay));
+          transition: opacity 0s linear calc(${CLOSE_MS}ms + var(--close-delay)), ${PRESS_SCALE_TRANSITION};
         }
         .nav-panel[data-open="true"] .nav-pill {
           opacity: 1;
-          transition: opacity 0s linear var(--open-delay);
+          transition: opacity 0s linear var(--open-delay), ${PRESS_SCALE_TRANSITION};
         }
 
         /* Pills after the first fade in once they have separated from the pill above. */
         .nav-panel[data-open="true"] .nav-node-child > .nav-pill {
-          transition: opacity ${FADE_MS}ms linear calc(var(--open-delay) + ${FADE_DELAY_MS}ms);
+          transition: opacity ${FADE_MS}ms linear calc(var(--open-delay) + ${FADE_DELAY_MS}ms), ${PRESS_SCALE_TRANSITION};
         }
 
         /* Glass pill, same three layers as PulseGlassRow: blur on the pill, then shadow, then tint, all under the content.
@@ -504,7 +532,10 @@ export default function NavMenu({ dark, toggleTheme, align = 'left' }: NavMenuPr
       }}>
         <button
           ref={triggerButtonRef}
+          {...togglePress.handlers}
           onClick={() => setOpen(o => !o)}
+          className={pressClassName('pill')}
+          data-pressed={togglePress.pressed}
           aria-label={open ? 'Close navigation menu' : 'Open navigation menu'}
           aria-haspopup="true"
           aria-expanded={open}

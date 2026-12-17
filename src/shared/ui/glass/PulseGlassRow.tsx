@@ -1,5 +1,8 @@
 import { useState, type CSSProperties, type ReactNode, type KeyboardEvent } from 'react'
 import { liquidGlassBackdrop, liquidGlassShadow, liquidGlassTint } from '@/shared/theme/liquidGlass'
+import { getPulseTheme } from '@/shared/theme/premiumTheme'
+import { PRESS_TOUCH_DELAY_MS } from '@/shared/theme/tokens'
+import { useLiquidPress, LiquidPressLens, pressClassName, type PressSize } from '@/shared/ui/glass/liquidPress'
 
 interface PulseGlassRowProps {
   dark: boolean
@@ -7,6 +10,8 @@ interface PulseGlassRowProps {
   active?: boolean
   activeTint?: string
   hoverTint?: string
+  // Press scale of a clickable row; defaults to pill for fully round rows and wide otherwise.
+  pressScale?: PressSize
   onClick?: () => void
   style?: CSSProperties
   children: ReactNode
@@ -17,16 +22,21 @@ interface PulseGlassRowProps {
   'aria-pressed'?: boolean
 }
 
-// Same three-layer glass recipe already used by NavMenu.jsx's local
-// GlassRow (backdrop blur + shadow + neutral tint) — pulled out here
-// so other pages can reuse the identical treatment.
-// A row with an onClick is a keyboard-accessible button by default (role, tab stop, Enter/Space);
-// callers may still pass their own role, tabIndex or onKeyDown to override.
+// Lens strength per size: pill rows are small, so the tint can be full; wide rows hold more content.
+const LENS_STRENGTH: Record<PressSize, number> = { pill: 1, wide: 0.7, card: 0.45 }
+
+// Same three-layer glass recipe already used by NavMenu's pills (backdrop blur + shadow + neutral tint),
+// pulled out here so other pages can reuse the identical treatment.
+// A row with an onClick is a keyboard-accessible button by default (role, tab stop, Enter/Space) and
+// shares the liquid press (scale + clear lens); callers may still pass their own role, tabIndex or onKeyDown.
 export default function PulseGlassRow({
-  dark, radius = 16, active, activeTint, hoverTint, onClick, style = {}, children, role, tabIndex, onKeyDown, ...rest
+  dark, radius = 16, active, activeTint, hoverTint, pressScale, onClick, style = {}, children, role, tabIndex, onKeyDown, ...rest
 }: PulseGlassRowProps) {
   const [hovered, setHovered] = useState(false)
   const interactive = !!onClick
+  const pt = getPulseTheme(dark)
+  const press = useLiquidPress({ disabled: !interactive, touchDelayMs: PRESS_TOUCH_DELAY_MS })
+  const size: PressSize = pressScale ?? (radius >= 999 ? 'pill' : 'wide')
 
   // Activates the row with Enter or Space when the row itself (not a nested control) has focus.
   function handleKeyDown(e: KeyboardEvent<HTMLDivElement>) {
@@ -37,15 +47,24 @@ export default function PulseGlassRow({
     }
   }
 
+  // Shows the press, then runs the caller's key handler or the default activation.
+  function handlePressKeyDown(e: KeyboardEvent<HTMLDivElement>) {
+    press.handlers.onKeyDown(e)
+    ;(onKeyDown ?? handleKeyDown)(e)
+  }
+
   return (
     <div
       {...rest}
+      {...(interactive ? press.handlers : {})}
       role={role ?? (interactive ? 'button' : undefined)}
       tabIndex={tabIndex ?? (interactive ? 0 : undefined)}
-      onKeyDown={onKeyDown ?? (interactive ? handleKeyDown : undefined)}
+      onKeyDown={interactive ? handlePressKeyDown : onKeyDown}
       onClick={onClick}
       onMouseEnter={() => interactive && setHovered(true)}
       onMouseLeave={() => interactive && setHovered(false)}
+      className={interactive ? pressClassName(size) : undefined}
+      data-pressed={interactive ? press.pressed : undefined}
       style={{
         position: 'relative', overflow: 'hidden', borderRadius: radius,
         cursor: interactive ? 'pointer' : 'default', ...style,
@@ -58,6 +77,7 @@ export default function PulseGlassRow({
         <div aria-hidden style={{ position: 'absolute', inset: 0, borderRadius: 'inherit', background: hoverTint }} />
       )}
       <div style={{ position: 'relative', zIndex: 1 }}>{children}</div>
+      {interactive && <LiquidPressLens accent={pt.cobalt} secondary={pt.indigo} strength={LENS_STRENGTH[size]} />}
     </div>
   )
 }

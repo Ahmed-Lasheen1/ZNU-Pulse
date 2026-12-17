@@ -30,7 +30,8 @@ interface PillTabsProps<T extends string> {
 }
 
 // Row of glass tabs (Review, Profile, Pulse Check, Schedule, admin tab bars and form toggles).
-// Each tab reports its selected state to assistive technology through aria-pressed.
+// Each tab reports its selected state to assistive technology through aria-pressed and uses the wide
+// press size, so a pressed tab never grows past the edge of a scrolling row.
 export default function PillTabs<T extends string>({
   dark, tabs, active, onSelect, marginBottom, size = 'fixed', layout = 'center', fill = false,
 }: PillTabsProps<T>) {
@@ -75,6 +76,7 @@ export default function PillTabs<T extends string>({
           <PulseGlassRow
             key={t.id} dark={dark} radius={999} active={isActive}
             activeTint={tint} hoverTint={hoverTint}
+            pressScale="wide"
             onClick={() => onSelect(t.id)}
             aria-pressed={isActive}
             style={rowStyle}
