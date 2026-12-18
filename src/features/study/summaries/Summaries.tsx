@@ -9,6 +9,7 @@ import LiquidGlassCard from '@/shared/ui/glass/liquid-glass-card'
 import PageShell from '@/shared/ui/layout/PageShell'
 import ModuleFallbackPage from '@/shared/ui/layout/ModuleFallbackPage'
 import TabRow from '@/shared/ui/controls/TabRow'
+import SkeletonSwap from '@/shared/ui/motion/SkeletonSwap'
 import { SummaryListSkeleton } from '@/shared/ui/feedback/Skeletons'
 import { SummariesBodySkeleton } from '@/shared/ui/feedback/PageSkeletons'
 import EmptyState from '@/shared/ui/feedback/EmptyState'
@@ -40,12 +41,11 @@ function ModuleSummaries({ mod, dark, initialStage, initialSummaryId }: {
   mod: SummaryModule; dark: boolean; initialStage?: string; initialSummaryId?: string
 }) {
   const pt = getPulseTheme(dark)
-  // The module color as text/icon color, adjusted to stay readable in the current mode (fills keep the original).
   const modColor = adaptColor(mod.color, dark)
   const goBack = useGoBack(`/module/${mod.id}`)
   const [summaries, setSummaries] = useState<Summary[]>([])
   const [selected, setSelected] = useState<Summary | null>(null)
-  // True when the open summary came from the URL (Schedule, Search); closing it then leaves the page through history.
+  // True when the open summary came from the URL; closing it then leaves the page through history.
   const [linkedOpen, setLinkedOpen] = useState(false)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(false)
@@ -171,44 +171,44 @@ function ModuleSummaries({ mod, dark, initialStage, initialSummaryId }: {
         />
       )}
 
-      {loading && <SummaryListSkeleton />}
+      <SkeletonSwap loading={loading} skeleton={<SummaryListSkeleton />}>
+        {filtered.length === 0 && (
+          <EmptyState dark={dark} icon={<ConstructionIcon color={pt.sub} size={14} />} message="No summaries here yet" />
+        )}
 
-      {!loading && filtered.length === 0 && (
-        <EmptyState dark={dark} icon={<ConstructionIcon color={pt.sub} size={14} />} message="No summaries here yet" />
-      )}
-
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-        {filtered.map((sum, i) => (
-          <LiquidGlassCard
-            key={sum.id} dark={dark} delay={i * 70}
-            onClick={() => { setLinkedOpen(false); setSelected(sum) }}
-            style={{
-              padding: 'clamp(14px, 3vw, 18px) clamp(14px, 3vw, 22px)',
-              display: 'flex', alignItems: 'center', gap: 12,
-            }}
-          >
-            <div style={{
-              width: 40, height: 40, borderRadius: 12, flexShrink: 0,
-              background: `${modColor}20`, border: `1px solid ${modColor}40`,
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-            }}>
-              <NotesIcon color={modColor} size={20} />
-            </div>
-            <div style={{ minWidth: 0, flex: 1 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          {filtered.map((sum, i) => (
+            <LiquidGlassCard
+              key={sum.id} dark={dark} delay={i * 70}
+              onClick={() => { setLinkedOpen(false); setSelected(sum) }}
+              style={{
+                padding: 'clamp(14px, 3vw, 18px) clamp(14px, 3vw, 22px)',
+                display: 'flex', alignItems: 'center', gap: 12,
+              }}
+            >
               <div style={{
-                ...pulseType.cardTitle, color: pt.textPrimary, fontSize: 15,
-                display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2,
-                overflow: 'hidden', wordBreak: 'break-word', overflowWrap: 'anywhere',
-              }}>{sum.title}</div>
-              <div style={{ ...pulseType.small, color: pt.textMuted, marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{mod.name}</div>
-            </div>
-            <div style={{
-              background: mod.color, color: ON_ACCENT, borderRadius: 999,
-              padding: '6px 14px', fontSize: 12, fontWeight: 700, flexShrink: 0, whiteSpace: 'nowrap',
-            }}>Open →</div>
-          </LiquidGlassCard>
-        ))}
-      </div>
+                width: 40, height: 40, borderRadius: 12, flexShrink: 0,
+                background: `${modColor}20`, border: `1px solid ${modColor}40`,
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+              }}>
+                <NotesIcon color={modColor} size={20} />
+              </div>
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <div style={{
+                  ...pulseType.cardTitle, color: pt.textPrimary, fontSize: 15,
+                  display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2,
+                  overflow: 'hidden', wordBreak: 'break-word', overflowWrap: 'anywhere',
+                }}>{sum.title}</div>
+                <div style={{ ...pulseType.small, color: pt.textMuted, marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{mod.name}</div>
+              </div>
+              <div style={{
+                background: mod.color, color: ON_ACCENT, borderRadius: 999,
+                padding: '6px 14px', fontSize: 12, fontWeight: 700, flexShrink: 0, whiteSpace: 'nowrap',
+              }}>Open →</div>
+            </LiquidGlassCard>
+          ))}
+        </div>
+      </SkeletonSwap>
     </PageShell>
   )
 }

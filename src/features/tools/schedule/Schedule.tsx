@@ -11,6 +11,7 @@ import PageIntro from '@/shared/ui/layout/PageIntro'
 import EmptyState from '@/shared/ui/feedback/EmptyState'
 import { ScheduleSkeleton } from '@/shared/ui/feedback/Skeletons'
 import OfflineNote from '@/shared/ui/feedback/OfflineNote'
+import SkeletonSwap from '@/shared/ui/motion/SkeletonSwap'
 import { useToast } from '@/shared/ui/feedback/ToastProvider'
 import { cachedSnapshot } from '@/core/dataCache'
 import { getDriveOrRawUrl } from '@/shared/utils/embedUrl'
@@ -30,7 +31,7 @@ const SCHEDULE_ACCENT = '#a78bfa'
 
 const TASK_GAP = 16
 
-// Gap left above a card scrolled into view so the fixed header never covers it.
+// Space left above a card scrolled into view so the fixed header never covers it.
 const SCROLL_OFFSET = 90
 
 // Sort keys that place undated exams after upcoming ones and finished exams last (most recent first).
@@ -53,7 +54,7 @@ const SCHEDULE_TABS: { id: ScheduleType; label: string; Icon: (p: { color: strin
   { id: 'exam', label: 'Exam Schedule', Icon: ExamIcon },
 ]
 
-// Sort key for an exam, using the same slot logic as the exam card: upcoming first (soonest), then undated, then finished (most recent first).
+// Sort key for an exam: upcoming first (soonest), then undated, then finished (most recent first).
 function examSortKey(exam: ScheduleRow, now: number) {
   const slots = examSlots(exam.dates, exam.exam_times)
   const next = nextExamSlot(slots, now)
@@ -92,7 +93,7 @@ export default function Schedule({ dark }: { dark: boolean }) {
 
   useHistoryOverlay(!!viewer, () => setViewer(null))
 
-  // Tabs show active modules; a completed module stays listed while it is the selected one (e.g. from a search link).
+  // Tabs show active modules; a completed module stays listed while selected (e.g. from a search link).
   const baseModules = selectableModules(modules)
   const currentModule = modules.find(m => m.id === activeModule)
   const tabModules = currentModule && !baseModules.some(m => m.id === currentModule.id)
@@ -199,7 +200,6 @@ export default function Schedule({ dark }: { dark: boolean }) {
 
       <PageIntro dark={dark} emoji={<ScheduleIcon color={ON_BACKGROUND.primary} size={40} />} title="Schedules" subtitle="Study plans and exam dates, module by module" />
 
-      {/* Module tabs stay on a single line and scroll sideways when they do not fit (no wrapping). */}
       <TabRow
         items={tabModules.map(m => ({ value: m.id, label: m.name, icon: m.icon, color: m.color, completed: m.status === 'completed' }))}
         active={activeModule}
@@ -210,41 +210,41 @@ export default function Schedule({ dark }: { dark: boolean }) {
 
       <PillTabs dark={dark} tabs={SCHEDULE_TABS} active={activeType} onSelect={setActiveType} marginBottom={SECTION_GAP} size="auto" />
 
-      {!modulesLoaded || loading ? (
-        <ScheduleSkeleton />
-      ) : visible.length === 0 ? (
-        !loadError && (
-          <EmptyState
-            dark={dark}
-            icon={<EmptyBoxIcon color={pt.sub} size={16} />}
-            message={activeType === 'study' ? 'No study plans yet' : 'No exams scheduled yet'}
-          />
-        )
-      ) : (
-        <div>
-          {visible.map((sch, i) => (
-            <div
-              key={sch.id}
-              id={`schedule-${sch.id}`}
-              style={{ marginBottom: i === visible.length - 1 ? 0 : TASK_GAP, scrollMarginTop: SCROLL_OFFSET }}
-            >
-              {sch.type === 'exam' ? (
-                <ExamScheduleCard dark={dark} schedule={sch} accent={SCHEDULE_ACCENT} delay={i * 90} onViewImage={() => openSchedule(sch)} />
-              ) : (
-                // The list is ordered oldest to newest, so the last plan is the newest and opens by default.
-                <StudyPlanCard
-                  dark={dark}
-                  schedule={sch}
-                  accent={SCHEDULE_ACCENT}
-                  delay={i * 90}
-                  defaultOpen={i === visible.length - 1 || sch.id === itemParam}
-                  onViewImage={() => openSchedule(sch)}
-                />
-              )}
-            </div>
-          ))}
-        </div>
-      )}
+      <SkeletonSwap loading={!modulesLoaded || loading} skeleton={<ScheduleSkeleton />}>
+        {visible.length === 0 ? (
+          !loadError && (
+            <EmptyState
+              dark={dark}
+              icon={<EmptyBoxIcon color={pt.sub} size={16} />}
+              message={activeType === 'study' ? 'No study plans yet' : 'No exams scheduled yet'}
+            />
+          )
+        ) : (
+          <div>
+            {visible.map((sch, i) => (
+              <div
+                key={sch.id}
+                id={`schedule-${sch.id}`}
+                style={{ marginBottom: i === visible.length - 1 ? 0 : TASK_GAP, scrollMarginTop: SCROLL_OFFSET }}
+              >
+                {sch.type === 'exam' ? (
+                  <ExamScheduleCard dark={dark} schedule={sch} accent={SCHEDULE_ACCENT} delay={i * 90} onViewImage={() => openSchedule(sch)} />
+                ) : (
+                  // The newest plan (last in the list) opens by default.
+                  <StudyPlanCard
+                    dark={dark}
+                    schedule={sch}
+                    accent={SCHEDULE_ACCENT}
+                    delay={i * 90}
+                    defaultOpen={i === visible.length - 1 || sch.id === itemParam}
+                    onViewImage={() => openSchedule(sch)}
+                  />
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </SkeletonSwap>
     </PageShell>
   )
 }

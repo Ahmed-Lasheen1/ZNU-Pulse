@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { useLocation } from 'react-router-dom'
-import { getPulseTheme, pulseFonts, pulseType, ON_BACKGROUND } from '@/shared/theme/premiumTheme'
+import { getPulseTheme, pulseType, ON_BACKGROUND } from '@/shared/theme/premiumTheme'
 import { useModules } from '@/core/contexts'
 import ErrorBanner from '@/shared/ui/feedback/ErrorBanner'
 import DialogShell from '@/shared/ui/feedback/DialogShell'
@@ -10,6 +10,7 @@ import MediaOverlay from '@/shared/ui/overlay/MediaOverlay'
 import LiquidGlassCard from '@/shared/ui/glass/liquid-glass-card'
 import PageShell from '@/shared/ui/layout/PageShell'
 import PageIntro from '@/shared/ui/layout/PageIntro'
+import SkeletonSwap from '@/shared/ui/motion/SkeletonSwap'
 import { FilesSkeleton } from '@/shared/ui/feedback/Skeletons'
 import EmptyState from '@/shared/ui/feedback/EmptyState'
 import { FileTypeIcon, FileActionIcon, fileActionLabel } from '@/shared/icons/FileTypeIcon'
@@ -57,7 +58,7 @@ const TYPE_META: Record<string, { Icon: (p: { color?: string; size?: number }) =
   courses: { Icon: GraduationCapIcon, label: 'Course Recordings' },
 }
 
-// Audio player dialog built on the shared DialogShell (Escape, backdrop click, focus trap). The card always uses the dark glass.
+// Audio player dialog on the shared DialogShell; the card always uses the dark glass.
 function AudioViewer({ url, name, onClose, dark }: { url: string; name: string; onClose: () => void; dark: boolean }) {
   const pt = getPulseTheme(dark)
   const closeRef = useRef<HTMLButtonElement>(null)
@@ -242,42 +243,42 @@ export default function FilesPage({ dark }: { dark: boolean }) {
         />
       )}
 
-      {loading && <FilesSkeleton />}
+      <SkeletonSwap loading={loading} skeleton={<FilesSkeleton />}>
+        {availableTypes.length === 0 && !loadError && (
+          <EmptyState dark={dark} message="No files yet" />
+        )}
 
-      {!loading && availableTypes.length === 0 && !loadError && (
-        <EmptyState dark={dark} message="No files yet" />
-      )}
+        {availableTypes.length > 0 && filtered.length === 0 && (
+          <EmptyState dark={dark} message="No files yet" />
+        )}
 
-      {!loading && availableTypes.length > 0 && filtered.length === 0 && (
-        <EmptyState dark={dark} message="No files yet" />
-      )}
-
-      {filtered.map((file, i) => {
-        const isLast = i === filtered.length - 1
-        return (
-          <div key={file.id} style={{ marginBottom: isLast ? 0 : 12 }}>
-            <LiquidGlassCard dark={dark} delay={i * 70} style={{
-              padding: '16px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center'
-            }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
-                <span style={{ flexShrink: 0, display: 'inline-flex' }}>
-                  <FileTypeIcon type={file.file_type} color={pt.textPrimary} size={22} />
-                </span>
-                <span style={{ ...pulseType.cardTitle, color: pt.textPrimary, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {file.name}
-                </span>
-              </div>
-              <Button
-                dark={dark} variant="solid" size="sm" color={FILE_ACCENT}
-                onClick={() => setViewer(file)}
-                style={{ fontSize: 13, flexShrink: 0 }}
-              >
-                <FileActionIcon type={file.file_type} color={ON_ACCENT} size={13} /> {fileActionLabel(file.file_type)}
-              </Button>
-            </LiquidGlassCard>
-          </div>
-        )
-      })}
+        {filtered.map((file, i) => {
+          const isLast = i === filtered.length - 1
+          return (
+            <div key={file.id} style={{ marginBottom: isLast ? 0 : 12 }}>
+              <LiquidGlassCard dark={dark} delay={i * 70} style={{
+                padding: '16px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center'
+              }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
+                  <span style={{ flexShrink: 0, display: 'inline-flex' }}>
+                    <FileTypeIcon type={file.file_type} color={pt.textPrimary} size={22} />
+                  </span>
+                  <span style={{ ...pulseType.cardTitle, color: pt.textPrimary, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {file.name}
+                  </span>
+                </div>
+                <Button
+                  dark={dark} variant="solid" size="sm" color={FILE_ACCENT}
+                  onClick={() => setViewer(file)}
+                  style={{ fontSize: 13, flexShrink: 0 }}
+                >
+                  <FileActionIcon type={file.file_type} color={ON_ACCENT} size={13} /> {fileActionLabel(file.file_type)}
+                </Button>
+              </LiquidGlassCard>
+            </div>
+          )
+        })}
+      </SkeletonSwap>
     </PageShell>
   )
 }

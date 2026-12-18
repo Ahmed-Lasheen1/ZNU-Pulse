@@ -16,6 +16,7 @@ import EmptyState from '@/shared/ui/feedback/EmptyState'
 import Button from '@/shared/ui/controls/Button'
 import Checkbox from '@/shared/ui/controls/Checkbox'
 import TabRow from '@/shared/ui/controls/TabRow'
+import SkeletonSwap, { Reveal } from '@/shared/ui/motion/SkeletonSwap'
 import { NotifyPermissionButton } from '@/features/notifications'
 import { daysFromToday, parseLocalDate } from '@/features/tools/schedule'
 import { useToast } from '@/shared/ui/feedback/ToastProvider'
@@ -390,7 +391,6 @@ export default function Checklist({ dark }: { dark: boolean }) {
         </InfoNotice>
       )}
 
-      {/* Module tabs stay on a single line and scroll sideways when they do not fit (no wrapping). */}
       <TabRow
         items={tabModules.map((m: any) => ({
           value: m.id, label: m.name, icon: m.icon, color: m.color, completed: m.status === 'completed'
@@ -402,28 +402,30 @@ export default function Checklist({ dark }: { dark: boolean }) {
       />
 
       {totalTasks > 0 && (
-        <div style={{ marginBottom: SECTION_GAP }}>
-          <LiquidGlassCard dark={dark} delay={80} style={{ padding: '22px 24px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 12 }}>
-              <span style={{ color: pt.text, fontWeight: 700, fontSize: 14 }}>Overall Progress</span>
-              <span style={{ ...statNumStyle, fontSize: 20, color: pt.amber }}>{doneTasks}/{totalTasks}</span>
-            </div>
-            <div style={{
-              background: dark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)',
-              borderRadius: 20, height: 7, overflow: 'hidden',
-              boxShadow: dark ? 'inset 0 1px 2px rgba(0,0,0,0.4)' : 'inset 0 1px 2px rgba(0,0,0,0.08)'
-            }}>
+        <Reveal>
+          <div style={{ marginBottom: SECTION_GAP }}>
+            <LiquidGlassCard dark={dark} delay={80} style={{ padding: '22px 24px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 12 }}>
+                <span style={{ color: pt.text, fontWeight: 700, fontSize: 14 }}>Overall Progress</span>
+                <span style={{ ...statNumStyle, fontSize: 20, color: pt.amber }}>{doneTasks}/{totalTasks}</span>
+              </div>
               <div style={{
-                height: '100%', borderRadius: 20,
-                background: percent === 100 ? `linear-gradient(90deg, ${pt.cobalt}, ${pt.indigo})` : `linear-gradient(90deg, ${pt.amber}, ${pt.terracotta})`,
-                width: `${percent}%`, transition: 'width 0.5s ease'
-              }} />
-            </div>
-            <div style={{ textAlign: 'center', marginTop: 12, color: percent === 100 ? pt.cobalt : pt.amber, fontWeight: 700, fontSize: 13, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-              {percent}% {percent === 100 ? (<><CelebrationIcon color={pt.cobalt} size={14} /> Ready for exam!</>) : 'completed'}
-            </div>
-          </LiquidGlassCard>
-        </div>
+                background: dark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)',
+                borderRadius: 20, height: 7, overflow: 'hidden',
+                boxShadow: dark ? 'inset 0 1px 2px rgba(0,0,0,0.4)' : 'inset 0 1px 2px rgba(0,0,0,0.08)'
+              }}>
+                <div style={{
+                  height: '100%', borderRadius: 20,
+                  background: percent === 100 ? `linear-gradient(90deg, ${pt.cobalt}, ${pt.indigo})` : `linear-gradient(90deg, ${pt.amber}, ${pt.terracotta})`,
+                  width: `${percent}%`, transition: 'width 0.5s ease'
+                }} />
+              </div>
+              <div style={{ textAlign: 'center', marginTop: 12, color: percent === 100 ? pt.cobalt : pt.amber, fontWeight: 700, fontSize: 13, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+                {percent}% {percent === 100 ? (<><CelebrationIcon color={pt.cobalt} size={14} /> Ready for exam!</>) : 'completed'}
+              </div>
+            </LiquidGlassCard>
+          </div>
+        </Reveal>
       )}
 
       <div style={{ marginBottom: SECTION_GAP }}>
@@ -453,58 +455,58 @@ export default function Checklist({ dark }: { dark: boolean }) {
         </LiquidGlassCard>
       </div>
 
-      {(!modulesLoaded || tasksLoading) && <ChecklistSkeleton />}
+      <SkeletonSwap loading={!modulesLoaded || tasksLoading} skeleton={<ChecklistSkeleton />}>
+        {totalTasks === 0 && !tasksError && (
+          <EmptyState
+            dark={dark}
+            message={<>No tasks yet — add topics you need to study! <BookIcon color={pt.sub} size={15} /></>}
+          />
+        )}
 
-      {modulesLoaded && !tasksLoading && totalTasks === 0 && !tasksError && (
-        <EmptyState
-          dark={dark}
-          message={<>No tasks yet — add topics you need to study! <BookIcon color={pt.sub} size={15} /></>}
-        />
-      )}
+        {activeTasks.map((task, i) => (
+          <div key={task.id} style={{ marginBottom: i === activeTasks.length - 1 ? 0 : TASK_GAP }}>
+            {renderTaskRow(task, 240 + i * 90)}
+          </div>
+        ))}
 
-      {activeTasks.map((task, i) => (
-        <div key={task.id} style={{ marginBottom: i === activeTasks.length - 1 ? 0 : TASK_GAP }}>
-          {renderTaskRow(task, 240 + i * 90)}
-        </div>
-      ))}
+        {totalTasks > 0 && activeTasks.length === 0 && (
+          <EmptyState
+            dark={dark}
+            icon={<CelebrationIcon color={pt.cobalt} size={16} />}
+            message={<span style={{ color: pt.cobalt, fontWeight: 700, fontSize: 14 }}>Everything's checked off!</span>}
+            style={{ padding: 32, marginBottom: TASK_GAP }}
+          />
+        )}
 
-      {modulesLoaded && totalTasks > 0 && activeTasks.length === 0 && (
-        <EmptyState
-          dark={dark}
-          icon={<CelebrationIcon color={pt.cobalt} size={16} />}
-          message={<span style={{ color: pt.cobalt, fontWeight: 700, fontSize: 14 }}>Everything's checked off!</span>}
-          style={{ padding: 32, marginBottom: TASK_GAP }}
-        />
-      )}
+        {completedTasks.length > 0 && (
+          <div style={{ marginTop: activeTasks.length > 0 ? SECTION_GAP : 0 }}>
+            <Button
+              dark={dark} variant="ghost" size="sm" fullWidth
+              onClick={() => setShowCompleted(o => !o)}
+              aria-expanded={showCompleted}
+              style={{
+                border: 'none', padding: '10px 4px', marginBottom: showCompleted ? 10 : 0,
+                color: pt.textMuted, fontSize: 13, gap: 8,
+              }}
+            >
+              <CheckCircleIcon color={pt.textMuted} size={14} />
+              Completed ({completedTasks.length})
+              <span style={{
+                display: 'inline-flex', transform: showCompleted ? 'rotate(180deg)' : 'none',
+                transition: 'transform 0.2s ease'
+              }}>
+                <ChevronDown size={14} color={pt.textMuted} />
+              </span>
+            </Button>
 
-      {completedTasks.length > 0 && (
-        <div style={{ marginTop: activeTasks.length > 0 ? SECTION_GAP : 0 }}>
-          <Button
-            dark={dark} variant="ghost" size="sm" fullWidth
-            onClick={() => setShowCompleted(o => !o)}
-            aria-expanded={showCompleted}
-            style={{
-              border: 'none', padding: '10px 4px', marginBottom: showCompleted ? 10 : 0,
-              color: pt.textMuted, fontSize: 13, gap: 8,
-            }}
-          >
-            <CheckCircleIcon color={pt.textMuted} size={14} />
-            Completed ({completedTasks.length})
-            <span style={{
-              display: 'inline-flex', transform: showCompleted ? 'rotate(180deg)' : 'none',
-              transition: 'transform 0.2s ease'
-            }}>
-              <ChevronDown size={14} color={pt.textMuted} />
-            </span>
-          </Button>
-
-          {showCompleted && completedTasks.map((task, i) => (
-            <div key={task.id} style={{ marginBottom: i === completedTasks.length - 1 ? 0 : TASK_GAP, opacity: 0.75 }}>
-              {renderTaskRow(task, 0)}
-            </div>
-          ))}
-        </div>
-      )}
+            {showCompleted && completedTasks.map((task, i) => (
+              <div key={task.id} style={{ marginBottom: i === completedTasks.length - 1 ? 0 : TASK_GAP, opacity: 0.75 }}>
+                {renderTaskRow(task, 0)}
+              </div>
+            ))}
+          </div>
+        )}
+      </SkeletonSwap>
     </PageShell>
   )
 }
