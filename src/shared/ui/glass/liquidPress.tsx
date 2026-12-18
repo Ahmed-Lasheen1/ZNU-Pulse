@@ -1,40 +1,66 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
 import {
-  PRESS_SCALE, PRESS_MIN_MS, PRESS_MOVE_CANCEL_PX, PRESS_HOVER_OPACITY, PRESS_HOVER_SCALE, PRESS_FADE_IN_MS, PRESS_FADE_OUT_MS,
+  PRESS_SCALE, PRESS_MIN_MS, PRESS_MOVE_CANCEL_PX, PRESS_HOVER_PROGRESS, PRESS_FADE_IN_MS, PRESS_FADE_OUT_MS,
 } from '@/shared/theme/tokens'
 
 // Surface size of a pressable element: small pill, wide row or button, or large card.
 export type PressSize = 'pill' | 'wide' | 'card'
 
-// Spring transition of the press scale; surfaces that define their own transition list append it.
-export const PRESS_SCALE_TRANSITION = 'scale .45s cubic-bezier(.34,1.8,.5,1)'
+// Easing curves: a springy one for presses and a smooth ease-out for the hover hint.
+const PRESS_EASE_SPRING = 'cubic-bezier(.34,1.8,.5,1)'
+const PRESS_EASE_SMOOTH = 'cubic-bezier(.22,1,.36,1)'
+
+// Transition of the press progress; surfaces that define their own transition list append it.
+// Duration and easing come from per-state variables, so rest, hover and pressed each animate in their own way.
+export const PRESS_SCALE_TRANSITION = '--liquid-p var(--liquid-dur) var(--liquid-ease)'
 
 // White reflection across the top of the clear glass (also used by TabRow's highlight lens).
 export const LENS_SHEEN = 'linear-gradient(160deg, rgba(255,255,255,0.30), rgba(255,255,255,0) 55%)'
 
-// Backdrop filter of the clear glass while it is up (also used by TabRow's highlight lens).
+// Backdrop filter of the fully pressed glass (also used by TabRow's highlight lens); the shared lens builds the same look from the progress value.
 export const LENS_BACKDROP = 'saturate(1.9) brightness(1.12)'
 
-// Press styles shared by every pressable surface. Plain .liquid-press uses :where() so a surface with its own
-// transition list (the nav menu pills) always wins; Button opts into its full list through .liquid-press-btn.
+// Press styles shared by every pressable surface. One animated number, --liquid-p (0 rest, about half on hover, 1 pressed),
+// drives the scale and the lens opacity, blur and brightness together, so hover is a lighter version of the press and
+// moving between rest, hover and pressed never switches anything on or off. Plain .liquid-press uses :where() so a surface with
+// its own transition list (the nav menu pills) wins; Button opts into its full list through .liquid-press-btn.
 // touch-action is pan-x pan-y pinch-zoom (same as manipulation) because iOS Safari does not fire pointercancel for "manipulation".
-// Hover hint (real pointers only): a soft lift plus the lens at half strength without blur (cheap). It fades in slowly,
-// out even more slowly, and pressing is quicker; pressed always wins over hover. The transition used is the one of the state being entered.
+// The lens is hidden (not rendered) at rest, so many pressable cards cost nothing while idle.
 const STYLE_ID = 'liquid-press-style'
-const LENS_BLUR_TRANSITION = '-webkit-backdrop-filter .28s ease, backdrop-filter .28s ease'
 const STYLE = `
+  @property --liquid-p { syntax: '<number>'; inherits: true; initial-value: 0; }
   .liquid-press {
+    --liquid-p: 0;
     --liquid-scale: ${PRESS_SCALE.pill};
-    --liquid-hover-scale: ${PRESS_HOVER_SCALE.pill};
-    --liquid-hover-opacity: ${PRESS_HOVER_OPACITY};
-    scale: 1;
+    --liquid-hover-p: ${PRESS_HOVER_PROGRESS.pill};
+    --liquid-dur: ${PRESS_FADE_OUT_MS}ms;
+    --liquid-ease: ${PRESS_EASE_SMOOTH};
+    scale: calc(1 + (var(--liquid-scale) - 1) * var(--liquid-p));
     -webkit-tap-highlight-color: transparent;
     touch-action: pan-x pan-y pinch-zoom;
   }
   :where(.liquid-press) { transition: ${PRESS_SCALE_TRANSITION}; }
-  .liquid-press-wide { --liquid-scale: ${PRESS_SCALE.wide}; --liquid-hover-scale: ${PRESS_HOVER_SCALE.wide}; }
-  .liquid-press-card { --liquid-scale: ${PRESS_SCALE.card}; --liquid-hover-scale: ${PRESS_HOVER_SCALE.card}; }
-  .liquid-press[data-pressed='true'] { scale: var(--liquid-scale); }
+  .liquid-press-wide { --liquid-scale: ${PRESS_SCALE.wide}; --liquid-hover-p: ${PRESS_HOVER_PROGRESS.wide}; }
+  .liquid-press-card { --liquid-scale: ${PRESS_SCALE.card}; --liquid-hover-p: ${PRESS_HOVER_PROGRESS.card}; }
+  @media (hover: none), (pointer: coarse) {
+    .liquid-press { --liquid-dur: .45s; --liquid-ease: ${PRESS_EASE_SPRING}; }
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .liquid-press:not([data-pressed='true']):not(:disabled):not([aria-disabled='true']):hover {
+      --liquid-p: var(--liquid-hover-p);
+      --liquid-dur: ${PRESS_FADE_IN_MS}ms;
+      --liquid-ease: ${PRESS_EASE_SMOOTH};
+    }
+    .liquid-press:not([data-pressed='true']):not(:disabled):not([aria-disabled='true']):hover > .liquid-press-lens {
+      visibility: visible;
+      transition-delay: 0s;
+    }
+  }
+  .liquid-press[data-pressed='true'] {
+    --liquid-p: 1;
+    --liquid-dur: .45s;
+    --liquid-ease: ${PRESS_EASE_SPRING};
+  }
   button.liquid-press-btn {
     transition: ${PRESS_SCALE_TRANSITION}, transform .2s ease, opacity .2s ease, color .25s ease,
       background-color .25s ease, border-color .25s ease, box-shadow .25s ease;
@@ -43,26 +69,19 @@ const STYLE = `
     user-select: none;
   }
   .liquid-press-lens {
-    position: absolute; inset: 0; z-index: 2; border-radius: inherit; pointer-events: none; opacity: 0;
-    transition: opacity ${PRESS_FADE_OUT_MS}ms cubic-bezier(.22,1,.36,1), ${LENS_BLUR_TRANSITION};
+    position: absolute; inset: 0; z-index: 2; border-radius: inherit; pointer-events: none;
+    visibility: hidden;
+    opacity: min(1, calc(var(--liquid-p) * 1.5));
+    -webkit-backdrop-filter: saturate(calc(1 + 0.9 * var(--liquid-p))) brightness(calc(1 + 0.12 * var(--liquid-p)));
+    backdrop-filter: saturate(calc(1 + 0.9 * var(--liquid-p))) brightness(calc(1 + 0.12 * var(--liquid-p)));
+    transition: visibility 0s linear ${PRESS_FADE_OUT_MS}ms;
   }
-  [data-pressed='true'] > .liquid-press-lens {
-    opacity: 1;
-    -webkit-backdrop-filter: ${LENS_BACKDROP};
-    backdrop-filter: ${LENS_BACKDROP};
-    transition: opacity .18s ease-out, ${LENS_BLUR_TRANSITION};
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .liquid-press:not([data-pressed='true']):not(:disabled):not([aria-disabled='true']):hover {
-      scale: var(--liquid-hover-scale);
-    }
-    .liquid-press:not([data-pressed='true']):not(:disabled):not([aria-disabled='true']):hover > .liquid-press-lens {
-      opacity: var(--liquid-hover-opacity);
-      transition: opacity ${PRESS_FADE_IN_MS}ms ease-out, ${LENS_BLUR_TRANSITION};
-    }
+  .liquid-press[data-pressed='true'] > .liquid-press-lens {
+    visibility: visible;
+    transition-delay: 0s;
   }
   @media (prefers-reduced-motion: reduce) {
-    .liquid-press[data-pressed='true'], .liquid-press:hover { scale: 1; }
+    .liquid-press { scale: 1; }
   }
 `
 
@@ -105,7 +124,7 @@ interface LiquidPressLensProps {
   style?: CSSProperties
 }
 
-// Clear tinted glass over its parent: faint while the parent is hovered, full while it has data-pressed="true".
+// Clear tinted glass over its parent (which must have the liquid-press class); its strength follows the parent's press progress.
 export function LiquidPressLens({ accent, secondary, filled = false, strength = 1, style }: LiquidPressLensProps) {
   return <span aria-hidden className="liquid-press-lens" style={{ ...lensStyle(accent, secondary, filled, strength), ...style }} />
 }
@@ -126,7 +145,7 @@ function startedOnSelf(e: { target: EventTarget | null; currentTarget: EventTarg
 }
 
 // Tracks the pressed state of one element and returns the handlers to attach to it.
-// Set data-pressed on the element (or its lens parent) from `pressed`.
+// Set data-pressed on the element (the one with the liquid-press class) from `pressed`.
 export function useLiquidPress({ disabled = false, touchDelayMs = 0 }: UseLiquidPressOptions = {}) {
   const [pressed, setPressed] = useState(false)
   const startedAt = useRef(0)

@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion'
 import { getPulseTheme } from '@/shared/theme/premiumTheme'
-import { useLiquidPress, LiquidPressLens, pressClassName } from '@/shared/ui/glass/liquidPress'
+import { useLiquidPress, LiquidPressLens, pressClassName, PRESS_SCALE_TRANSITION } from '@/shared/ui/glass/liquidPress'
 
 interface PulseSwitchProps {
   on: boolean
@@ -69,7 +69,8 @@ export default function PulseSwitch({ on, onClick, disabled, dark, ariaLabel, si
         boxShadow: dark
           ? 'inset 2px 2px 5px rgba(0,0,0,0.45), inset -2px -2px 5px rgba(90,120,165,0.25)'
           : 'inset 2px 2px 5px rgba(175,192,214,0.3), inset -2px -2px 5px rgba(255,255,255,0.9)',
-        transition: 'background 0.2s ease, opacity 0.2s ease',
+        // An inline transition replaces the class one, so the press transition is repeated here.
+        transition: `background 0.2s ease, opacity 0.2s ease, ${PRESS_SCALE_TRANSITION}`,
       }}
     >
       <motion.span
