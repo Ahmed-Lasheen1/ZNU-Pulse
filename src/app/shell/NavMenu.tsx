@@ -6,7 +6,7 @@ import { MenuToggleIcon } from '@/shared/ui/controls/menu-toggle-icon'
 import ThemeSwitch from '@/shared/ui/controls/theme-switch'
 import { HomeIcon, ScheduleIcon, ChecklistIcon, AnonQAIcon, LeaderboardIcon, BookIcon, SignOutIcon, UserIcon, StarFilledIcon } from '@/shared/icons/tool-icons'
 import { getPulseTheme, pulseFonts, ON_BACKGROUND } from '@/shared/theme/premiumTheme'
-import { liquidGlassShadow, liquidGlassBackdrop, liquidGlassTint, glassHoverTint } from '@/shared/theme/liquidGlass'
+import { liquidGlassShadow, liquidGlassBackdrop, liquidGlassTint } from '@/shared/theme/liquidGlass'
 import { PRESS_TOUCH_DELAY_MS } from '@/shared/theme/tokens'
 import { useLiquidPress, LiquidPressLens, pressClassName, PRESS_SCALE_TRANSITION } from '@/shared/ui/glass/liquidPress'
 import ConfirmDialog from '@/shared/ui/feedback/ConfirmDialog'
@@ -120,7 +120,7 @@ interface NavPillButtonProps {
   children: ReactNode
 }
 
-// Glass pill button of the menu with the shared liquid press (scale + clear lens).
+// Glass pill button of the menu with the shared liquid press (hover hint, scale and clear lens).
 function NavPillButton({ pt, tabIndex, onClick, style, children }: NavPillButtonProps) {
   const press = useLiquidPress({ touchDelayMs: PRESS_TOUCH_DELAY_MS })
 
@@ -364,7 +364,6 @@ export default function NavMenu({ dark, toggleTheme, align = 'left' }: NavMenuPr
     ['--nav-pill-backdrop' as string]: liquidGlassBackdrop().backdropFilter || 'none',
     ['--nav-pill-tint' as string]: liquidGlassTint(dark),
     ['--nav-pill-shadow' as string]: liquidGlassShadow(dark),
-    ['--nav-pill-hover' as string]: glassHoverTint(dark),
     ['--nav-placeholder' as string]: pt.faint,
   } as CSSProperties
 
@@ -447,7 +446,7 @@ export default function NavMenu({ dark, toggleTheme, align = 'left' }: NavMenuPr
         }
 
         /* Glass pill, same three layers as PulseGlassRow: blur on the pill, then shadow, then tint, all under the content.
-           overflow hidden clips the outer glow exactly like the cards do. */
+           overflow hidden clips the outer glow exactly like the cards do. The hover and press hint comes from the shared lens. */
         .nav-glass {
           position: relative;
           isolation: isolate;
@@ -464,15 +463,6 @@ export default function NavMenu({ dark, toggleTheme, align = 'left' }: NavMenuPr
         }
         .nav-glass::before { box-shadow: var(--nav-pill-shadow); }
         .nav-glass::after { background: var(--nav-pill-tint); }
-
-        @media (hover: hover) {
-          button.nav-pill-btn:hover::after {
-            background: linear-gradient(var(--nav-pill-hover), var(--nav-pill-hover)), var(--nav-pill-tint);
-          }
-        }
-        button.nav-pill-btn:active::after {
-          background: linear-gradient(var(--nav-pill-hover), var(--nav-pill-hover)), var(--nav-pill-tint);
-        }
 
         .nav-search-input {
           display: block; width: 100%; height: 100%; margin: 0;

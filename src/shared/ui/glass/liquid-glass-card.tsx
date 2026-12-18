@@ -28,10 +28,13 @@ interface LiquidGlassCardProps {
   instant?: boolean
   // Defaults to 'standard', which looks exactly like cards did before tones existed.
   tone?: GlassTone
+  // Accessible name and expanded state, for a clickable card that acts as a labelled toggle.
+  'aria-label'?: string
+  'aria-expanded'?: boolean
 }
 
 // Glass card with an optional entrance animation, a visual weight (tone), and, when clickable,
-// keyboard activation plus the shared liquid press (scale + clear lens).
+// keyboard activation plus the shared liquid press (hover hint, scale and clear lens).
 export default function LiquidGlassCard({
   children,
   dark,
@@ -41,6 +44,7 @@ export default function LiquidGlassCard({
   style = {},
   instant = true,
   tone = "standard",
+  ...aria
 }: LiquidGlassCardProps) {
   const interactive = !!onClick
   const pt = getPulseTheme(!!dark)
@@ -65,6 +69,7 @@ export default function LiquidGlassCard({
 
   return (
     <motion.div
+      {...aria}
       {...(interactive ? press.handlers : {})}
       role={interactive ? "button" : undefined}
       tabIndex={interactive ? 0 : undefined}

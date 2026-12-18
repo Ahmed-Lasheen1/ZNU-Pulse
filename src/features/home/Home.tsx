@@ -691,18 +691,15 @@ export default function Home({ dark }: { dark: boolean }) {
                     dark={dark}
                     delay={completedEntrance.delay}
                     instant={completedEntrance.instant}
+                    onClick={() => setArchiveOpen(o => !o)}
+                    aria-expanded={archiveOpen}
+                    aria-label={archiveOpen ? 'Collapse completed modules' : 'Expand completed modules'}
                     style={{ padding: '10px 22px', borderRadius: 999 }}
                   >
-                    <button
-                      onClick={() => setArchiveOpen(o => !o)}
-                      aria-expanded={archiveOpen}
-                      aria-label={archiveOpen ? 'Collapse completed modules' : 'Expand completed modules'}
-                      style={{
-                        display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-                        background: 'transparent', border: 'none', cursor: 'pointer', padding: 0,
-                        ...pulseType.sectionLabel, color: pt.textSecondary,
-                      }}
-                    >
+                    <div style={{
+                      display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+                      ...pulseType.sectionLabel, color: pt.textSecondary,
+                    }}>
                       ✓ Completed Modules
                       <span style={{
                         background: dark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.06)',
@@ -717,7 +714,7 @@ export default function Home({ dark }: { dark: boolean }) {
                       >
                         <ChevronDown size={14} color={pt.textSecondary} />
                       </motion.span>
-                    </button>
+                    </div>
                   </LiquidGlassCard>
                 </motion.div>
 

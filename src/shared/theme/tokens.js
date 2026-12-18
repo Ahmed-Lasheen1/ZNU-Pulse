@@ -35,5 +35,10 @@ export const PRESS_TOUCH_DELAY_MS = 70
 // A touch press is dropped once the finger moves this many pixels (it is a scroll, not a tap).
 export const PRESS_MOVE_CANCEL_PX = 10
 
-// Opacity of the lens while a pressable surface is hovered with a mouse (the hover hint).
+// Hover hint of a pressable surface with a mouse: lens opacity and a soft lift before the press.
 export const PRESS_HOVER_OPACITY = 0.5
+export const PRESS_HOVER_SCALE = { pill: 1.03, wide: 1.01, card: 1 }
+
+// The hover hint eases in quickly enough to feel responsive and fades out slowly so it never snaps off.
+export const PRESS_FADE_IN_MS = 400
+export const PRESS_FADE_OUT_MS = 800

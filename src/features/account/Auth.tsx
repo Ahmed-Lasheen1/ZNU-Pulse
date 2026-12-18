@@ -202,24 +202,20 @@ export default function Auth({ dark = true }: { dark?: boolean }) {
 
   const handleSubmit = mode === 'signin' ? handleSignInSubmit : handleSignupSubmit
 
+  // White Google-branded button; it is a shared Button, so it gets the liquid press (scale only: a white lens would be invisible).
   const googleButton = (
-    <button
-      type="button"
+    <Button
+      dark={dark} variant="solid" size="lg" fullWidth color="#fff" onColor="#1f1f1f"
       onClick={handleGoogleSignIn}
       disabled={googleLoading || loading}
       style={{
-        width: '100%', padding: '13px', borderRadius: 999,
-        background: '#fff', border: '1px solid rgba(0,0,0,0.12)',
-        display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10,
-        cursor: (googleLoading || loading) ? 'not-allowed' : 'pointer',
-        opacity: (googleLoading || loading) ? 0.7 : 1,
-        fontFamily: pulseFonts.body, fontWeight: 700, fontSize: 14, color: '#1f1f1f',
-        boxShadow: '0 4px 14px rgba(0,0,0,0.12)'
+        padding: 13, gap: 10, fontSize: 14, fontWeight: 700,
+        border: '1px solid rgba(0,0,0,0.12)', boxShadow: '0 4px 14px rgba(0,0,0,0.12)',
       }}
     >
       <GoogleIcon size={18} />
       {googleLoading ? 'Redirecting to Google...' : 'Continue with Google'}
-    </button>
+    </Button>
   )
 
   return (

@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
-import { PRESS_SCALE, PRESS_MIN_MS, PRESS_MOVE_CANCEL_PX, PRESS_HOVER_OPACITY } from '@/shared/theme/tokens'
+import {
+  PRESS_SCALE, PRESS_MIN_MS, PRESS_MOVE_CANCEL_PX, PRESS_HOVER_OPACITY, PRESS_HOVER_SCALE, PRESS_FADE_IN_MS, PRESS_FADE_OUT_MS,
+} from '@/shared/theme/tokens'
 
 // Surface size of a pressable element: small pill, wide row or button, or large card.
 export type PressSize = 'pill' | 'wide' | 'card'
@@ -16,19 +18,22 @@ export const LENS_BACKDROP = 'saturate(1.9) brightness(1.12)'
 // Press styles shared by every pressable surface. Plain .liquid-press uses :where() so a surface with its own
 // transition list (the nav menu pills) always wins; Button opts into its full list through .liquid-press-btn.
 // touch-action is pan-x pan-y pinch-zoom (same as manipulation) because iOS Safari does not fire pointercancel for "manipulation".
-// Hover hint: with a real pointer the lens shows at half strength without blur (cheap); pressed always wins over hover.
+// Hover hint (real pointers only): a soft lift plus the lens at half strength without blur (cheap). It fades in slowly,
+// out even more slowly, and pressing is quicker; pressed always wins over hover. The transition used is the one of the state being entered.
 const STYLE_ID = 'liquid-press-style'
+const LENS_BLUR_TRANSITION = '-webkit-backdrop-filter .28s ease, backdrop-filter .28s ease'
 const STYLE = `
   .liquid-press {
     --liquid-scale: ${PRESS_SCALE.pill};
+    --liquid-hover-scale: ${PRESS_HOVER_SCALE.pill};
     --liquid-hover-opacity: ${PRESS_HOVER_OPACITY};
     scale: 1;
     -webkit-tap-highlight-color: transparent;
     touch-action: pan-x pan-y pinch-zoom;
   }
   :where(.liquid-press) { transition: ${PRESS_SCALE_TRANSITION}; }
-  .liquid-press-wide { --liquid-scale: ${PRESS_SCALE.wide}; }
-  .liquid-press-card { --liquid-scale: ${PRESS_SCALE.card}; }
+  .liquid-press-wide { --liquid-scale: ${PRESS_SCALE.wide}; --liquid-hover-scale: ${PRESS_HOVER_SCALE.wide}; }
+  .liquid-press-card { --liquid-scale: ${PRESS_SCALE.card}; --liquid-hover-scale: ${PRESS_HOVER_SCALE.card}; }
   .liquid-press[data-pressed='true'] { scale: var(--liquid-scale); }
   button.liquid-press-btn {
     transition: ${PRESS_SCALE_TRANSITION}, transform .2s ease, opacity .2s ease, color .25s ease,
@@ -39,20 +44,25 @@ const STYLE = `
   }
   .liquid-press-lens {
     position: absolute; inset: 0; z-index: 2; border-radius: inherit; pointer-events: none; opacity: 0;
-    transition: opacity .28s ease, -webkit-backdrop-filter .28s ease, backdrop-filter .28s ease;
+    transition: opacity ${PRESS_FADE_OUT_MS}ms cubic-bezier(.22,1,.36,1), ${LENS_BLUR_TRANSITION};
   }
   [data-pressed='true'] > .liquid-press-lens {
     opacity: 1;
     -webkit-backdrop-filter: ${LENS_BACKDROP};
     backdrop-filter: ${LENS_BACKDROP};
+    transition: opacity .18s ease-out, ${LENS_BLUR_TRANSITION};
   }
   @media (hover: hover) and (pointer: fine) {
+    .liquid-press:not([data-pressed='true']):not(:disabled):not([aria-disabled='true']):hover {
+      scale: var(--liquid-hover-scale);
+    }
     .liquid-press:not([data-pressed='true']):not(:disabled):not([aria-disabled='true']):hover > .liquid-press-lens {
       opacity: var(--liquid-hover-opacity);
+      transition: opacity ${PRESS_FADE_IN_MS}ms ease-out, ${LENS_BLUR_TRANSITION};
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .liquid-press[data-pressed='true'] { scale: 1; }
+    .liquid-press[data-pressed='true'], .liquid-press:hover { scale: 1; }
   }
 `
 

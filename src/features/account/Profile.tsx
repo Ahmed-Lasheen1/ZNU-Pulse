@@ -3,7 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { supabase } from '@/core/supabase'
 import { useAuth } from '@/core/contexts'
-import { getPulseTheme, pulseFonts, pulseType } from '@/shared/theme/premiumTheme'
+import { getPulseTheme, pulseType } from '@/shared/theme/premiumTheme'
 import { glassInput } from '@/shared/ui/glass/PulseUI'
 import { containsProfanity } from '@/shared/utils/moderation'
 import { isSuccessMessage } from '@/shared/utils/messageStyle'
@@ -21,7 +21,6 @@ import ErrorBanner from '@/shared/ui/feedback/ErrorBanner'
 import ConfirmDialog from '@/shared/ui/feedback/ConfirmDialog'
 import { LeaderboardIcon, ClockIcon } from '@/shared/icons/tool-icons'
 import { Lock, User, Star, ClipboardList, Pencil, Award } from 'lucide-react'
-import { glassHoverTint } from '@/shared/theme/liquidGlass'
 import { MIN_PASSWORD_LENGTH } from '@/features/account/passwordRules'
 import PillTabs from '@/shared/ui/controls/PillTabs'
 import StudentCard, { medalColor } from '@/features/account/StudentCard'
@@ -324,7 +323,6 @@ export default function Profile({ dark }: { dark: boolean }) {
     setLoading(false)
   }
 
-  const hoverTint = glassHoverTint(dark)
   // Older saved profile copies have no semester_points yet; they refresh as soon as the device is online.
   const semesterPoints = profile ? (profile.semester_points ?? profile.points) : 0
   const showRankRow = !!user && myRank !== null && !leaderboard.some(entry => entry.is_me)
@@ -378,7 +376,7 @@ export default function Profile({ dark }: { dark: boolean }) {
               </div>
 
               <div style={{ textAlign: 'center', marginBottom: 16 }}>
-                <PulseGlassRow dark={dark} radius={999} hoverTint={hoverTint} onClick={() => navigate('/review')} style={{ display: 'inline-block' }}>
+                <PulseGlassRow dark={dark} radius={999} onClick={() => navigate('/review')} style={{ display: 'inline-block' }}>
                   <div style={{ padding: '8px 18px', ...pulseType.small, fontWeight: 700, color: pt.sub, display: 'flex', alignItems: 'center', gap: 6 }}>
                     <ClockIcon color={pt.sub} size={13} /> View exam history & mistakes
                   </div>
@@ -391,12 +389,10 @@ export default function Profile({ dark }: { dark: boolean }) {
                     <h3 style={{ ...pulseType.sectionLabel, fontSize: 14, color: pt.cobalt, display: 'flex', alignItems: 'center', gap: 6 }}>
                       <ClipboardList size={14} /> Account Info
                     </h3>
-                    <button onClick={() => setEditing(!editing)} style={{
-                      background: 'transparent', border: `1px solid ${pt.border}`,
-                      borderRadius: 8, padding: '4px 12px', cursor: 'pointer',
-                      color: pt.sub, fontFamily: pulseFonts.body, fontSize: 12, fontWeight: 700,
-                      display: 'flex', alignItems: 'center', gap: 5
-                    }}>{editing ? 'Cancel' : (<><Pencil size={12} /> Edit</>)}</button>
+                    <Button
+                      dark={dark} variant="ghost" size="xs" onClick={() => setEditing(!editing)}
+                      style={{ padding: '4px 12px', borderRadius: 8, gap: 5 }}
+                    >{editing ? 'Cancel' : (<><Pencil size={12} /> Edit</>)}</Button>
                   </div>
                   {[
                     { label: 'Full Name', value: `Dr. ${profile.name}` },

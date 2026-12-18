@@ -479,14 +479,13 @@ export default function Checklist({ dark }: { dark: boolean }) {
 
       {completedTasks.length > 0 && (
         <div style={{ marginTop: activeTasks.length > 0 ? SECTION_GAP : 0 }}>
-          <button
+          <Button
+            dark={dark} variant="ghost" size="sm" fullWidth
             onClick={() => setShowCompleted(o => !o)}
             aria-expanded={showCompleted}
             style={{
-              width: '100%', background: 'transparent', border: 'none', cursor: 'pointer',
-              padding: '10px 4px', marginBottom: showCompleted ? 10 : 0,
-              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-              color: pt.textMuted, fontSize: 13, fontWeight: 700, fontFamily: pulseFonts.body
+              border: 'none', padding: '10px 4px', marginBottom: showCompleted ? 10 : 0,
+              color: pt.textMuted, fontSize: 13, gap: 8,
             }}
           >
             <CheckCircleIcon color={pt.textMuted} size={14} />
@@ -497,7 +496,7 @@ export default function Checklist({ dark }: { dark: boolean }) {
             }}>
               <ChevronDown size={14} color={pt.textMuted} />
             </span>
-          </button>
+          </Button>
 
           {showCompleted && completedTasks.map((task, i) => (
             <div key={task.id} style={{ marginBottom: i === completedTasks.length - 1 ? 0 : TASK_GAP, opacity: 0.75 }}>

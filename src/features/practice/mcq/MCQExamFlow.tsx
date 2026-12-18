@@ -1,12 +1,12 @@
 import { useState } from 'react'
-import { ChevronLeft, ChevronRight, Check } from 'lucide-react'
 import { getPulseTheme, pulseFonts, pulseType, ON_BACKGROUND } from '@/shared/theme/premiumTheme'
 import { adaptColor } from '@/shared/theme/adaptColor'
 import StudyShell from '@/shared/ui/study/StudyShell'
 import StudyHeader from '@/shared/ui/study/StudyHeader'
 import StudyCard, { STUDY_CARD_TALL } from '@/shared/ui/study/StudyCard'
 import ProgressRail from '@/shared/ui/study/ProgressRail'
-import StudyActionBar, { BAR_BUTTON_BASE, BAR_TEXT, BAR_TEXT_MUTED } from '@/shared/ui/study/StudyActionBar'
+import StudyActionBar, { BarButton, BAR_TEXT, BAR_TEXT_MUTED } from '@/shared/ui/study/StudyActionBar'
+import { ChevronLeft, ChevronRight, Check } from 'lucide-react'
 import QuestionSourceBadge from '@/shared/ui/display/QuestionSourceBadge'
 import AutoDirText from '@/shared/ui/display/AutoDirText'
 import Badge from '@/shared/ui/display/Badge'
@@ -540,14 +540,14 @@ export default function MCQExamFlow({
             alignItems: 'center', gap: 8,
           }}>
             <div style={{ display: 'flex', justifyContent: 'flex-start' }}>
-              <button
+              <BarButton
                 onClick={goPrev}
                 disabled={safeIndex === 0}
-                className={`study-btn exam-bar-nav glass-focus-ring${isLastQuestion ? ' exam-bar-wide' : ''}`}
+                className={`exam-bar-nav${isLastQuestion ? ' exam-bar-wide' : ''}`}
                 aria-label="Previous question"
                 title="Previous (←)"
+                accent="#ffffff"
                 style={{
-                  ...BAR_BUTTON_BASE,
                   background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.28)',
                   color: BAR_TEXT,
                   opacity: safeIndex === 0 ? 0.4 : 1,
@@ -556,18 +556,18 @@ export default function MCQExamFlow({
               >
                 <ChevronLeft size={18} aria-hidden />
                 <span className="exam-bar-label">Previous</span>
-              </button>
+              </BarButton>
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-              <button
+              <BarButton
                 onClick={() => toggleFlagFor(currentQuestion)}
-                className="study-btn exam-bar-flag glass-focus-ring"
+                className="exam-bar-flag"
                 aria-pressed={currentFlagged}
                 aria-label={currentFlagged ? 'Remove flag from this question' : 'Flag this question'}
                 title="Flag (F)"
+                accent={barAmber}
                 style={{
-                  ...BAR_BUTTON_BASE,
                   background: currentFlagged ? `${barAmber}26` : 'transparent',
                   border: `1px solid ${currentFlagged ? `${barAmber}80` : 'rgba(255,255,255,0.22)'}`,
                   color: currentFlagged ? barAmber : BAR_TEXT_MUTED,
@@ -575,7 +575,7 @@ export default function MCQExamFlow({
               >
                 <FlagIcon color={currentFlagged ? barAmber : BAR_TEXT_MUTED} size={15} />
                 <span className="exam-bar-label">{currentFlagged ? 'Flagged' : 'Flag'}</span>
-              </button>
+              </BarButton>
               <span
                 aria-label={`${answeredCount} of ${total} answered`}
                 style={{
@@ -587,34 +587,36 @@ export default function MCQExamFlow({
 
             <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
               {!isLastQuestion ? (
-                <button
+                <BarButton
                   onClick={goNext}
-                  className="study-btn exam-bar-nav glass-focus-ring"
+                  className="exam-bar-nav"
                   aria-label="Next question"
                   title="Next (→)"
+                  accent={MCQ_ACCENT}
+                  filled
                   style={{
-                    ...BAR_BUTTON_BASE,
                     background: MCQ_ACCENT, border: `1px solid ${MCQ_ACCENT}`, color: ON_ACCENT,
                     boxShadow: `0 6px 20px ${MCQ_ACCENT}40`,
                   }}
                 >
                   <span className="exam-bar-label">Next</span>
                   <ChevronRight size={18} aria-hidden />
-                </button>
+                </BarButton>
               ) : (
-                <button
+                <BarButton
                   onClick={() => { if (remainingUnanswered > 0) { setConfirmSubmitOpen(true); return } submitQuiz() }}
-                  className="study-btn exam-bar-nav exam-bar-wide glass-focus-ring"
+                  className="exam-bar-nav exam-bar-wide"
                   aria-label="Submit exam"
+                  accent={MCQ_ACCENT}
+                  filled
                   style={{
-                    ...BAR_BUTTON_BASE,
                     background: MCQ_ACCENT, border: `1px solid ${MCQ_ACCENT}`, color: ON_ACCENT,
                     boxShadow: `0 6px 20px ${MCQ_ACCENT}40`,
                   }}
                 >
                   <span>Submit</span>
                   <Check size={18} aria-hidden />
-                </button>
+                </BarButton>
               )}
             </div>
           </div>
