@@ -42,6 +42,3 @@ export const PRESS_HOVER_PROGRESS = { pill: 0.25, wide: 0.3, card: 0.35, bar: 0.
 // The hover hint eases in slowly and trails off even more slowly, so it never snaps on or off.
 export const PRESS_FADE_IN_MS = 700
 export const PRESS_FADE_OUT_MS = 1200
-
-// How much the thumb of a switch grows when it lifts into glass (pressed or hovered).
-export const PRESS_SWITCH_LIFT = 1.45

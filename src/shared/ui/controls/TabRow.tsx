@@ -1,10 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
-import { animate, motion, useMotionValue, useSpring, useTransform, useVelocity, type Transition } from 'framer-motion'
+import { animate, motion, useMotionValue, useTransform, type Transition } from 'framer-motion'
 import { getPulseTheme, pulseFonts } from '@/shared/theme/premiumTheme'
 import { adaptColor } from '@/shared/theme/adaptColor'
 import { ModuleIcon } from '@/shared/icons/medicalIcons'
 import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion'
 import PulseGlassRow from '@/shared/ui/glass/PulseGlassRow'
+import { LENS_SHEEN, LENS_BACKDROP } from '@/shared/ui/glass/liquidPress'
+import { useLiquidThumbMotion, THUMB_TRAVEL_MS } from '@/shared/ui/glass/useLiquidThumbMotion'
 
 export interface TabRowItem {
   value: string
@@ -64,18 +66,6 @@ const SQUASH_RATE = 0.2
 // Pixels before a press counts as a swipe.
 const SWIPE_THRESHOLD = 5
 
-// Glass lens size and the bouncy spring that lifts it.
-const LIFT_SCALE = 1.42
-const LIFT_SPRING = { type: 'spring', stiffness: 380, damping: 17 } as const
-
-// Jelly stretch from speed; the loose spring makes it wobble when it stops.
-const STRETCH_PER_SPEED = 0.022
-const MAX_STRETCH = 26
-const JELLY_SPRING = { stiffness: 320, damping: 14, mass: 0.6 }
-
-// How long a tapped highlight stays glass while it travels.
-const TRAVEL_MS = 360
-
 // Bar movement under the lens: growth, how far it leans toward the finger, and how far neighbour labels move aside.
 const BAR_SCALE = 1.035
 const BAR_LEAN = 6
@@ -101,9 +91,6 @@ function blendAt(stops: Stop[], x: number): Stop {
   const mix = (from: number, to: number) => from + (to - from) * t
   return { x, w: mix(a.w, b.w), rgb: a.rgb.map((channel, i) => Math.round(mix(channel, b.rgb[i]))) }
 }
-
-// White reflection across the top of the glass.
-const LENS_SHEEN = 'linear-gradient(160deg, rgba(255,255,255,0.30), rgba(255,255,255,0) 55%)'
 
 // While dragging a long row: width of the edge zone and scroll pixels per frame.
 const EDGE_ZONE = 36
@@ -137,6 +124,7 @@ function edgeTransitions(direction: 1 | -1) {
 }
 
 // Row of glass tabs whose highlight lifts into a liquid lens when tapped, held or swiped.
+// The lift and jelly motion and the glass look are shared with the switches (useLiquidThumbMotion, liquidPress).
 export default function TabRow({
   items, active, onSelect, dark, accentColor, style, size = 'md', allowDeselect = false, ariaLabel,
 }: TabRowProps) {
@@ -174,7 +162,6 @@ export default function TabRow({
   const leftMV = useMotionValue(0)
   const rightMV = useMotionValue(0)
   const topMV = useMotionValue(0)
-  const liftMV = useMotionValue(1)
   // Track position inside the bar, its scroll offset, the bar's lean and a colour refresh counter.
   const originXMV = useMotionValue(0)
   const originYMV = useMotionValue(0)
@@ -182,12 +169,11 @@ export default function TabRow({
   const leanMV = useMotionValue(0)
   const barScaleMV = useMotionValue(1)
   const stopsMV = useMotionValue(0)
-  // Speed of the highlight drives the jelly stretch.
   const centerMV = useTransform([leftMV, rightMV], (latest: number[]) => (latest[0] + latest[1]) / 2)
-  const velocityMV = useVelocity(centerMV)
-  const speedStretchMV = useTransform(velocityMV, v =>
-    glassRef.current ? Math.min(MAX_STRETCH, Math.abs(v) * STRETCH_PER_SPEED) : 0)
-  const jellyMV = useSpring(speedStretchMV, JELLY_SPRING)
+  // Lift and jelly stretch shared with the switches: the highlight's speed drives the stretch while it is glass.
+  const { liftMV, jellyMV, liftTo: liftHighlight } = useLiquidThumbMotion({
+    position: centerMV, isActive: () => glassRef.current, reduced,
+  })
 
   // Visible edges: the lift and stretch add pixels, up to 12px past the outer tabs.
   const xMV = useTransform([leftMV, liftMV, jellyMV], ([left, lift, jelly]: number[]) => {
@@ -237,7 +223,6 @@ export default function TabRow({
   const leftControls = useRef<ReturnType<typeof animate> | null>(null)
   const rightControls = useRef<ReturnType<typeof animate> | null>(null)
   const topControls = useRef<ReturnType<typeof animate> | null>(null)
-  const liftControls = useRef<ReturnType<typeof animate> | null>(null)
 
   const large = size === 'lg'
   const iconSize = large ? 18 : 14
@@ -349,7 +334,7 @@ export default function TabRow({
     travelTimer.current = setTimeout(() => {
       setMoving(false)
       if (!pressRef.current) liftHighlight(false)
-    }, TRAVEL_MS)
+    }, THUMB_TRAVEL_MS)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [box, reduced])
 
@@ -408,16 +393,6 @@ export default function TabRow({
     leftControls.current?.stop()
     rightControls.current?.stop()
     topControls.current?.stop()
-  }
-
-  // Lifts the highlight into a lens, or sets it back down.
-  function liftHighlight(lifted: boolean) {
-    liftControls.current?.stop()
-    if (reduced) {
-      liftMV.set(1)
-      return
-    }
-    liftControls.current = animate(liftMV, lifted ? LIFT_SCALE : 1, LIFT_SPRING)
   }
 
   // Drops a press and lets the lens settle.
@@ -641,8 +616,8 @@ export default function TabRow({
         /* Lifted state: a tinted lens floating above the labels. */
         .tab-row-lens {
           z-index: 2;
-          -webkit-backdrop-filter: saturate(1.9) brightness(1.12);
-          backdrop-filter: saturate(1.9) brightness(1.12);
+          -webkit-backdrop-filter: ${LENS_BACKDROP};
+          backdrop-filter: ${LENS_BACKDROP};
         }
         .tab-row-label { transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1); }
         .tab-row-btn {

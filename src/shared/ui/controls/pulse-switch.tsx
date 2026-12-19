@@ -18,8 +18,8 @@ const TRACK_PADDING = 3
 const BORDER_WIDTH = 1.5
 const THUMB_SIZE = BASE_H - TRACK_PADDING * 2
 
-// Small toggle switch that behaves like the tab row: pressing lifts the thumb into clear glass, it can be dragged
-// and stretches like jelly; the track itself never scales. `onClick` toggles the switch.
+// Small toggle switch that moves like the tab row highlight: the thumb lifts into clear glass while pressed, dragged or
+// travelling, stretches like jelly, can be dragged, and lands solid; the track itself never scales. `onClick` toggles the switch.
 export default function PulseSwitch({ on, onClick, disabled, dark, ariaLabel, size = 1 }: PulseSwitchProps) {
   const pt = getPulseTheme(dark)
 
@@ -50,7 +50,7 @@ export default function PulseSwitch({ on, onClick, disabled, dark, ariaLabel, si
       aria-checked={on}
       aria-label={ariaLabel || (on ? 'Turn off' : 'Turn on')}
       className={`${pressClassName('pill')} liquid-press-switch`}
-      data-pressed={thumb.pressed}
+      data-pressed={thumb.glass}
       style={{
         position: 'relative',
         display: 'flex', alignItems: 'center',
@@ -78,7 +78,6 @@ export default function PulseSwitch({ on, onClick, disabled, dark, ariaLabel, si
     >
       <motion.span
         aria-hidden
-        className="liquid-press-lift"
         style={{
           position: 'relative', zIndex: 2, display: 'block',
           width: thumbSize, height: thumbSize, borderRadius: 999,

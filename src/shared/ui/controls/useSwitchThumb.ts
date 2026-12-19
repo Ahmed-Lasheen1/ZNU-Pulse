@@ -1,14 +1,14 @@
-import { useEffect, useRef, type PointerEvent } from 'react'
-import { animate, useMotionValue, useSpring, useTransform, useVelocity } from 'framer-motion'
+import { useEffect, useRef, useState, type PointerEvent } from 'react'
+import { animate, useMotionValue, useTransform } from 'framer-motion'
 import { useLiquidPress } from '@/shared/ui/glass/liquidPress'
+import { useLiquidThumbMotion, THUMB_TRAVEL_MS } from '@/shared/ui/glass/useLiquidThumbMotion'
+import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion'
 
 // Pixels the pointer must travel before a press on the switch becomes a drag of the thumb.
 const DRAG_THRESHOLD_PX = 4
 
-// Jelly stretch of the thumb while it moves: ratio per (travel lengths per second), its cap, and the loose spring that makes it wobble.
-const STRETCH_PER_SPEED = 0.09
-const MAX_STRETCH = 0.32
-const JELLY_SPRING = { stiffness: 320, damping: 14, mass: 0.6 }
+// The jelly stretch is measured in tab-row pixels; dividing by a typical tab width turns it into a ratio that suits any thumb size.
+const JELLY_REFERENCE_PX = 72
 
 // Spring the thumb settles with unless the switch asks for another one.
 const DEFAULT_SETTLE_SPRING = { stiffness: 400, damping: 28 }
@@ -33,26 +33,49 @@ interface UseSwitchThumbOptions {
   spring?: { stiffness: number; damping: number }
 }
 
-// Drives the thumb of a switch like the tab row highlight: pressing lifts it into glass, it can be dragged,
-// it stretches like jelly while it moves, and it springs to the nearer side on release.
+// Drives the thumb of a switch like the tab row highlight (same lift and jelly motion from useLiquidThumbMotion):
+// it is glass while pressed, dragged or travelling, lands solid, can be dragged, and springs to the nearer side on release.
 export function useSwitchThumb({ on, travel, onToggle, disabled = false, spring = DEFAULT_SETTLE_SPRING }: UseSwitchThumbOptions) {
   const trackRef = useRef<HTMLButtonElement>(null)
+  const reduced = usePrefersReducedMotion()
   const press = useLiquidPress({ disabled, cancelOnMove: false })
   const x = useMotionValue(on ? travel : 0)
+  const [dragging, setDragging] = useState(false)
+  const [moving, setMoving] = useState(false)
   const drag = useRef<DragState | null>(null)
   const suppressClick = useRef(false)
   const motionRef = useRef<ReturnType<typeof animate>>()
   const resyncTimer = useRef<ReturnType<typeof setTimeout>>()
+  const travelTimer = useRef<ReturnType<typeof setTimeout>>()
+  const firstState = useRef(true)
   const latest = useRef({ on, travel, onToggle, spring })
   latest.current = { on, travel, onToggle, spring }
 
-  // Jelly: the thumb stretches with its speed and squashes a little in height.
-  const velocity = useVelocity(x)
-  const stretchTarget = useTransform(velocity, v =>
-    Math.min(MAX_STRETCH, (Math.abs(v) / Math.max(latest.current.travel, 1)) * STRETCH_PER_SPEED))
-  const stretch = useSpring(stretchTarget, JELLY_SPRING)
-  const scaleX = useTransform(stretch, s => 1 + s)
-  const scaleY = useTransform(stretch, s => 1 - s * 0.45)
+  // Glass while held, dragged or travelling after a toggle (never with reduced motion).
+  const glass = !reduced && !disabled && (press.pressed || dragging || moving)
+  const glassRef = useRef(false)
+  glassRef.current = glass
+
+  const { liftMV, jellyMV, liftTo } = useLiquidThumbMotion({ position: x, isActive: () => glassRef.current, reduced })
+  const scaleX = useTransform([liftMV, jellyMV], ([lift, jelly]: number[]) => lift * (1 + jelly / JELLY_REFERENCE_PX))
+  const scaleY = useTransform([liftMV, jellyMV], ([lift, jelly]: number[]) => lift * (1 - jelly * 0.004))
+
+  // Lifts the thumb into a lens while it is glass and sets it down when it lands.
+  useEffect(() => {
+    liftTo(glass)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [glass])
+
+  // Keeps the thumb glass for the length of its trip after the switch state changes (not on the first render).
+  useEffect(() => {
+    if (firstState.current) {
+      firstState.current = false
+      return
+    }
+    clearTimeout(travelTimer.current)
+    setMoving(true)
+    travelTimer.current = setTimeout(() => setMoving(false), THUMB_TRAVEL_MS)
+  }, [on])
 
   // Moves the thumb to the side that matches the switch state, unless a drag is in progress.
   function settle() {
@@ -71,6 +94,7 @@ export function useSwitchThumb({ on, travel, onToggle, disabled = false, spring 
   // Stops animations and timers on unmount.
   useEffect(() => () => {
     clearTimeout(resyncTimer.current)
+    clearTimeout(travelTimer.current)
     motionRef.current?.stop()
   }, [])
 
@@ -102,6 +126,7 @@ export function useSwitchThumb({ on, travel, onToggle, disabled = false, spring 
     if (!d.dragging) {
       if (Math.abs(dx) < DRAG_THRESHOLD_PX) return
       d.dragging = true
+      setDragging(true)
       suppressClick.current = true
       motionRef.current?.stop()
       clearTimeout(resyncTimer.current)
@@ -118,6 +143,7 @@ export function useSwitchThumb({ on, travel, onToggle, disabled = false, spring 
     const d = drag.current
     drag.current = null
     if (!d?.dragging) return
+    setDragging(false)
     try { trackRef.current?.releasePointerCapture(e.pointerId) } catch { /* already released */ }
     // The click that follows a drag must not toggle a second time.
     setTimeout(() => { suppressClick.current = false }, 0)
@@ -151,5 +177,5 @@ export function useSwitchThumb({ on, travel, onToggle, disabled = false, spring 
     onBlur: press.handlers.onBlur,
   }
 
-  return { trackRef, pressed: press.pressed, x, scaleX, scaleY, trackHandlers, onClick: handleClick }
+  return { trackRef, glass, x, scaleX, scaleY, trackHandlers, onClick: handleClick }
 }

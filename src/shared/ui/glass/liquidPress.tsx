@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
 import {
-  PRESS_SCALE, PRESS_MIN_MS, PRESS_MOVE_CANCEL_PX, PRESS_HOVER_PROGRESS, PRESS_FADE_IN_MS, PRESS_FADE_OUT_MS, PRESS_SWITCH_LIFT,
+  PRESS_SCALE, PRESS_MIN_MS, PRESS_MOVE_CANCEL_PX, PRESS_HOVER_PROGRESS, PRESS_FADE_IN_MS, PRESS_FADE_OUT_MS,
 } from '@/shared/theme/tokens'
 
 // Surface size of a pressable element: small pill, wide row or button, or large card.
@@ -26,7 +26,8 @@ export const LENS_BACKDROP = 'saturate(1.9) brightness(1.12)'
 // its own transition list (the nav menu pills) wins; Button opts into its full list through .liquid-press-btn.
 // touch-action is pan-x pan-y pinch-zoom (same as manipulation) because iOS Safari does not fire pointercancel for "manipulation".
 // The lens is hidden (not rendered) at rest, so many pressable cards cost nothing while idle.
-// Switches use .liquid-press-switch: the track itself never scales, its thumb (.liquid-press-lift) lifts into a glass lens.
+// Switches use .liquid-press-switch: the track itself never scales; the thumb lifts with the shared spring (useLiquidThumbMotion)
+// and crossfades from solid (.liquid-press-solid-fade) to a deep lens as the progress rises.
 const STYLE_ID = 'liquid-press-style'
 const STYLE = `
   @property --liquid-p { syntax: '<number>'; inherits: true; initial-value: 0; }
@@ -44,8 +45,7 @@ const STYLE = `
   .liquid-press-wide { --liquid-scale: ${PRESS_SCALE.wide}; --liquid-hover-p: ${PRESS_HOVER_PROGRESS.wide}; }
   .liquid-press-card { --liquid-scale: ${PRESS_SCALE.card}; --liquid-hover-p: ${PRESS_HOVER_PROGRESS.card}; }
   .liquid-press-bar { --liquid-scale: ${PRESS_SCALE.bar}; --liquid-hover-p: ${PRESS_HOVER_PROGRESS.bar}; }
-  .liquid-press-switch { --liquid-scale: 1; --liquid-lift: ${PRESS_SWITCH_LIFT}; --liquid-hover-p: ${PRESS_HOVER_PROGRESS.switch}; }
-  .liquid-press-lift { scale: calc(1 + (var(--liquid-lift) - 1) * var(--liquid-p)); }
+  .liquid-press-switch { --liquid-scale: 1; --liquid-hover-p: ${PRESS_HOVER_PROGRESS.switch}; }
   .liquid-press-solid-fade { opacity: max(0, calc(1 - var(--liquid-p) * 1.25)); }
   @media (hover: none), (pointer: coarse) {
     .liquid-press { --liquid-dur: .45s; --liquid-ease: ${PRESS_EASE_SPRING}; }
@@ -88,7 +88,7 @@ const STYLE = `
     transition-delay: 0s;
   }
   @media (prefers-reduced-motion: reduce) {
-    .liquid-press, .liquid-press-lift { scale: 1; }
+    .liquid-press { scale: 1; }
   }
 `
 

@@ -20,8 +20,8 @@ interface ThemeSwitchProps {
   stretchX?: number
 }
 
-// Dark/light switch that behaves like the tab row: pressing lifts the sun/moon thumb into clear glass, it can be
-// dragged and stretches like jelly; the track itself never scales.
+// Dark/light switch that moves like the tab row highlight: the sun/moon thumb lifts into clear glass while pressed,
+// dragged or travelling, stretches like jelly, can be dragged, and lands solid; the track itself never scales.
 export default function ThemeSwitch({ dark, onToggle, scale = 1, stretchX = 1 }: ThemeSwitchProps) {
   const [particles, setParticles] = useState<Particle[]>([])
   const [isAnimating, setIsAnimating] = useState(false)
@@ -76,7 +76,7 @@ export default function ThemeSwitch({ dark, onToggle, scale = 1, stretchX = 1 }:
           {...thumb.trackHandlers}
           onClick={thumb.onClick}
           className={`${pressClassName('pill')} liquid-press-switch`}
-          data-pressed={thumb.pressed}
+          data-pressed={thumb.glass}
           style={{
             position: 'relative',
             display: 'flex', height: BASE_H, width: trackW, alignItems: 'center',
@@ -125,7 +125,6 @@ export default function ThemeSwitch({ dark, onToggle, scale = 1, stretchX = 1 }:
           </div>
 
           <motion.div
-            className="liquid-press-lift"
             style={{
               position: 'relative', zIndex: 1,
               display: 'flex', height: THUMB_SIZE, width: THUMB_SIZE, alignItems: 'center', justifyContent: 'center',
