@@ -38,7 +38,8 @@ interface UseSwitchThumbOptions {
 export function useSwitchThumb({ on, travel, onToggle, disabled = false, spring = DEFAULT_SETTLE_SPRING }: UseSwitchThumbOptions) {
   const trackRef = useRef<HTMLButtonElement>(null)
   const reduced = usePrefersReducedMotion()
-  const press = useLiquidPress({ disabled, cancelOnMove: false })
+  // The track never stretches: the thumb is what moves when a switch is dragged.
+  const press = useLiquidPress({ disabled, cancelOnMove: false, stretch: false })
   const x = useMotionValue(on ? travel : 0)
   const [dragging, setDragging] = useState(false)
   const [moving, setMoving] = useState(false)

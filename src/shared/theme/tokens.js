@@ -42,3 +42,12 @@ export const PRESS_HOVER_PROGRESS = { pill: 0.25, wide: 0.3, card: 0.35, bar: 0.
 // The hover hint eases in slowly and trails off even more slowly, so it never snaps on or off.
 export const PRESS_FADE_IN_MS = 700
 export const PRESS_FADE_OUT_MS = 1200
+
+// Drag stretch of a pressed surface (see ui/glass/liquidPress.tsx): how strongly each surface size stretches,
+// the pointer travel before a press counts as a drag, the distance the rubber band approaches (px), the largest
+// stretch ratio, and the spring that returns the surface to rest.
+export const PRESS_STRETCH = { pill: 1, wide: 0.6, card: 0.35, bar: 0.4 }
+export const PRESS_STRETCH_START_PX = 3
+export const PRESS_STRETCH_LIMIT_PX = 40
+export const PRESS_STRETCH_MAX_RATIO = 0.25
+export const PRESS_STRETCH_SPRING = { stiffness: 420, damping: 11 }

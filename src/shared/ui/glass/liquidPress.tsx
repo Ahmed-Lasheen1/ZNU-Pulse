@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
+import { animate } from 'framer-motion'
 import {
   PRESS_SCALE, PRESS_MIN_MS, PRESS_MOVE_CANCEL_PX, PRESS_HOVER_PROGRESS, PRESS_FADE_IN_MS, PRESS_FADE_OUT_MS,
+  PRESS_STRETCH, PRESS_STRETCH_START_PX, PRESS_STRETCH_LIMIT_PX, PRESS_STRETCH_MAX_RATIO, PRESS_STRETCH_SPRING,
 } from '@/shared/theme/tokens'
 
 // Surface size of a pressable element: small pill, wide row or button, or large card.
@@ -24,6 +26,8 @@ export const LENS_BACKDROP = 'saturate(1.9) brightness(1.12)'
 // drives the scale and the lens opacity, blur and brightness together, so hover is a lighter version of the press and
 // moving between rest, hover and pressed never switches anything on or off. Plain .liquid-press uses :where() so a surface with
 // its own transition list (the nav menu pills) wins; Button opts into its full list through .liquid-press-btn.
+// The drag stretch (useLiquidPress) writes --liquid-sx/--liquid-sy (extra scale) and --liquid-tx/--liquid-ty (offset) straight
+// onto the element every frame; they are reset by this class, so nested pressables never inherit them, and are not transitioned.
 // touch-action is pan-x pan-y pinch-zoom (same as manipulation) because iOS Safari does not fire pointercancel for "manipulation".
 // The lens is hidden (not rendered) at rest, so many pressable cards cost nothing while idle.
 // Switches use .liquid-press-switch: the track itself never scales; the thumb lifts with the shared spring (useLiquidThumbMotion)
@@ -33,11 +37,18 @@ const STYLE = `
   @property --liquid-p { syntax: '<number>'; inherits: true; initial-value: 0; }
   .liquid-press {
     --liquid-p: 0;
+    --liquid-sx: 1;
+    --liquid-sy: 1;
+    --liquid-tx: 0px;
+    --liquid-ty: 0px;
     --liquid-scale: ${PRESS_SCALE.pill};
     --liquid-hover-p: ${PRESS_HOVER_PROGRESS.pill};
     --liquid-dur: ${PRESS_FADE_OUT_MS}ms;
     --liquid-ease: ${PRESS_EASE_SMOOTH};
-    scale: calc(1 + (var(--liquid-scale) - 1) * var(--liquid-p));
+    scale:
+      calc((1 + (var(--liquid-scale) - 1) * var(--liquid-p)) * var(--liquid-sx))
+      calc((1 + (var(--liquid-scale) - 1) * var(--liquid-p)) * var(--liquid-sy));
+    translate: var(--liquid-tx) var(--liquid-ty);
     -webkit-tap-highlight-color: transparent;
     touch-action: pan-x pan-y pinch-zoom;
   }
@@ -88,7 +99,7 @@ const STYLE = `
     transition-delay: 0s;
   }
   @media (prefers-reduced-motion: reduce) {
-    .liquid-press { scale: 1; }
+    .liquid-press { scale: 1; translate: none; }
   }
 `
 
@@ -144,12 +155,71 @@ export function LiquidPressLens({ accent, secondary, filled = false, strength = 
   )
 }
 
+// A pointer drag on a pressed surface: where it started, where it is, and how far the rubber band has pulled it.
+interface StretchDrag {
+  el: HTMLElement
+  pointerId: number
+  touch: boolean
+  startX: number
+  startY: number
+  lastX: number
+  lastY: number
+  width: number
+  height: number
+  strength: number
+  dragging: boolean
+  ex: number
+  ey: number
+}
+
+// Rubber band: follows the pointer at first, then gives less and less the further it is pulled.
+function rubberBand(distance: number) {
+  const limit = PRESS_STRETCH_LIMIT_PX
+  return Math.sign(distance) * limit * (1 - 1 / (1 + Math.abs(distance) / limit))
+}
+
+// How strongly a surface stretches, read from its size class.
+function stretchStrength(el: HTMLElement) {
+  if (el.classList.contains('liquid-press-bar')) return PRESS_STRETCH.bar
+  if (el.classList.contains('liquid-press-card')) return PRESS_STRETCH.card
+  if (el.classList.contains('liquid-press-wide')) return PRESS_STRETCH.wide
+  return PRESS_STRETCH.pill
+}
+
+// Writes the stretch of a pulled surface onto it; `t` is 1 while dragging and runs through the return spring (it may dip below 0, which squashes the surface and gives the wobble).
+function applyStretch(d: StretchDrag, t: number) {
+  const mx = Math.min(PRESS_STRETCH_MAX_RATIO, (d.strength * Math.abs(d.ex)) / d.width) * t
+  const my = Math.min(PRESS_STRETCH_MAX_RATIO, (d.strength * Math.abs(d.ey)) / d.height) * t
+  const style = d.el.style
+  style.setProperty('--liquid-sx', ((1 + mx) * (1 - my * 0.4)).toFixed(4))
+  style.setProperty('--liquid-sy', ((1 + my) * (1 - mx * 0.4)).toFixed(4))
+  style.setProperty('--liquid-tx', `${(d.ex * t * 0.35).toFixed(2)}px`)
+  style.setProperty('--liquid-ty', `${(d.ey * t * 0.35).toFixed(2)}px`)
+}
+
+// Removes the stretch from an element so the class defaults apply again.
+function clearStretch(el: HTMLElement) {
+  el.style.removeProperty('--liquid-sx')
+  el.style.removeProperty('--liquid-sy')
+  el.style.removeProperty('--liquid-tx')
+  el.style.removeProperty('--liquid-ty')
+}
+
+// Swallows the one click that follows a drag released outside the element, like a normal button that was dragged off.
+function suppressNextClick(el: HTMLElement) {
+  const block = (ev: Event) => { ev.stopPropagation(); ev.preventDefault() }
+  el.addEventListener('click', block, { capture: true, once: true })
+  setTimeout(() => el.removeEventListener('click', block, true), 0)
+}
+
 interface UseLiquidPressOptions {
   disabled?: boolean
   // Touch presses wait this long before showing (0 shows at once).
   touchDelayMs?: number
   // Drops a touch press once the finger moves (a scroll); switches turn this off because they are dragged sideways.
   cancelOnMove?: boolean
+  // Stretches the surface while it is dragged and springs it back on release; switches turn this off because their thumb moves instead.
+  stretch?: boolean
 }
 
 const INTERACTIVE_SELECTOR = 'button, a[href], input, select, textarea, [role="button"], [role="switch"], [role="checkbox"], [role="radio"]'
@@ -161,14 +231,17 @@ function startedOnSelf(e: { target: EventTarget | null; currentTarget: EventTarg
   return !nearest || nearest === self || !self.contains(nearest)
 }
 
-// Tracks the pressed state of one element and returns the handlers to attach to it.
+// Tracks the pressed state and the drag stretch of one element and returns the handlers to attach to it.
 // Set data-pressed on the element (the one with the liquid-press class) from `pressed`.
-export function useLiquidPress({ disabled = false, touchDelayMs = 0, cancelOnMove = true }: UseLiquidPressOptions = {}) {
+export function useLiquidPress({ disabled = false, touchDelayMs = 0, cancelOnMove = true, stretch = true }: UseLiquidPressOptions = {}) {
   const [pressed, setPressed] = useState(false)
   const startedAt = useRef(0)
   const delayTimer = useRef<ReturnType<typeof setTimeout>>()
   const releaseTimer = useRef<ReturnType<typeof setTimeout>>()
   const touchStart = useRef<{ x: number; y: number } | null>(null)
+  const drag = useRef<StretchDrag | null>(null)
+  const returnSpring = useRef<ReturnType<typeof animate>>()
+  const lastEl = useRef<HTMLElement | null>(null)
 
   // Stops any pending show or release.
   function clearTimers() {
@@ -202,11 +275,49 @@ export function useLiquidPress({ disabled = false, touchDelayMs = 0, cancelOnMov
     releaseTimer.current = setTimeout(() => setPressed(false), Math.max(0, PRESS_MIN_MS - (Date.now() - startedAt.current)))
   }
 
-  // Drops a press at once, used when a touch turns into a scroll.
+  // Ends a drag: the surface springs back to rest (with a small wobble), and a mouse drag released outside it does not click.
+  function endDrag(cancelled: boolean) {
+    const d = drag.current
+    drag.current = null
+    if (!d || !d.dragging) return
+    try { d.el.releasePointerCapture(d.pointerId) } catch { /* already released */ }
+    if (!cancelled && !d.touch) {
+      const rect = d.el.getBoundingClientRect()
+      if (d.lastX < rect.left || d.lastX > rect.right || d.lastY < rect.top || d.lastY > rect.bottom) suppressNextClick(d.el)
+    }
+    returnSpring.current?.stop()
+    returnSpring.current = animate(1, 0, {
+      type: 'spring', ...PRESS_STRETCH_SPRING,
+      onUpdate: t => applyStretch(d, t),
+      onComplete: () => clearStretch(d.el),
+    })
+  }
+
+  // Drops a press at once, used when a touch turns into a scroll (a drag springs back as well).
   function cancel() {
     touchStart.current = null
     clearTimers()
     setPressed(false)
+    endDrag(true)
+  }
+
+  // Follows the pointer with the rubber-banded stretch once it has travelled far enough to count as a drag.
+  function updateDrag(d: StretchDrag, e: PointerEvent<HTMLElement>) {
+    d.lastX = e.clientX
+    d.lastY = e.clientY
+    const dx = e.clientX - d.startX
+    const dy = e.clientY - d.startY
+    if (!d.dragging) {
+      if (Math.hypot(dx, dy) < PRESS_STRETCH_START_PX) return
+      d.dragging = true
+      // Touch is already captured by the pressed element; a mouse needs it to keep following outside the surface.
+      if (!d.touch) {
+        try { d.el.setPointerCapture(d.pointerId) } catch { /* pointer already gone */ }
+      }
+    }
+    d.ex = rubberBand(dx)
+    d.ey = rubberBand(dy)
+    applyStretch(d, 1)
   }
 
   // A surface disabled mid-press gets no pointerup, so the press is dropped here.
@@ -215,26 +326,52 @@ export function useLiquidPress({ disabled = false, touchDelayMs = 0, cancelOnMov
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [disabled])
 
-  // Clears pending timers on unmount.
+  // Clears pending timers and any running stretch on unmount.
   useEffect(() => () => {
     clearTimeout(delayTimer.current)
     clearTimeout(releaseTimer.current)
+    returnSpring.current?.stop()
+    if (lastEl.current) clearStretch(lastEl.current)
   }, [])
 
   const handlers = {
-    // Starts a press from the primary button or a touch, unless a nested control owns the event.
+    // Starts a press from the primary button or a touch, unless a nested control owns the event; also arms the drag stretch.
     onPointerDown(e: PointerEvent<HTMLElement>) {
       if (e.button !== 0 || !startedOnSelf(e)) return
       const touch = e.pointerType === 'touch'
       touchStart.current = touch ? { x: e.clientX, y: e.clientY } : null
       begin(touch ? touchDelayMs : 0)
+
+      returnSpring.current?.stop()
+      drag.current = null
+      const el = e.currentTarget
+      lastEl.current = el
+      clearStretch(el)
+      const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+      if (!stretch || reduced || !e.isPrimary || disabled) return
+      drag.current = {
+        el, pointerId: e.pointerId, touch,
+        startX: e.clientX, startY: e.clientY, lastX: e.clientX, lastY: e.clientY,
+        width: el.offsetWidth || 1, height: el.offsetHeight || 1,
+        strength: stretchStrength(el), dragging: false, ex: 0, ey: 0,
+      }
     },
-    // Drops a touch press once the finger has moved far enough to be a scroll.
+    // Stretches the surface with the pointer; drops a touch press once the finger is scrolling.
     onPointerMove(e: PointerEvent<HTMLElement>) {
+      const d = drag.current
+      if (d && e.pointerId === d.pointerId) updateDrag(d, e)
       const start = touchStart.current
-      if (cancelOnMove && start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > PRESS_MOVE_CANCEL_PX) cancel()
+      if (!cancelOnMove || !start) return
+      const dx = e.clientX - start.x
+      const dy = e.clientY - start.y
+      const far = Math.hypot(dx, dy) > PRESS_MOVE_CANCEL_PX
+      // With the stretch on, only a mostly vertical move counts as a scroll, so sideways pulls can stretch the surface.
+      if (stretch ? far && Math.abs(dy) > Math.abs(dx) : far) cancel()
     },
-    onPointerUp() { release() },
+    onPointerUp() {
+      release()
+      endDrag(false)
+    },
     onPointerCancel() { cancel() },
     onPointerLeave() { release() },
     // Starts a press from Enter or Space on the focused element itself.
