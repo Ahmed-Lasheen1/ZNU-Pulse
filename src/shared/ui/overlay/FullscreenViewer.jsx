@@ -33,11 +33,12 @@ export default function FullscreenViewer({ dark, onClose, src, srcDoc, notice, t
   useBodyScrollLock(true)
   useDialogKeyboard({ open: true, onClose, dialogRef, initialFocusRef: closeRef })
 
-  // allow-modals lets a summary open the browser's print dialog (its "Print" button).
+  // allow-modals lets a summary open the browser's print dialog (its "Print" button);
+  // allow-downloads lets its "Download PDF" button save the generated file.
   const trustedHost = !srcDoc && isTrustedEmbedHost(src)
   const sandbox = trustedHost
-    ? 'allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms allow-presentation allow-modals'
-    : 'allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms allow-presentation allow-modals'
+    ? 'allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms allow-presentation allow-modals allow-downloads'
+    : 'allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms allow-presentation allow-modals allow-downloads'
 
   return createPortal(
     <div
@@ -95,7 +96,7 @@ export default function FullscreenViewer({ dark, onClose, src, srcDoc, notice, t
             style={{ height: '100%', width: '100%', border: 'none', display: 'block' }}
             title={title}
             sandbox={sandbox}
-            allow={allow ?? (kind === 'video' ? 'autoplay; fullscreen' : undefined)}
+            allow={allow ?? (kind === 'video' ? 'autoplay; fullscreen' : 'web-share')}
             allowFullScreen={allowFullScreen ?? (kind === 'video' || undefined)}
           />
         </div>
