@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { getPulseTheme } from '@/shared/theme/premiumTheme'
-import { glassHoverTint } from '@/shared/theme/liquidGlass'
+import { PRESS_TOUCH_DELAY_MS } from '@/shared/theme/tokens'
 import LiquidGlassCard from '@/shared/ui/glass/liquid-glass-card'
 import PulseGlassRow from '@/shared/ui/glass/PulseGlassRow'
+import { useLiquidPress, LiquidPressLens, pressClassName } from '@/shared/ui/glass/liquidPress'
 import Collapse from '@/shared/ui/layout/Collapse'
 
 interface SubjectAccordionProps {
@@ -29,68 +30,76 @@ interface SubjectAccordionProps {
   children?: ReactNode
 }
 
+// Finds the whole accordion card that a press on its header toggle should stretch.
+function findAccordionSurface(handler: HTMLElement) {
+  return handler.closest<HTMLElement>('.accordion-press')
+}
+
 // Subject card whose header expands in place to a list of lesson rows (shared by MCQ, Flashcards and Study by Lesson).
+// Pressing the header toggle presses and stretches the whole card (liquid press); the action button keeps its own press.
 export default function SubjectAccordion({
   dark, id, label, delay = 0, icon, title, subtitle, action, expanded, forceOpen = false, onToggle, hasPanel = true, children,
 }: SubjectAccordionProps) {
   const pt = getPulseTheme(dark)
-  const hoverTint = glassHoverTint(dark)
   const expandable = hasPanel && !forceOpen
   const open = hasPanel && (forceOpen || expanded)
+  const press = useLiquidPress({ disabled: !expandable, touchDelayMs: PRESS_TOUCH_DELAY_MS, target: findAccordionSurface })
 
   return (
-    <LiquidGlassCard dark={dark} delay={delay} style={{ padding: 0 }}>
-      <style>{`
-        .subject-accordion-toggle { transition: background 0.15s ease; }
-        .subject-accordion-toggle:active { background: var(--sa-hover); }
-        @media (hover: hover) { .subject-accordion-toggle:hover { background: var(--sa-hover); } }
-      `}</style>
-
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '14px 16px' }}>
-        <button
-          type="button"
-          onClick={expandable ? onToggle : undefined}
-          aria-expanded={expandable ? open : undefined}
-          aria-controls={expandable ? id : undefined}
-          disabled={!expandable}
-          className="subject-accordion-toggle"
-          style={{
-            ['--sa-hover' as any]: expandable ? hoverTint : 'transparent',
-            flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 10,
-            background: 'transparent', border: 'none', padding: 0, textAlign: 'left',
-            cursor: expandable ? 'pointer' : 'default', font: 'inherit', color: 'inherit',
-          }}
-        >
-          {icon}
-          <span style={{ minWidth: 0, flex: 1 }}>
-            <div style={{ color: pt.textPrimary, fontWeight: 700, fontSize: 14, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{title}</div>
-            {subtitle && <div style={{ color: pt.textMuted, fontSize: 11.5, marginTop: 1 }}>{subtitle}</div>}
-          </span>
-          {expandable && (
-            <span style={{ display: 'inline-flex', transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s ease', flexShrink: 0 }}>
-              <ChevronDown size={16} color={pt.textMuted} />
+    <div
+      className={`${pressClassName('card')} liquid-press-nohover accordion-press`}
+      data-pressed={press.pressed}
+      style={{ position: 'relative', borderRadius: 18 }}
+    >
+      <LiquidGlassCard dark={dark} delay={delay} style={{ padding: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '14px 16px' }}>
+          <button
+            type="button"
+            {...press.handlers}
+            onClick={expandable ? onToggle : undefined}
+            aria-expanded={expandable ? open : undefined}
+            aria-controls={expandable ? id : undefined}
+            disabled={!expandable}
+            className="glass-focus-ring"
+            style={{
+              flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 10,
+              background: 'transparent', border: 'none', padding: 0, textAlign: 'left',
+              cursor: expandable ? 'pointer' : 'default', font: 'inherit', color: 'inherit',
+              borderRadius: 10, userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none',
+            }}
+          >
+            {icon}
+            <span style={{ minWidth: 0, flex: 1 }}>
+              <div style={{ color: pt.textPrimary, fontWeight: 700, fontSize: 14, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{title}</div>
+              {subtitle && <div style={{ color: pt.textMuted, fontSize: 11.5, marginTop: 1 }}>{subtitle}</div>}
             </span>
-          )}
-        </button>
-        {action}
-      </div>
+            {expandable && (
+              <span style={{ display: 'inline-flex', transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s ease', flexShrink: 0 }}>
+                <ChevronDown size={16} color={pt.textMuted} />
+              </span>
+            )}
+          </button>
+          {action}
+        </div>
 
-      {hasPanel && (
-        <Collapse
-          open={open} id={id} label={label}
-          panelStyle={{ padding: '0 12px 12px', display: 'flex', flexDirection: 'column', gap: 6 }}
-        >
-          {children}
-        </Collapse>
-      )}
-    </LiquidGlassCard>
+        {hasPanel && (
+          <Collapse
+            open={open} id={id} label={label}
+            panelStyle={{ padding: '0 12px 12px', display: 'flex', flexDirection: 'column', gap: 6 }}
+          >
+            {children}
+          </Collapse>
+        )}
+      </LiquidGlassCard>
+      <LiquidPressLens accent={pt.cobalt} secondary={pt.indigo} strength={0.45} style={{ zIndex: 20 }} />
+    </div>
   )
 }
 
 // Tappable lesson row inside an accordion panel: a title block on the left and a count or badge on the right.
 export function AccordionRow({ dark, onClick, children }: { dark: boolean; onClick: () => void; children: ReactNode }) {
   return (
-    <PulseGlassRow dark={dark} radius={12} hoverTint={glassHoverTint(dark)} onClick={onClick}>
+    <PulseGlassRow dark={dark} radius={12} onClick={onClick}>
       <div style={{ padding: '9px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
         {children}
       </div>

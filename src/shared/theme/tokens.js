@@ -33,8 +33,11 @@ export const PRESS_MIN_MS = 220
 // Touch presses on rows and cards wait this long before showing, so a scroll gesture never flashes them.
 export const PRESS_TOUCH_DELAY_MS = 70
 
-// A touch press is dropped once the finger moves this many pixels (it is a scroll, not a tap).
+// A touch press is dropped once the finger moves this many pixels before it is held (it is a scroll, not a tap).
 export const PRESS_MOVE_CANCEL_PX = 10
+
+// A finger must rest this long on a surface before dragging stretches it; until then a swipe scrolls the page.
+export const PRESS_TOUCH_HOLD_MS = 160
 
 // Hover hint of a pressable surface with a mouse: how far (0 = rest, 1 = fully pressed) the hover state goes, per surface size.
 export const PRESS_HOVER_PROGRESS = { pill: 0.25, wide: 0.3, card: 0.35, bar: 0.3, switch: 0.2 }
@@ -43,11 +46,12 @@ export const PRESS_HOVER_PROGRESS = { pill: 0.25, wide: 0.3, card: 0.35, bar: 0.
 export const PRESS_FADE_IN_MS = 700
 export const PRESS_FADE_OUT_MS = 1200
 
-// Drag stretch of a pressed surface (see ui/glass/liquidPress.tsx): how strongly each surface size stretches,
-// the pointer travel before a press counts as a drag, the distance the rubber band approaches (px), the largest
-// stretch ratio, and the spring that returns the surface to rest.
-export const PRESS_STRETCH = { pill: 1, wide: 0.6, card: 0.35, bar: 0.4 }
+// Drag stretch of a pressed surface (see ui/glass/liquidPress.tsx). The surface only grows around its centre, it never moves.
+// Most it can grow along the dragged axis (px) per surface size; the pull (px) at which it has reached half of that
+// (a larger number feels more resistant); the largest growth as a share of its own size; the pointer travel
+// before a press counts as a drag; and the spring that returns the surface to rest.
+export const PRESS_STRETCH_MAX_PX = { pill: 32, wide: 36, card: 32, bar: 12 }
+export const PRESS_STRETCH_RESISTANCE_PX = 80
+export const PRESS_STRETCH_MAX_RATIO = 0.4
 export const PRESS_STRETCH_START_PX = 3
-export const PRESS_STRETCH_LIMIT_PX = 40
-export const PRESS_STRETCH_MAX_RATIO = 0.25
 export const PRESS_STRETCH_SPRING = { stiffness: 420, damping: 11 }
