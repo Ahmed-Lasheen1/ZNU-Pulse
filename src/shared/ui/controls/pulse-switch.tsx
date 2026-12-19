@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion'
 import { getPulseTheme } from '@/shared/theme/premiumTheme'
-import { useLiquidPress, LiquidPressLens, pressClassName, PRESS_SCALE_TRANSITION } from '@/shared/ui/glass/liquidPress'
+import { LiquidPressLens, pressClassName, PRESS_SCALE_TRANSITION } from '@/shared/ui/glass/liquidPress'
+import { useSwitchThumb } from '@/shared/ui/controls/useSwitchThumb'
 
 interface PulseSwitchProps {
   on: boolean
@@ -17,13 +18,10 @@ const TRACK_PADDING = 3
 const BORDER_WIDTH = 1.5
 const THUMB_SIZE = BASE_H - TRACK_PADDING * 2
 
-// How far the thumb stretches while the switch is pressed.
-const THUMB_PRESS_STRETCH = 1.18
-
-// Small toggle switch with the shared liquid press (hover hint, scale, clear lens and a stretching thumb).
+// Small toggle switch that behaves like the tab row: pressing lifts the thumb into clear glass, it can be dragged
+// and stretches like jelly; the track itself never scales. `onClick` toggles the switch.
 export default function PulseSwitch({ on, onClick, disabled, dark, ariaLabel, size = 1 }: PulseSwitchProps) {
   const pt = getPulseTheme(dark)
-  const press = useLiquidPress({ disabled })
 
   const trackW = BASE_W * size
   const trackH = BASE_H * size
@@ -39,17 +37,20 @@ export default function PulseSwitch({ on, onClick, disabled, dark, ariaLabel, si
   // other dimension here, so this stays correct at any size.
   const thumbTravel = trackW - thumbSize - padding * 2 - borderWidth * 2
 
+  const thumb = useSwitchThumb({ on, travel: thumbTravel, onToggle: onClick, disabled })
+
   return (
     <button
+      ref={thumb.trackRef}
       type="button"
-      {...press.handlers}
-      onClick={onClick}
+      {...thumb.trackHandlers}
+      onClick={thumb.onClick}
       disabled={disabled}
       role="switch"
       aria-checked={on}
       aria-label={ariaLabel || (on ? 'Turn off' : 'Turn on')}
-      className={pressClassName('pill')}
-      data-pressed={press.pressed}
+      className={`${pressClassName('pill')} liquid-press-switch`}
+      data-pressed={thumb.pressed}
       style={{
         position: 'relative',
         display: 'flex', alignItems: 'center',
@@ -59,6 +60,8 @@ export default function PulseSwitch({ on, onClick, disabled, dark, ariaLabel, si
         cursor: disabled ? 'not-allowed' : 'pointer',
         opacity: disabled ? 0.55 : 1,
         outline: 'none',
+        // Sideways drags belong to the thumb; vertical scrolling still works.
+        touchAction: 'pan-y pinch-zoom',
         background: on
           ? (dark
               ? `linear-gradient(135deg, ${pt.cobalt}55, ${pt.indigo}55)`
@@ -75,27 +78,39 @@ export default function PulseSwitch({ on, onClick, disabled, dark, ariaLabel, si
     >
       <motion.span
         aria-hidden
+        className="liquid-press-lift"
         style={{
-          display: 'block',
-          width: thumbSize, height: thumbSize,
-          borderRadius: 999,
-          // The thumb stretches inward from the edge it rests against.
-          originX: on ? 1 : 0,
-          background: on
-            ? `linear-gradient(145deg, #7fb0ff 0%, ${pt.cobalt} 60%, #2a5cd8 100%)`
-            : (dark
-                ? 'linear-gradient(145deg, #4a5a72 0%, #38445a 100%)'
-                : `linear-gradient(145deg, #ffffff 0%, ${pt.surfaceFlat} 100%)`),
-          boxShadow: on
-            ? '0 2px 6px rgba(56,134,255,0.4), inset 1px 1px 2px rgba(255,255,255,0.4)'
-            : (dark
-                ? '0 2px 4px rgba(0,0,0,0.35), inset 1px 1px 2px rgba(255,255,255,0.1)'
-                : '0 2px 4px rgba(0,0,0,0.12), inset 1px 1px 2px rgba(255,255,255,1)'),
+          position: 'relative', zIndex: 2, display: 'block',
+          width: thumbSize, height: thumbSize, borderRadius: 999,
+          x: thumb.x, scaleX: thumb.scaleX, scaleY: thumb.scaleY,
         }}
-        animate={{ x: on ? thumbTravel : 0, scaleX: press.pressed ? THUMB_PRESS_STRETCH : 1 }}
-        transition={{ type: 'spring', stiffness: 400, damping: 28 }}
-      />
-      <LiquidPressLens accent={pt.cobalt} secondary={pt.indigo} strength={0.7} />
+      >
+        <span
+          className="liquid-press-solid-fade"
+          style={{
+            position: 'absolute', inset: 0, borderRadius: 'inherit',
+            background: on
+              ? `linear-gradient(145deg, #7fb0ff 0%, ${pt.cobalt} 60%, #2a5cd8 100%)`
+              : (dark
+                  ? 'linear-gradient(145deg, #4a5a72 0%, #38445a 100%)'
+                  : `linear-gradient(145deg, #ffffff 0%, ${pt.surfaceFlat} 100%)`),
+            boxShadow: on
+              ? '0 2px 6px rgba(56,134,255,0.4), inset 1px 1px 2px rgba(255,255,255,0.4)'
+              : (dark
+                  ? '0 2px 4px rgba(0,0,0,0.35), inset 1px 1px 2px rgba(255,255,255,0.1)'
+                  : '0 2px 4px rgba(0,0,0,0.12), inset 1px 1px 2px rgba(255,255,255,1)'),
+          }}
+        />
+        <LiquidPressLens
+          deep
+          accent={pt.cobalt}
+          secondary={pt.indigo}
+          strength={0.9}
+          style={{
+            boxShadow: `0 4px 10px ${pt.cobalt}66, inset 0 1px 1px rgba(255,255,255,0.9), inset 0 -1px 1px rgba(255,255,255,0.5), inset 0 0 6px ${pt.cobalt}80`,
+          }}
+        />
+      </motion.span>
     </button>
   )
 }

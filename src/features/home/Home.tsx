@@ -9,6 +9,10 @@ import ErrorBanner from '@/shared/ui/feedback/ErrorBanner'
 import { computeStreak } from '@/features/home/streak'
 import { nextUpcomingExam } from '@/features/home/upcomingExam'
 import HomeNoticeCard from '@/features/home/HomeNoticeCard'
+import {
+  getSharedSnapshot, saveSharedSnapshot, getUserSnapshot, saveUserSnapshot,
+  type PausedExamInfo, type WeeklySummary,
+} from '@/features/home/homeSnapshot'
 import { quizName } from '@/features/practice/quizNames'
 import { getGuestHistory } from '@/services/history/reviewStorage'
 import { loadSavedActiveExamSummary } from '@/services/exam/activeExam'
@@ -35,16 +39,6 @@ import { ReportGridSkeleton, CardRowsSkeleton } from '@/shared/ui/feedback/Skele
 
 interface HomeModule {
   id: string; name: string; icon?: string | null; color: string; status: 'active' | 'completed'
-}
-
-// Summary of the paused exam shown as a Home notice.
-interface PausedExamInfo {
-  moduleId: string | null
-  quizMode: string
-  stage: string | null
-  answered: number
-  total: number
-  title: string
 }
 
 // Entrance settings handed to a card (see cardEntrance below).
@@ -117,32 +111,36 @@ function msFor(targetSeconds: number) {
   return Math.round(((targetSeconds - ENTRANCE_PAUSE) / 1.5) * 1000)
 }
 
-interface WeeklySummary { totalAttempted: number; accuracy: number; topSubjectName: string | null }
-
 // Home dashboard: weekly report, notices, active modules, tools and completed modules.
+// Data last shown is kept in homeSnapshot, so coming back to Home renders at its final size at once instead of shifting while data reloads.
 export default function Home({ dark }: { dark: boolean }) {
   const pt = getPulseTheme(dark)
   const navigate = useNavigate()
   const { user } = useAuth() as { user: any }
   const userId: string | undefined = user?.id
   const { modules, modulesLoaded, modulesError } = useModules() as { modules: HomeModule[]; modulesLoaded: boolean; modulesError: boolean }
-  const [announcement, setAnnouncement] = useState('')
-  const [streak, setStreak] = useState(0)
-  const [pausedExam, setPausedExam] = useState<PausedExamInfo | null>(null)
-  const [weeklySummary, setWeeklySummary] = useState<WeeklySummary | null>(null)
-  const [reportLoading, setReportLoading] = useState(true)
+
+  // Data shown last time Home was open; a missing field means it was never loaded.
+  const [sharedCache] = useState(getSharedSnapshot)
+  const [cached] = useState(() => getUserSnapshot(userId ?? null))
+
+  const [announcement, setAnnouncement] = useState(sharedCache.announcement ?? '')
+  const [streak, setStreak] = useState(cached.report?.streak ?? 0)
+  const [pausedExam, setPausedExam] = useState<PausedExamInfo | null>(cached.pausedExam ?? null)
+  const [weeklySummary, setWeeklySummary] = useState<WeeklySummary | null>(cached.report?.weeklySummary ?? null)
+  const [reportLoading, setReportLoading] = useState(!cached.report)
   // Seconds the report counters wait before counting, fixed once the data arrives.
   const [tickerDelay, setTickerDelay] = useState(0)
-  const [dueByModule, setDueByModule] = useState<Record<string, number>>({})
-  const [examSchedules, setExamSchedules] = useState<any[]>([])
+  const [dueByModule, setDueByModule] = useState<Record<string, number>>(cached.dueByModule ?? {})
+  const [examSchedules, setExamSchedules] = useState<any[]>(sharedCache.examSchedules ?? [])
   // Current time, refreshed every minute so the exam countdown stays accurate.
   const now = useNow()
 
   // Each notice source flips its flag once it has settled, so the cards can enter together.
-  const [announcementLoaded, setAnnouncementLoaded] = useState(false)
-  const [examsLoaded, setExamsLoaded] = useState(false)
-  const [pausedLoaded, setPausedLoaded] = useState(false)
-  const [dueLoaded, setDueLoaded] = useState(false)
+  const [announcementLoaded, setAnnouncementLoaded] = useState(sharedCache.announcement !== undefined)
+  const [examsLoaded, setExamsLoaded] = useState(sharedCache.examSchedules !== undefined)
+  const [pausedLoaded, setPausedLoaded] = useState(cached.pausedExam !== undefined)
+  const [dueLoaded, setDueLoaded] = useState(cached.dueByModule !== undefined)
   const [noticeWaitOver, setNoticeWaitOver] = useState(false)
 
   const [archiveOpen, setArchiveOpen] = useState(false)
@@ -178,12 +176,17 @@ export default function Home({ dark }: { dark: boolean }) {
   // Loads the Home announcement text.
   useEffect(() => {
     let ignore = false
-    fetchHomeAnnouncement(value => { if (!ignore) setAnnouncement(value) })
-      .then(({ data }) => {
-        if (ignore) return
-        setAnnouncement(data?.value || '')
-        setAnnouncementLoaded(true)
-      })
+    fetchHomeAnnouncement(value => {
+      if (ignore) return
+      setAnnouncement(value)
+      saveSharedSnapshot({ announcement: value })
+    }).then(({ data }) => {
+      if (ignore) return
+      const value = data?.value || ''
+      setAnnouncement(value)
+      saveSharedSnapshot({ announcement: value })
+      setAnnouncementLoaded(true)
+    })
     return () => { ignore = true }
   }, [])
 
@@ -192,7 +195,9 @@ export default function Home({ dark }: { dark: boolean }) {
     let ignore = false
     fetchExamSchedules().then(({ data }: { data: any[] | null }) => {
       if (ignore) return
-      setExamSchedules(data || [])
+      const rows = data || []
+      setExamSchedules(rows)
+      saveSharedSnapshot({ examSchedules: rows })
       setExamsLoaded(true)
     })
     return () => { ignore = true }
@@ -202,7 +207,8 @@ export default function Home({ dark }: { dark: boolean }) {
   useEffect(() => {
     let ignore = false
     async function loadStreakAndWeeklySummary() {
-      setReportLoading(true)
+      // A report already shown from the snapshot stays visible while it refreshes.
+      if (!cached.report) setReportLoading(true)
       const weekAgoMs = Date.now() - 7 * 24 * 60 * 60 * 1000
 
       const [rows, reviewTimes]: [any[], string[]] = await Promise.all([
@@ -211,7 +217,8 @@ export default function Home({ dark }: { dark: boolean }) {
       ])
       if (ignore) return
 
-      setStreak(computeStreak([...rows.map((r: any) => r.completed_at), ...reviewTimes]))
+      const newStreak = computeStreak([...rows.map((r: any) => r.completed_at), ...reviewTimes])
+      setStreak(newStreak)
 
       const weeklyRows = rows.filter((r: any) => {
         const ts = typeof r.completed_at === 'number' ? r.completed_at : new Date(r.completed_at).getTime()
@@ -221,6 +228,7 @@ export default function Home({ dark }: { dark: boolean }) {
       // Counters start now: late data gets no extra wait, early data waits for the report card to appear.
       if (weeklyRows.length === 0) {
         setWeeklySummary(null)
+        saveUserSnapshot(userId ?? null, { report: { weeklySummary: null, streak: newStreak } })
         setTickerDelay(remainingFor(REPORT_COUNT_START))
         setReportLoading(false)
         return
@@ -242,7 +250,9 @@ export default function Home({ dark }: { dark: boolean }) {
       }
 
       if (ignore) return
-      setWeeklySummary({ totalAttempted, accuracy, topSubjectName })
+      const summary = { totalAttempted, accuracy, topSubjectName }
+      setWeeklySummary(summary)
+      saveUserSnapshot(userId ?? null, { report: { weeklySummary: summary, streak: newStreak } })
       setTickerDelay(remainingFor(REPORT_COUNT_START))
       setReportLoading(false)
     }
@@ -266,6 +276,7 @@ export default function Home({ dark }: { dark: boolean }) {
       const counts = await loadDueCounts(userId ?? null, liveByModule)
       if (ignore) return
       setDueByModule(counts)
+      saveUserSnapshot(userId ?? null, { dueByModule: counts })
       setDueLoaded(true)
     }
     loadDue()
@@ -278,13 +289,22 @@ export default function Home({ dark }: { dark: boolean }) {
     loadSavedActiveExamSummary(user)
       .then(async summary => {
         if (!summary) {
-          if (!ignore) { setPausedExam(null); setPausedLoaded(true) }
+          if (!ignore) {
+            setPausedExam(null)
+            saveUserSnapshot(userId ?? null, { pausedExam: null })
+            setPausedLoaded(true)
+          }
           return
         }
         const stages = summary.moduleId && summary.stage ? await fetchModuleStages(summary.moduleId) : []
         const stageTitle = stages.find((s: any) => s.value === summary.stage)?.title
         const title = quizName(summary.quizMode, stageTitle)
-        if (!ignore) { setPausedExam({ ...summary, title }); setPausedLoaded(true) }
+        if (!ignore) {
+          const info = { ...summary, title }
+          setPausedExam(info)
+          saveUserSnapshot(userId ?? null, { pausedExam: info })
+          setPausedLoaded(true)
+        }
       })
       // A failed read must not keep the notice cards hidden.
       .catch(() => { if (!ignore) setPausedLoaded(true) })

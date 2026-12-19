@@ -1,0 +1,155 @@
+import { useEffect, useRef, type PointerEvent } from 'react'
+import { animate, useMotionValue, useSpring, useTransform, useVelocity } from 'framer-motion'
+import { useLiquidPress } from '@/shared/ui/glass/liquidPress'
+
+// Pixels the pointer must travel before a press on the switch becomes a drag of the thumb.
+const DRAG_THRESHOLD_PX = 4
+
+// Jelly stretch of the thumb while it moves: ratio per (travel lengths per second), its cap, and the loose spring that makes it wobble.
+const STRETCH_PER_SPEED = 0.09
+const MAX_STRETCH = 0.32
+const JELLY_SPRING = { stiffness: 320, damping: 14, mass: 0.6 }
+
+// Spring the thumb settles with unless the switch asks for another one.
+const DEFAULT_SETTLE_SPRING = { stiffness: 400, damping: 28 }
+
+// After a drag toggles the switch, the thumb returns to the real state if the parent has not confirmed it by then.
+const RESYNC_MS = 900
+
+interface DragState {
+  startX: number
+  startThumb: number
+  unit: number
+  dragging: boolean
+}
+
+interface UseSwitchThumbOptions {
+  on: boolean
+  // Distance the thumb travels from the off side to the on side.
+  travel: number
+  // Toggles the switch (called by a tap, the keyboard, or a drag that ends on the other side).
+  onToggle: () => void
+  disabled?: boolean
+  spring?: { stiffness: number; damping: number }
+}
+
+// Drives the thumb of a switch like the tab row highlight: pressing lifts it into glass, it can be dragged,
+// it stretches like jelly while it moves, and it springs to the nearer side on release.
+export function useSwitchThumb({ on, travel, onToggle, disabled = false, spring = DEFAULT_SETTLE_SPRING }: UseSwitchThumbOptions) {
+  const trackRef = useRef<HTMLButtonElement>(null)
+  const press = useLiquidPress({ disabled, cancelOnMove: false })
+  const x = useMotionValue(on ? travel : 0)
+  const drag = useRef<DragState | null>(null)
+  const suppressClick = useRef(false)
+  const motionRef = useRef<ReturnType<typeof animate>>()
+  const resyncTimer = useRef<ReturnType<typeof setTimeout>>()
+  const latest = useRef({ on, travel, onToggle, spring })
+  latest.current = { on, travel, onToggle, spring }
+
+  // Jelly: the thumb stretches with its speed and squashes a little in height.
+  const velocity = useVelocity(x)
+  const stretchTarget = useTransform(velocity, v =>
+    Math.min(MAX_STRETCH, (Math.abs(v) / Math.max(latest.current.travel, 1)) * STRETCH_PER_SPEED))
+  const stretch = useSpring(stretchTarget, JELLY_SPRING)
+  const scaleX = useTransform(stretch, s => 1 + s)
+  const scaleY = useTransform(stretch, s => 1 - s * 0.45)
+
+  // Moves the thumb to the side that matches the switch state, unless a drag is in progress.
+  function settle() {
+    if (drag.current?.dragging) return
+    motionRef.current?.stop()
+    const { on: isOn, travel: end, spring: s } = latest.current
+    motionRef.current = animate(x, isOn ? end : 0, { type: 'spring', ...s })
+  }
+
+  // Follows the switch state whenever it (or the travel distance) changes.
+  useEffect(() => {
+    settle()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [on, travel])
+
+  // Stops animations and timers on unmount.
+  useEffect(() => () => {
+    clearTimeout(resyncTimer.current)
+    motionRef.current?.stop()
+  }, [])
+
+  // iOS Safari still pans the page during a sideways drag unless touchmove is cancelled with a non-passive listener.
+  useEffect(() => {
+    const el = trackRef.current
+    if (!el) return
+    function blockPan(e: TouchEvent) {
+      if (drag.current?.dragging && e.cancelable) e.preventDefault()
+    }
+    el.addEventListener('touchmove', blockPan, { passive: false })
+    return () => el.removeEventListener('touchmove', blockPan)
+  }, [])
+
+  // Starts a press, remembering where the drag would begin.
+  function handlePointerDown(e: PointerEvent<HTMLElement>) {
+    press.handlers.onPointerDown(e)
+    if (disabled || e.button !== 0) return
+    const el = trackRef.current
+    const unit = el ? el.getBoundingClientRect().width / (el.offsetWidth || 1) : 1
+    drag.current = { startX: e.clientX, startThumb: x.get(), unit: unit || 1, dragging: false }
+  }
+
+  // Turns the press into a drag once the pointer has moved far enough, then moves the thumb with it.
+  function handlePointerMove(e: PointerEvent<HTMLElement>) {
+    const d = drag.current
+    if (!d) return
+    const dx = (e.clientX - d.startX) / d.unit
+    if (!d.dragging) {
+      if (Math.abs(dx) < DRAG_THRESHOLD_PX) return
+      d.dragging = true
+      suppressClick.current = true
+      motionRef.current?.stop()
+      clearTimeout(resyncTimer.current)
+      // Touch is already captured by the element that was pressed; capturing again would break swipes on phones.
+      if (e.pointerType !== 'touch') {
+        try { trackRef.current?.setPointerCapture(e.pointerId) } catch { /* pointer already gone */ }
+      }
+    }
+    x.set(Math.max(0, Math.min(latest.current.travel, d.startThumb + dx)))
+  }
+
+  // Ends a drag: toggles when the thumb was left on the other side, otherwise settles back.
+  function finishDrag(e: PointerEvent<HTMLElement>, cancelled: boolean) {
+    const d = drag.current
+    drag.current = null
+    if (!d?.dragging) return
+    try { trackRef.current?.releasePointerCapture(e.pointerId) } catch { /* already released */ }
+    // The click that follows a drag must not toggle a second time.
+    setTimeout(() => { suppressClick.current = false }, 0)
+    const { on: isOn, travel: end, onToggle: toggle, spring: s } = latest.current
+    const wantsOn = x.get() > end / 2
+    if (!cancelled && wantsOn !== isOn) {
+      toggle()
+      motionRef.current?.stop()
+      motionRef.current = animate(x, wantsOn ? end : 0, { type: 'spring', ...s })
+      clearTimeout(resyncTimer.current)
+      resyncTimer.current = setTimeout(settle, RESYNC_MS)
+    } else {
+      settle()
+    }
+  }
+
+  // A tap or key press toggles the switch; the click after a drag is ignored.
+  function handleClick() {
+    if (suppressClick.current) return
+    onToggle()
+  }
+
+  const trackHandlers = {
+    onPointerDown: handlePointerDown,
+    onPointerMove: handlePointerMove,
+    onPointerUp: (e: PointerEvent<HTMLElement>) => { press.handlers.onPointerUp(); finishDrag(e, false) },
+    onPointerCancel: (e: PointerEvent<HTMLElement>) => { press.handlers.onPointerCancel(); finishDrag(e, true) },
+    onPointerLeave: press.handlers.onPointerLeave,
+    onKeyDown: press.handlers.onKeyDown,
+    onKeyUp: press.handlers.onKeyUp,
+    onBlur: press.handlers.onBlur,
+  }
+
+  return { trackRef, pressed: press.pressed, x, scaleX, scaleY, trackHandlers, onClick: handleClick }
+}

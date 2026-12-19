@@ -29,7 +29,8 @@ interface BarButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   filled?: boolean
 }
 
-// Pill button of the action bar: the bar look plus the shared liquid press; callers pass colors through style.
+// Pill button of the action bar: the bar look plus the shared liquid press at the small "bar" size, so a pressed
+// button never grows past the clipped edge of the bar; callers pass colors through style.
 export const BarButton = forwardRef<HTMLButtonElement, BarButtonProps>(function BarButton(
   {
     accent = '#38bdf8', filled = false, className, style, disabled, children,
@@ -55,7 +56,7 @@ export const BarButton = forwardRef<HTMLButtonElement, BarButtonProps>(function 
       onKeyDown={e => { press.handlers.onKeyDown(e); onKeyDown?.(e) }}
       onKeyUp={e => { press.handlers.onKeyUp(); onKeyUp?.(e) }}
       onBlur={e => { press.handlers.onBlur(); onBlur?.(e) }}
-      className={['glass-focus-ring', pressClassName('pill'), 'liquid-press-btn', className].filter(Boolean).join(' ')}
+      className={['glass-focus-ring', pressClassName('bar'), 'liquid-press-btn', className].filter(Boolean).join(' ')}
       style={{ ...BAR_BUTTON_BASE, position: 'relative', ...style }}
     >
       {children}
