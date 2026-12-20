@@ -3,6 +3,13 @@ import { cachedQuery, invalidateCache, MINUTE } from '@/core/dataCache'
 
 const KEY = 'modules'
 
+// First-level paths used by the app's own pages; a module slug can never equal one of them.
+// Keep in sync with src/app/routes.jsx and supabase/modules_slug_reserved.sql.
+export const RESERVED_MODULE_SLUGS = [
+  'module', 'admin', 'auth', 'profile', 'reset-password', 'review', 'search',
+  'files', 'summaries', 'flashcards', 'mcq', 'schedule', 'checklist', 'pulse-check', 'api', 'assets',
+]
+
 // The query itself already orders active-before-completed (alphabetical) and
 // created_at descending within each, so no client-side re-sort is needed.
 const fetchRows = () => supabase
@@ -42,12 +49,18 @@ export function moduleKeyById(modules, id) {
 }
 
 /**
- * Link to a module's page.
+ * Link to a module's page, optionally on an exam stage: "/slug" or "/slug/stage".
+ * A module without a slug keeps the older "/module/id" form, with the stage as a query.
  * @param {{ id?: string, slug?: string | null } | null | undefined} module
+ * @param {string | null} [stage]
  * @returns {string}
  */
-export function modulePath(module) {
-  return `/module/${moduleKey(module)}`
+export function modulePath(module, stage) {
+  if (module?.slug) {
+    return stage ? `/${module.slug}/${encodeURIComponent(stage)}` : `/${module.slug}`
+  }
+  const base = `/module/${module?.id ?? ''}`
+  return stage ? `${base}?stage=${encodeURIComponent(stage)}` : base
 }
 
 /**

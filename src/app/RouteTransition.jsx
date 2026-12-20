@@ -31,7 +31,13 @@ const ROUTE_CSS = `
   }
 `
 
-// One page's wrapper; the variant is frozen at mount so same-page query changes never replay it.
+// Page group of a path: its first segment. Paths such as "/slug" and "/slug/stage" share a group,
+// so switching a module's stage neither replays the page motion nor scrolls to the top.
+export function routeGroupKey(pathname) {
+  return `/${pathname.split('/')[1] || ''}`
+}
+
+// One page's wrapper; the variant is frozen at mount so same-page changes never replay it.
 function RoutePage({ variant, children }) {
   const [frozenVariant] = useState(variant)
   return <div className={frozenVariant ? `route-enter-${frozenVariant}` : undefined}>{children}</div>
@@ -54,7 +60,7 @@ export default function RouteTransition({ children }) {
   return (
     <div className="route-viewport">
       <style>{ROUTE_CSS}</style>
-      <RoutePage key={pathname} variant={variant}>{children}</RoutePage>
+      <RoutePage key={routeGroupKey(pathname)} variant={variant}>{children}</RoutePage>
     </div>
   )
 }

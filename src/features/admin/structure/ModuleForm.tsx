@@ -6,6 +6,7 @@ import { inStyle as adminInStyle, fieldLabel } from '@/features/admin/common/adm
 import { useAdminEntityCrud } from '@/features/admin/common/useAdminEntityCrud'
 import { REQUIRED_FIELDS_MESSAGE } from '@/features/admin/common/useAdminContext'
 import { MODULE_DEFAULTS, SLUG_PATTERN, normalizeName, slugifyName } from '@/features/admin/common/adminHelpers'
+import { RESERVED_MODULE_SLUGS } from '@/services/content/modules'
 import type { AdminModule } from '@/features/admin/common/adminTypes'
 
 interface ModuleFormProps {
@@ -64,11 +65,12 @@ export default function ModuleForm({ dark, module, modules, showMessage, onSaved
     showMessage,
   })
 
-  // Validates the name and link name, rejects duplicates, then saves.
+  // Validates the name and link name, rejects duplicates and reserved names, then saves.
   function save() {
     if (crud.saving) return
     if (!name) return showMessage(REQUIRED_FIELDS_MESSAGE)
     if (slug && !SLUG_PATTERN.test(slug)) return showMessage('❌ Link name can only use lowercase letters, numbers and single hyphens')
+    if (slug && RESERVED_MODULE_SLUGS.includes(slug)) return showMessage('❌ This link name is reserved by the app — pick another')
     const duplicate = modules.some(m => normalizeName(m.name) === normalizeName(name) && m.id !== module?.id)
     if (duplicate) return showMessage('❌ A module with this name already exists')
     const slugTaken = !!slug && modules.some(m => m.slug === slug && m.id !== module?.id)

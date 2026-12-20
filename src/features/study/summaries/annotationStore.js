@@ -41,13 +41,19 @@ export function saveNote(url, key, value) {
   })
 }
 
-// Adds the stored keys to the page as a script that runs before the lesson's own scripts.
-export function withNotes(html, notes) {
-  const json = JSON.stringify(notes)
+// Escapes a value for safe use inside an inline script.
+function scriptJson(value) {
+  return JSON.stringify(value)
     .replace(/</g, '\\u003c')
     .replace(/\u2028/g, '\\u2028')
     .replace(/\u2029/g, '\\u2029')
-  const tag = `<script>window.__ZP_SEED__=${json}</script>`
+}
+
+// Adds the stored keys and the lesson's real web address to the page as a script that runs before the lesson's own scripts.
+// The address lets a saved copy (which has no real location) open its PDF pages.
+export function withNotes(html, notes, lessonUrl = '') {
+  const address = /^https:\/\//.test(lessonUrl) ? lessonUrl.split('#')[0] : ''
+  const tag = `<script>window.__ZP_SEED__=${scriptJson(notes)};window.__ZP_URL__=${scriptJson(address)}</script>`
   return /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, match => match + tag) : tag + html
 }
 

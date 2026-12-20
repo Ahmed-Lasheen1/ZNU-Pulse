@@ -56,7 +56,8 @@ function normalizePath(pathname) {
   return pathname.length > 1 ? pathname.replace(/\/+$/, '') : '/'
 }
 
-// Returns title, description, robots and canonical URL for a route; unknown routes are noindex to avoid soft 404s.
+// Returns title, description, robots and canonical URL for a route.
+// Any other path is noindex: it is either a module page (which sets its own title once the module loads) or a missing page.
 export function seoForPath(pathname) {
   const path = normalizePath(pathname)
 
@@ -75,9 +76,5 @@ export function seoForPath(pathname) {
     return { title: hidden.title, description: HOME_DESCRIPTION, robots: hidden.robots, canonical: `${SITE_URL}${path}` }
   }
 
-  if (path.startsWith('/module/')) {
-    return { title: 'Module | ZNU Pulse', description: HOME_DESCRIPTION, robots: 'noindex', canonical: `${SITE_URL}${path}` }
-  }
-
-  return { title: 'Page not found | ZNU Pulse', description: HOME_DESCRIPTION, robots: 'noindex', canonical: `${SITE_URL}/` }
+  return { title: SITE_NAME, description: HOME_DESCRIPTION, robots: 'noindex', canonical: `${SITE_URL}/` }
 }

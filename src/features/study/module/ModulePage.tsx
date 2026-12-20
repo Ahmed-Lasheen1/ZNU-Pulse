@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useParams, useNavigate, useSearchParams } from 'react-router-dom'
+import { useParams, useNavigate, useSearchParams, useLocation } from 'react-router-dom'
 import { getPulseTheme, pulseType, ON_BACKGROUND } from '@/shared/theme/premiumTheme'
 import { adaptColor } from '@/shared/theme/adaptColor'
 import LiquidGlassCard from '@/shared/ui/glass/liquid-glass-card'
@@ -42,12 +42,13 @@ interface ContentFacet { kind: 'file' | 'question' | 'summary' | 'flashcard'; it
 interface SimulatorRow { stage: string; subject_id: string; question_count: number }
 
 // Module page: stage tabs, study by lesson, materials, simulator, and the summaries, flashcards and practice cards (each only when it has content).
+// Its address is "/slug" or "/slug/stage"; older "/module/id?stage=" links are rewritten to that form.
 export default function ModulePage({ dark }: { dark: boolean }) {
   const pt = getPulseTheme(dark)
-  // The address holds the module's slug (or its id on older links).
-  const { moduleId: moduleParam } = useParams()
+  const { moduleKey: moduleParam, stage: stagePathParam } = useParams()
   const navigate = useNavigate()
-  const [searchParams, setSearchParams] = useSearchParams()
+  const location = useLocation()
+  const [searchParams] = useSearchParams()
   const { modules, modulesLoaded, modulesError } = useModules() as { modules: PageModule[]; modulesLoaded: boolean; modulesError: boolean }
   const module = findModule(modules, moduleParam)
   // Real id used for data loading and storage; undefined until the module list has loaded.
@@ -88,19 +89,25 @@ export default function ModulePage({ dark }: { dark: boolean }) {
     [visibleExamStages]
   )
 
-  const requestedStage = searchParams.get('stage') || 'all'
+  // The stage comes from the path; the older ?stage= query is still read so old links keep working.
+  const requestedStage = stagePathParam || searchParams.get('stage') || 'all'
   const activeStage = requestedStage !== 'all' && contentLoaded && !visibleExamStages.some(s => s.value === requestedStage)
     ? 'all'
     : requestedStage
   const stageActive = activeStage !== 'all'
 
-  // Replaces an id-based address with the module's slug address, keeping the query string.
+  // Rewrites an id-based, wrongly cased or ?stage= address to the module's slug address.
   useEffect(() => {
-    if (!module?.slug || moduleParam === module.slug) return
-    const search = searchParams.toString()
-    navigate({ pathname: modulePath(module), search: search ? `?${search}` : '' }, { replace: true })
+    if (!module?.slug) return
+    if (moduleParam === module.slug && !searchParams.has('stage')) return
+    navigate(modulePath(module, requestedStage === 'all' ? null : requestedStage), { replace: true })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [module?.slug, moduleParam])
+  }, [module?.slug, moduleParam, searchParams])
+
+  // Shows the module's name in the browser tab (the route-level title is generic for module addresses).
+  useEffect(() => {
+    if (module?.name) document.title = `${module.name} | ZNU Pulse`
+  }, [module?.name, location.pathname])
 
   // Loads the Google Drive link setting.
   useEffect(() => {
@@ -219,14 +226,9 @@ export default function ModulePage({ dark }: { dark: boolean }) {
   const meta = stageActive ? stageMetaFrom(examStages, activeStage) : null
   const stageName = meta ? meta.title : 'this module'
 
-  // Switches the exam stage by updating the URL query.
+  // Switches the exam stage by changing the address; the page stays mounted because the first path segment is unchanged.
   function selectStage(value: string | null) {
-    setSearchParams(prev => {
-      const next = new URLSearchParams(prev)
-      if (value) next.set('stage', value)
-      else next.delete('stage')
-      return next
-    }, { replace: true })
+    navigate(modulePath(module as PageModule, value), { replace: true })
   }
 
   // Opens the summary list, or the only summary of the stage directly.

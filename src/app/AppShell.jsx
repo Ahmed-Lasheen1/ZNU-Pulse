@@ -1,14 +1,17 @@
 import { useEffect, useLayoutEffect } from 'react'
 import { useLocation } from 'react-router-dom'
 import PulseOverlayHeader from '@/app/shell/PulseOverlayHeader'
+import { routeGroupKey } from '@/app/RouteTransition'
 import { useHomeEntrance } from '@/core/contexts'
 import Footer from '@/app/shell/Footer'
 import { seoForPath, SITE_NAME } from '@/shared/seo/seoConfig'
 
-// Scrolls to the top before paint whenever the route path changes, so a new page never flashes at the old scroll position.
+// Scrolls to the top before paint whenever the page changes, so a new page never flashes at the old scroll position.
+// A module's stage change keeps the same page group and leaves the scroll position alone.
 export function ScrollToTop() {
   const { pathname } = useLocation()
-  useLayoutEffect(() => { window.scrollTo(0, 0) }, [pathname])
+  const group = routeGroupKey(pathname)
+  useLayoutEffect(() => { window.scrollTo(0, 0) }, [group])
   return null
 }
 
