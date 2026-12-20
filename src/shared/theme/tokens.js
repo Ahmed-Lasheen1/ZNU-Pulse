@@ -55,11 +55,11 @@ export const PRESS_FADE_OUT_MS = 1200
 // centre so the surface stays in place, 1 keeps the far edge fixed so the whole surface slides toward the pointer); how far outside
 // the surface (px) the pointer may go before the surface un-highlights and a release no longer clicks; the pointer travel before a
 // press counts as a drag; and the spring that returns the surface to rest.
-export const PRESS_RUBBER_BAND_C = 0.15
-export const PRESS_STRETCH_GAIN = { pill: 0.5, wide: 0.6, card: 0.7, bar: 0.4 }
-export const PRESS_STRETCH_MAX_PX = { pill: 8, wide: 10, card: 10, bar: 5 }
+export const PRESS_RUBBER_BAND_C = 0.20
+export const PRESS_STRETCH_GAIN = { pill: 0.7, wide: 0.8, card: 1, bar: 0.5 }
+export const PRESS_STRETCH_MAX_PX = { pill: 12, wide: 15, card: 12, bar: 5 }
 export const PRESS_STRETCH_SQUASH = 0.15
-export const PRESS_STRETCH_ANCHOR = 0
+export const PRESS_STRETCH_ANCHOR = 0.2
 export const PRESS_OUTSIDE_MARGIN_PX = 12
 export const PRESS_STRETCH_START_PX = 3
 export const PRESS_STRETCH_SPRING = { stiffness: 420, damping: 11 }
