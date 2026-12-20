@@ -182,10 +182,9 @@ interface StretchDrag {
   dragging: boolean
   // True while the pointer is outside the surface: it is un-highlighted and a release there does not click.
   outside: boolean
-  // Pull from the press point to the pointer: its length and its direction (unit vector).
-  dist: number
-  cos: number
-  sin: number
+  // Pull from the press point to the pointer along each axis (signed px); each axis stretches on its own, so the surface never skews.
+  dx: number
+  dy: number
 }
 
 // Settings of a surface's size class: the share of the rubber band it uses and the most it may grow.
@@ -196,23 +195,26 @@ function stretchSettings(el: HTMLElement) {
   return { gain: PRESS_STRETCH_GAIN.pill, maxPx: PRESS_STRETCH_MAX_PX.pill }
 }
 
-// Stretches the surface along the line the pointer was pulled, like pulling a sheet: the iOS rubber band (UIScrollView)
-// gives the growth, (1 - 1 / (x * c / d + 1)) * d with d the surface's length along the pull, so the first pixels follow the pointer
-// easily and resistance builds the further it is pulled. The edge being pulled follows the pointer while the far edge stays
-// (PRESS_STRETCH_ANCHOR), the perpendicular side thins a little. Written as one matrix around the surface's centre.
+// iOS rubber band: how far a surface of length `length` grows when pulled `pull` px. PRESS_RUBBER_BAND_C sets how closely the
+// first pixels follow the pointer (lower = more resistance), and the growth never reaches `length`.
+function rubberBand(pull: number, length: number) {
+  return (1 - 1 / ((pull * PRESS_RUBBER_BAND_C) / length + 1)) * length
+}
+
+// Stretches the surface toward the pointer, each axis on its own (a horizontal pull widens it, a vertical pull heightens it), so the
+// shape never shears or rotates. The edge being pulled follows the pointer while the far edge stays (PRESS_STRETCH_ANCHOR),
+// and the other axis thins a little (PRESS_STRETCH_SQUASH). Written as one matrix around the surface's centre.
 // `t` is 1 while dragging and runs through the return spring on release; it dips below 0 on the way, which gives the bounce.
 function applyStretch(d: StretchDrag, t: number) {
-  const along = Math.min(d.width / Math.max(Math.abs(d.cos), 0.001), d.height / Math.max(Math.abs(d.sin), 0.001))
-  const band = (1 - 1 / ((d.dist * PRESS_RUBBER_BAND_C) / along + 1)) * along
-  const growth = Math.min(d.maxPx, band * d.gain) * t
-  const ratio = growth / along
-  const s = 1 + ratio
-  const p = 1 - ratio * PRESS_STRETCH_SQUASH
-  const shift = (growth / 2) * PRESS_STRETCH_ANCHOR
-  const a = s * d.cos * d.cos + p * d.sin * d.sin
-  const b = (s - p) * d.sin * d.cos
-  const c = s * d.sin * d.sin + p * d.cos * d.cos
-  d.el.style.transform = `matrix(${a.toFixed(4)},${b.toFixed(4)},${b.toFixed(4)},${c.toFixed(4)},${(d.cos * shift).toFixed(2)},${(d.sin * shift).toFixed(2)})`
+  const growthX = Math.min(d.maxPx, rubberBand(Math.abs(d.dx), d.width) * d.gain) * t
+  const growthY = Math.min(d.maxPx, rubberBand(Math.abs(d.dy), d.height) * d.gain) * t
+  const ratioX = growthX / d.width
+  const ratioY = growthY / d.height
+  const scaleX = 1 + ratioX - ratioY * PRESS_STRETCH_SQUASH
+  const scaleY = 1 + ratioY - ratioX * PRESS_STRETCH_SQUASH
+  const shiftX = Math.sign(d.dx) * (growthX / 2) * PRESS_STRETCH_ANCHOR
+  const shiftY = Math.sign(d.dy) * (growthY / 2) * PRESS_STRETCH_ANCHOR
+  d.el.style.transform = `matrix(${scaleX.toFixed(4)},0,0,${scaleY.toFixed(4)},${shiftX.toFixed(2)},${shiftY.toFixed(2)})`
 }
 
 // Removes the stretch from an element so the class defaults apply again.
@@ -336,16 +338,15 @@ export function useLiquidPress({
     endDrag(true)
   }
 
-  // Follows the pointer: the stretch tracks the line from the press point to the pointer once it has travelled far enough to count as a drag.
+  // Follows the pointer: the stretch tracks the pull from the press point to the pointer once it has travelled far enough to count as a drag.
   // Like an iOS control, the surface un-highlights while the pointer is outside it and highlights again when it comes back.
   function updateDrag(d: StretchDrag, e: PointerEvent<HTMLElement>) {
     d.lastX = e.clientX
     d.lastY = e.clientY
     const dx = e.clientX - d.startX
     const dy = e.clientY - d.startY
-    const dist = Math.hypot(dx, dy)
     if (!d.dragging) {
-      if (dist < PRESS_STRETCH_START_PX) return
+      if (Math.hypot(dx, dy) < PRESS_STRETCH_START_PX) return
       d.dragging = true
       // Nothing on the page may be selected while the surface is pulled, and other transitions must not smooth the stretch.
       document.body.classList.add('liquid-dragging')
@@ -355,11 +356,8 @@ export function useLiquidPress({
         try { d.handler.setPointerCapture(d.pointerId) } catch { /* pointer already gone */ }
       }
     }
-    if (dist > 0) {
-      d.cos = dx / dist
-      d.sin = dy / dist
-    }
-    d.dist = dist
+    d.dx = dx
+    d.dy = dy
     applyStretch(d, 1)
 
     const margin = PRESS_OUTSIDE_MARGIN_PX
@@ -411,7 +409,7 @@ export function useLiquidPress({
         startX: e.clientX, startY: e.clientY, lastX: e.clientX, lastY: e.clientY,
         rect: el.getBoundingClientRect(),
         width: el.offsetWidth || 1, height: el.offsetHeight || 1, ...stretchSettings(el),
-        armed: !touch, dragging: false, outside: false, dist: 0, cos: 1, sin: 0,
+        armed: !touch, dragging: false, outside: false, dx: 0, dy: 0,
       }
       drag.current = d
       if (touch) {
@@ -437,7 +435,6 @@ export function useLiquidPress({
     },
     onPointerCancel() { cancel() },
     onPointerLeave() { release() },
-    // Starts a press from Enter or Space on the focused element itself.
     onKeyDown(e: KeyboardEvent<HTMLElement>) {
       if (!e.repeat && (e.key === ' ' || e.key === 'Enter') && e.target === e.currentTarget) begin(0)
     },

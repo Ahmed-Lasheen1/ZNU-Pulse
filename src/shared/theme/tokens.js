@@ -46,17 +46,19 @@ export const PRESS_HOVER_PROGRESS = { pill: 0.25, wide: 0.3, card: 0.35, bar: 0.
 export const PRESS_FADE_IN_MS = 700
 export const PRESS_FADE_OUT_MS = 1200
 
-// Drag stretch of a pressed surface (see ui/glass/liquidPress.tsx). It follows the iOS rubber band: pulling a surface by x pixels
-// grows it by (1 - 1 / (x * c / d + 1)) * d, where d is its length along the pull and c is Apple's UIScrollView constant 0.55.
-// Share of that rubber-band growth each surface size uses, and the most it may grow (px) along the pull; how much the
+// Drag stretch of a pressed surface (see ui/glass/liquidPress.tsx). It is a rubber band like iOS's UIScrollView, applied to each axis
+// separately (horizontal pull widens, vertical pull heightens, so the surface never skews): pulling by x pixels along an axis of length d
+// grows it by (1 - 1 / (x * c / d + 1)) * d. The constant c is the initial slope: how closely the surface follows the pointer at first
+// (Apple uses 0.55; lower means more resistance from the first pixel). Growth never reaches d.
+// Share of that rubber-band growth each surface size uses, and the most it may grow (px) along an axis; how much the
 // perpendicular side thins (share of the growth); how much of the growth is a shift toward the pointer (1 keeps the far edge fixed
 // so the grabbed point stays under the pointer, 0 stretches around the centre without moving); how far outside the surface
 // (px) the pointer may go before the surface un-highlights and a release no longer clicks; the pointer travel before a press
 // counts as a drag; and the spring that returns the surface to rest.
-export const PRESS_RUBBER_BAND_C = 0.55
+export const PRESS_RUBBER_BAND_C = 0.25
 export const PRESS_STRETCH_GAIN = { pill: 0.7, wide: 0.8, card: 1, bar: 0.5 }
-export const PRESS_STRETCH_MAX_PX = { pill: 40, wide: 40, card: 36, bar: 14 }
-export const PRESS_STRETCH_SQUASH = 0.25
+export const PRESS_STRETCH_MAX_PX = { pill: 16, wide: 20, card: 18, bar: 8 }
+export const PRESS_STRETCH_SQUASH = 0.15
 export const PRESS_STRETCH_ANCHOR = 1
 export const PRESS_OUTSIDE_MARGIN_PX = 12
 export const PRESS_STRETCH_START_PX = 3
