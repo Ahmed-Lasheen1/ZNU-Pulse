@@ -16,9 +16,10 @@ import { ModuleIcon } from '@/shared/icons/medicalIcons'
 import { FlashcardIcon } from '@/shared/icons/FlashcardIcon'
 import { EmptyBoxIcon } from '@/shared/icons/tool-icons'
 import { FLASHCARD_ACCENT } from '@/shared/theme/accents'
+import { modulePath } from '@/services/content/modules'
 import { plural } from '@/shared/utils/format'
 
-interface BrowseModule { id: string; name: string; icon?: string | null; color: string }
+interface BrowseModule { id: string; slug?: string | null; name: string; icon?: string | null; color: string }
 interface BrowseSubject { id: string; name: string; icon?: string | null; color?: string | null }
 interface BrowseLesson { id: string; title: string }
 interface LessonRow { lesson: BrowseLesson; total: number; due: number; toStudy: number }
@@ -64,7 +65,7 @@ export default function FlashcardsBrowse({
   const modColor = adaptColor(mod.color, dark)
 
   return (
-    <PageShell dark={dark} backFallback={`/module/${mod.id}`} maxWidth={PAGE_MAX_WIDTH}>
+    <PageShell dark={dark} backFallback={modulePath(mod)} maxWidth={PAGE_MAX_WIDTH}>
       {loadError && <ErrorBanner />}
 
       <PageIntro

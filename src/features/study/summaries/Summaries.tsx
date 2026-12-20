@@ -14,7 +14,7 @@ import { SummaryListSkeleton } from '@/shared/ui/feedback/Skeletons'
 import { SummariesBodySkeleton } from '@/shared/ui/feedback/PageSkeletons'
 import EmptyState from '@/shared/ui/feedback/EmptyState'
 import { useModules } from '@/core/contexts'
-import { resolveModule } from '@/services/content/modules'
+import { resolveModule, modulePath } from '@/services/content/modules'
 import { fetchModuleStages } from '@/services/content/moduleStages'
 import { fetchSubjectsForModule } from '@/services/content/subjects'
 import { fetchLessonStageMap, stagesOf, inStage } from '@/services/content/lessonStages'
@@ -26,7 +26,7 @@ import { ModuleIcon, NotesIcon } from '@/shared/icons/medicalIcons'
 import { ConstructionIcon } from '@/shared/icons/tool-icons'
 
 interface SummaryModule {
-  id: string; name: string; icon?: string | null; color: string; status: 'active' | 'completed'
+  id: string; slug?: string | null; name: string; icon?: string | null; color: string; status: 'active' | 'completed'
 }
 interface Summary {
   id: string; title: string; url: string; module_id: string; subject_id?: string | null; lesson_id?: string | null; stages?: string[]
@@ -42,7 +42,7 @@ function ModuleSummaries({ mod, dark, initialStage, initialSummaryId }: {
 }) {
   const pt = getPulseTheme(dark)
   const modColor = adaptColor(mod.color, dark)
-  const goBack = useGoBack(`/module/${mod.id}`)
+  const goBack = useGoBack(modulePath(mod))
   const [summaries, setSummaries] = useState<Summary[]>([])
   const [selected, setSelected] = useState<Summary | null>(null)
   // True when the open summary came from the URL; closing it then leaves the page through history.
@@ -130,7 +130,7 @@ function ModuleSummaries({ mod, dark, initialStage, initialSummaryId }: {
   )
 
   return (
-    <PageShell dark={dark} backFallback={`/module/${mod.id}`} maxWidth={PAGE_MAX_WIDTH}>
+    <PageShell dark={dark} backFallback={modulePath(mod)} maxWidth={PAGE_MAX_WIDTH}>
       <div style={{ textAlign: 'center', padding: '10px 0 24px' }}>
         <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 8 }}>
           <ModuleIcon value={mod.icon} size={44} color={modColor} />
@@ -213,7 +213,7 @@ function ModuleSummaries({ mod, dark, initialStage, initialSummaryId }: {
   )
 }
 
-// Summaries page: resolves the module from the link and shows its summaries.
+// Summaries page: resolves the module from the link (slug or id) and shows its summaries.
 export default function Summaries({ dark }: { dark: boolean }) {
   const { modules, modulesLoaded, modulesError } = useModules() as { modules: SummaryModule[]; modulesLoaded: boolean; modulesError: boolean }
   const params = new URLSearchParams(useLocation().search)

@@ -3,6 +3,7 @@ export type AdminIcon = (props: { color: string; size?: number }) => JSX.Element
 export interface AdminModule {
   id: string
   name: string
+  slug?: string | null
   icon?: string | null
   color: string
   status: 'active' | 'completed'

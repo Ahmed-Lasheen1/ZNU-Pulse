@@ -7,7 +7,7 @@ import { useToast } from '@/shared/ui/feedback/ToastProvider'
 import { useGoBack } from '@/shared/hooks/useGoBack'
 import { useGiveUpTimer } from '@/shared/hooks/useGiveUpTimer'
 import { fetchModuleFlashcards } from '@/services/content/moduleContent'
-import { resolveModule } from '@/services/content/modules'
+import { resolveModule, modulePath } from '@/services/content/modules'
 import { fetchLessonsForModule } from '@/services/content/lessons'
 import { fetchSubjectsForModule } from '@/services/content/subjects'
 import { fetchModuleStages } from '@/services/content/moduleStages'
@@ -18,7 +18,7 @@ import { FLASHCARD_ACCENT } from '@/shared/theme/accents'
 import FlashcardStudy from '@/features/practice/flashcards/FlashcardStudy'
 import FlashcardsBrowse, { type SubjectGroup } from '@/features/practice/flashcards/FlashcardsBrowse'
 
-interface FlashcardModule { id: string; name: string; icon?: string | null; color: string; status: 'active' | 'completed' }
+interface FlashcardModule { id: string; slug?: string | null; name: string; icon?: string | null; color: string; status: 'active' | 'completed' }
 interface FlashcardRow { id: string; lesson_id: string; front: string; back: string; created_at: string; stages?: string[] }
 interface FlashcardLesson { id: string; title: string; subject_id: string }
 interface FlashcardSubject { id: string; name: string; icon?: string | null; color?: string | null }
@@ -34,7 +34,7 @@ function ModuleFlashcards({ mod, dark, stage: initialStage, initialLessonId }: {
 }) {
   const { user } = useAuth() as { user: { id: string } | null }
   const showToast = useToast() as (message: string, type?: 'success' | 'error' | 'info') => void
-  const goBack = useGoBack(`/module/${mod.id}`)
+  const goBack = useGoBack(modulePath(mod))
   const userId = user?.id ?? null
 
   const [cards, setCards] = useState<FlashcardRow[]>([])
@@ -276,7 +276,7 @@ function ModuleFlashcards({ mod, dark, stage: initialStage, initialLessonId }: {
   )
 }
 
-// Flashcards page: resolves the module from the link and shows its lessons.
+// Flashcards page: resolves the module from the link (slug or id) and shows its lessons.
 export default function Flashcards({ dark }: { dark: boolean }) {
   const { modules, modulesLoaded, modulesError } = useModules() as { modules: FlashcardModule[]; modulesLoaded: boolean; modulesError: boolean }
   const params = new URLSearchParams(useLocation().search)

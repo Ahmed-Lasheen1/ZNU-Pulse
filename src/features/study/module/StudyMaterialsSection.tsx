@@ -7,7 +7,8 @@ import SectionHeader from '@/shared/ui/layout/SectionHeader'
 
 interface StudyMaterialsSectionProps {
   dark: boolean
-  moduleId: string
+  // Text that identifies the module in links (its slug, or its id when it has none).
+  moduleKey: string
   presentFileTypes: Set<string>
   driveUrl: string
 }
@@ -23,7 +24,7 @@ interface MaterialCard {
 
 // "Study Materials" section on the module page: a Files card and a University Google Drive card.
 // The Drive URL is validated (http/https only) before it's ever rendered as a clickable card or window.open target.
-export default function StudyMaterialsSection({ dark, moduleId, presentFileTypes, driveUrl }: StudyMaterialsSectionProps) {
+export default function StudyMaterialsSection({ dark, moduleKey, presentFileTypes, driveUrl }: StudyMaterialsSectionProps) {
   const pt = getPulseTheme(dark)
   const navigate = useNavigate()
   const driveUrlIsSafe = !!driveUrl && isSafeExternalUrl(driveUrl)
@@ -33,7 +34,7 @@ export default function StudyMaterialsSection({ dark, moduleId, presentFileTypes
   if (presentFileTypes.size > 0) {
     cards.push({
       key: 'files', Icon: FolderIcon, title: 'Files', hint: 'Explanations, questions, lectures & more',
-      onOpen: () => navigate(`/files?module=${moduleId}`),
+      onOpen: () => navigate(`/files?module=${moduleKey}`),
     })
   }
 

@@ -19,6 +19,7 @@ import { loadSavedActiveExamSummary } from '@/services/exam/activeExam'
 import { fetchSubjectById } from '@/services/content/subjects'
 import { fetchModuleStages } from '@/services/content/moduleStages'
 import { fetchModuleFlashcards } from '@/services/content/moduleContent'
+import { moduleKey, moduleKeyById, modulePath } from '@/services/content/modules'
 import { loadDueCounts, loadReviewTimes } from '@/services/flashcards/progress'
 import { ENTRANCE_PAUSE, LOGO_DELAY } from '@/shared/theme/pulseMotion'
 import { useNow } from '@/shared/hooks/useNow'
@@ -38,7 +39,7 @@ import { fetchHomeAnnouncement, fetchHomeHistory, fetchExamSchedules } from '@/s
 import { ReportGridSkeleton, CardRowsSkeleton } from '@/shared/ui/feedback/Skeletons'
 
 interface HomeModule {
-  id: string; name: string; icon?: string | null; color: string; status: 'active' | 'completed'
+  id: string; slug?: string | null; name: string; icon?: string | null; color: string; status: 'active' | 'completed'
 }
 
 // Entrance settings handed to a card (see cardEntrance below).
@@ -359,7 +360,7 @@ export default function Home({ dark }: { dark: boolean }) {
             title={<span dir="auto">{exam.title}</span>}
             body={exam.moduleName}
             badge={exam.label}
-            onClick={() => navigate(`/schedule?module=${exam.moduleId}&type=exam`)}
+            onClick={() => navigate(`/schedule?module=${moduleKeyById(modules, exam.moduleId)}&type=exam`)}
             delay={entrance.delay}
             instant={entrance.instant}
           />
@@ -378,7 +379,7 @@ export default function Home({ dark }: { dark: boolean }) {
             Icon={ExamIcon}
             title={paused.title}
             body={`${pausedModule?.name ?? 'Module'} · ${paused.answered}/${paused.total} answered`}
-            onClick={() => navigate(paused.moduleId ? `/mcq?module=${paused.moduleId}` : '/mcq')}
+            onClick={() => navigate(paused.moduleId ? `/mcq?module=${moduleKeyById(modules, paused.moduleId)}` : '/mcq')}
             delay={entrance.delay}
             instant={entrance.instant}
           />
@@ -396,7 +397,7 @@ export default function Home({ dark }: { dark: boolean }) {
             Icon={FlashcardIcon}
             title={`${plural(dueByModule[mod.id], 'flashcard')} due`}
             body={mod.name}
-            onClick={() => navigate(`/flashcards?module=${mod.id}`)}
+            onClick={() => navigate(`/flashcards?module=${moduleKey(mod)}`)}
             delay={entrance.delay}
             instant={entrance.instant}
           />
@@ -629,7 +630,7 @@ export default function Home({ dark }: { dark: boolean }) {
                     const modColor = adaptColor(mod.color, dark)
                     return (
                       <LiquidGlassCard key={mod.id} dark={dark} delay={entrance.delay} instant={entrance.instant}
-                        onClick={() => navigate(`/module/${mod.id}`)}
+                        onClick={() => navigate(modulePath(mod))}
                         style={{ borderRadius: 999, padding: '10px 18px 10px 10px', display: 'flex', alignItems: 'center', gap: 14 }}>
                         <div style={{
                           width: 46, height: 46, borderRadius: '50%', flexShrink: 0,
@@ -764,7 +765,7 @@ export default function Home({ dark }: { dark: boolean }) {
                             }}
                           >
                             <LiquidGlassCard dark={dark} delay={0} instant
-                              onClick={() => navigate(`/module/${mod.id}`)}
+                              onClick={() => navigate(modulePath(mod))}
                               style={{
                                 borderRadius: 999, padding: '10px 18px 10px 10px',
                                 display: 'flex', alignItems: 'center', gap: 14, opacity: 0.85,

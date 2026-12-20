@@ -18,13 +18,14 @@ import { useHistoryOverlay } from '@/shared/hooks/useHistoryOverlay'
 import { useBodyScrollLock } from '@/shared/hooks/useBodyScrollLock'
 import { fetchSubjectsForModule } from '@/services/content/subjects'
 import { fetchModuleFiles } from '@/services/content/moduleContent'
-import { selectableModules } from '@/services/content/modules'
+import { selectableModules, findModule } from '@/services/content/modules'
 import { getDriveOrRawUrl, getVideoEmbedUrl, isSafeExternalUrl } from '@/shared/utils/embedUrl'
 import { Z, ON_ACCENT } from '@/shared/theme/tokens'
 import { BookIcon, QuestionMarkIcon, VideoIcon, GraduationCapIcon, DocumentIcon, AudioIcon, FolderIcon } from '@/shared/icons/tool-icons'
 
 interface FilesModule {
   id: string
+  slug?: string | null
   name: string
   icon?: string | null
   color: string
@@ -106,14 +107,20 @@ export default function FilesPage({ dark }: { dark: boolean }) {
   const appliedModuleParamRef = useRef<string | null>(null)
   const openedFileRef = useRef<string | null>(null)
 
-  // Picks the module from the link, or the first selectable one.
+  // Picks the module from the link (slug or id), or the first selectable one.
   useEffect(() => {
     if (moduleParam) {
-      if (appliedModuleParamRef.current !== moduleParam) {
-        appliedModuleParamRef.current = moduleParam
-        setActiveModule(moduleParam)
+      const linked = findModule(modules, moduleParam)
+      if (linked) {
+        if (appliedModuleParamRef.current !== moduleParam) {
+          appliedModuleParamRef.current = moduleParam
+          setActiveModule(linked.id)
+        }
+        return
       }
-    } else if (modulesLoaded && tabModules.length > 0 && !activeModule) {
+      if (!modulesLoaded) return
+    }
+    if (modulesLoaded && tabModules.length > 0 && !activeModule) {
       setActiveModule(tabModules[0].id)
     } else if (modulesLoaded && tabModules.length === 0) {
       setLoading(false)

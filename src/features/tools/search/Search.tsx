@@ -15,12 +15,14 @@ import { ModuleIcon } from '@/shared/icons/medicalIcons'
 import { SearchIcon2, DocumentIcon } from '@/shared/icons/tool-icons'
 import { Building2, FlaskConical, BookOpenText, CalendarDays } from 'lucide-react'
 import { fetchModuleQuestions, fetchModuleFiles, fetchModuleSummaries } from '@/services/content/moduleContent'
+import { modulePath, moduleKeyById } from '@/services/content/modules'
 import { networkFirst } from '@/core/dataCache'
 import { MCQ_ACCENT } from '@/shared/theme/accents'
 import { escapeLikePattern } from '@/shared/utils/format'
 
 interface SearchModule {
   id: string
+  slug?: string | null
   name: string
   icon?: string | null
   color: string
@@ -175,10 +177,10 @@ export default function Search({ dark }: { dark: boolean }) {
     setLoading(false)
   }
 
-  // Navigates to the page or item a search result refers to.
+  // Navigates to the page or item a search result refers to; module links use the slug when one exists.
   function openResult(r: SearchResult) {
-    if (r.type === 'module') return navigate(`/module/${r.id}`)
-    if (r.type === 'file') return navigate(`/files?type=${r.raw.type}&module=${r.raw.module_id}&file=${r.raw.id}`)
+    if (r.type === 'module') return navigate(r.module ? modulePath(r.module) : `/module/${r.id}`)
+    if (r.type === 'file') return navigate(`/files?type=${r.raw.type}&module=${moduleKeyById(modules, r.raw.module_id)}&file=${r.raw.id}`)
     if (r.type === 'question') {
       const q = r.raw
       return navigate('/mcq', {
@@ -191,8 +193,8 @@ export default function Search({ dark }: { dark: boolean }) {
         }
       })
     }
-    if (r.type === 'summary') return navigate(`/summaries?module=${r.raw.module_id}&summary=${r.raw.id}`)
-    if (r.type === 'schedule') return navigate(`/schedule?module=${r.raw.module_id}&type=${r.raw.type}&item=${r.raw.id}`)
+    if (r.type === 'summary') return navigate(`/summaries?module=${moduleKeyById(modules, r.raw.module_id)}&summary=${r.raw.id}`)
+    if (r.type === 'schedule') return navigate(`/schedule?module=${moduleKeyById(modules, r.raw.module_id)}&type=${r.raw.type}&item=${r.raw.id}`)
   }
 
   return (

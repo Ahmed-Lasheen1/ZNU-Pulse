@@ -23,6 +23,49 @@ export async function fetchModulesSorted({ force = false, onRevalidated } = {}) 
 }
 
 /**
+ * Text used for a module in links: its slug when it has one, otherwise its id.
+ * @param {{ id?: string, slug?: string | null } | null | undefined} module
+ * @returns {string}
+ */
+export function moduleKey(module) {
+  return module?.slug || module?.id || ''
+}
+
+/**
+ * Link text for the module with the given id; falls back to the id itself when the module is not in the list.
+ * @param {{ id: string, slug?: string | null }[]} modules
+ * @param {string | null | undefined} id
+ * @returns {string}
+ */
+export function moduleKeyById(modules, id) {
+  return moduleKey(modules.find(m => m.id === id)) || id || ''
+}
+
+/**
+ * Link to a module's page.
+ * @param {{ id?: string, slug?: string | null } | null | undefined} module
+ * @returns {string}
+ */
+export function modulePath(module) {
+  return `/module/${moduleKey(module)}`
+}
+
+/**
+ * Finds a module by slug (any letter case) or by id; null when nothing matches.
+ * @template {{ id: string, slug?: string | null }} T
+ * @param {T[]} modules
+ * @param {string | null | undefined} key
+ * @returns {T | null}
+ */
+export function findModule(modules, key) {
+  if (!key) return null
+  const lower = String(key).toLowerCase()
+  return modules.find(m => m.slug && m.slug.toLowerCase() === lower) ||
+    modules.find(m => m.id === key) ||
+    null
+}
+
+/**
  * Modules offered in page tabs: the active ones, or every module when none is active.
  * @template {{ status?: string }} T
  * @param {T[]} modules
@@ -34,14 +77,14 @@ export function selectableModules(modules) {
 }
 
 /**
- * Module a page opens: the one named in the link, else the first active one, else the first module.
- * @template {{ id: string, status?: string }} T
+ * Module a page opens: the one named in the link (slug or id), else the first active one, else the first module.
+ * @template {{ id: string, slug?: string | null, status?: string }} T
  * @param {T[]} modules
- * @param {string | null | undefined} moduleId
+ * @param {string | null | undefined} moduleKeyParam
  * @returns {T | null}
  */
-export function resolveModule(modules, moduleId) {
-  return (moduleId && modules.find(m => m.id === moduleId)) ||
+export function resolveModule(modules, moduleKeyParam) {
+  return findModule(modules, moduleKeyParam) ||
     modules.find(m => m.status === 'active') ||
     modules[0] ||
     null

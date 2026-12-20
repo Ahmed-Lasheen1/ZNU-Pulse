@@ -13,6 +13,8 @@ import { useToast } from '@/shared/ui/feedback/ToastProvider'
 import { ScheduleIcon, SearchIcon2 } from '@/shared/icons/tool-icons'
 import { ModuleIcon } from '@/shared/icons/medicalIcons'
 import { useDoneState } from '@/shared/hooks/useDoneState'
+import { useModules } from '@/core/contexts'
+import { moduleKeyById } from '@/services/content/modules'
 import { wrapText } from '@/shared/utils/textStyles'
 import { daysFromToday, formatDayHeading } from '@/features/tools/schedule/scheduleDates'
 import { usePlanProgress } from '@/features/tools/schedule/usePlanProgress'
@@ -75,6 +77,9 @@ export default function StudyPlanCard({ dark, schedule, accent, delay, defaultOp
   const accentText = adaptColor(accent, dark)
   const navigate = useNavigate()
   const showToast = useToast() as (message: string, type?: 'success' | 'error' | 'info') => void
+  const { modules } = useModules() as { modules: { id: string; slug?: string | null }[] }
+  // Text that identifies this plan's module in links to other pages.
+  const moduleLinkKey = moduleKeyById(modules, schedule.module_id)
   const items = schedule.items || []
   const hasItems = items.length > 0
   const [open, setOpen] = useState(defaultOpen)
@@ -97,15 +102,15 @@ export default function StudyPlanCard({ dark, schedule, accent, delay, defaultOp
 
   // Opens one summary in the Summaries page.
   function openSummaryPage(summaryId: string) {
-    navigate(`/summaries?module=${schedule.module_id}&summary=${summaryId}`)
+    navigate(`/summaries?module=${moduleLinkKey}&summary=${summaryId}`)
   }
 
   // Opens a tool of an item: practice and flashcards go to their lesson, summaries open directly or via a small picker.
   function openTool(item: PlanItem, kind: PlanLinkKind) {
     const lessonId = itemLessonId(item)
     if (!lessonId) return
-    if (kind === 'practice') { navigate(`/mcq?module=${schedule.module_id}&lesson=${lessonId}`); return }
-    if (kind === 'flashcards') { navigate(`/flashcards?module=${schedule.module_id}&lesson=${lessonId}`); return }
+    if (kind === 'practice') { navigate(`/mcq?module=${moduleLinkKey}&lesson=${lessonId}`); return }
+    if (kind === 'flashcards') { navigate(`/flashcards?module=${moduleLinkKey}&lesson=${lessonId}`); return }
     // Summaries are unknown until the lookups finish, so an early tap is ignored instead of opening an empty picker.
     if (!lookups.loaded) return
     const list = lookups.summariesByLesson[lessonId] || []

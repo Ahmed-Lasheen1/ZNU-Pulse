@@ -7,6 +7,7 @@ import { StudySessionSkeleton } from '@/shared/ui/feedback/PageSkeletons'
 import { useStudyFontScale } from '@/shared/hooks/useStudyFontScale'
 import { useGiveUpTimer } from '@/shared/hooks/useGiveUpTimer'
 import { fetchModuleStages } from '@/services/content/moduleStages'
+import { findModule, modulePath } from '@/services/content/modules'
 import { fetchAllSubjects } from '@/services/content/subjects'
 import { fetchAllLessons } from '@/services/content/lessons'
 import { fetchModuleAnswerKeys, fetchModuleQuestions, pruneModuleCaches } from '@/services/content/moduleContent'
@@ -155,8 +156,12 @@ export default function MCQ({ dark }: { dark: boolean }) {
 
   // Returns to the page that linked here, or to the module page when this was a direct link.
   function leaveToOrigin() {
-    if (canGoBackRef.current) navigate(-1)
-    else navigate(activeModule ? `/module/${activeModule}` : '/', { replace: true })
+    if (canGoBackRef.current) {
+      navigate(-1)
+      return
+    }
+    const current = modules.find((m: any) => m.id === activeModule)
+    navigate(current ? modulePath(current) : activeModule ? `/module/${activeModule}` : '/', { replace: true })
   }
 
   useEffect(() => {
@@ -183,6 +188,7 @@ export default function MCQ({ dark }: { dark: boolean }) {
     }
   }, [])
 
+  // Picks the module from the link (slug or id), else the first active one.
   useEffect(() => {
     if (!modulesLoaded) return
     if (modules.length === 0) {
@@ -191,8 +197,7 @@ export default function MCQ({ dark }: { dark: boolean }) {
     }
     if (activeModule) return
     const params = new URLSearchParams(location.search)
-    const moduleParam = params.get('module')
-    const fromLink = moduleParam && modules.find((m: any) => m.id === moduleParam)
+    const fromLink = findModule(modules, params.get('module'))
     if (fromLink) { setActiveModule(fromLink.id); return }
     const active = modules.find((m: any) => m.status === 'active')
     setActiveModule(active ? active.id : modules[0].id)

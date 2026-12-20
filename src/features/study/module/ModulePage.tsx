@@ -16,6 +16,7 @@ import ErrorBanner from '@/shared/ui/feedback/ErrorBanner'
 import { SummaryOverlay } from '@/features/study/summaries'
 import { SimulatorCard } from '@/features/practice'
 import { useModules } from '@/core/contexts'
+import { findModule, moduleKey, modulePath } from '@/services/content/modules'
 import { fetchModuleStages, stageMetaFrom } from '@/services/content/moduleStages'
 import { fetchSubjectsForModule } from '@/services/content/subjects'
 import { fetchLessonsForModule } from '@/services/content/lessons'
@@ -31,7 +32,7 @@ import { FlashcardIcon } from '@/shared/icons/FlashcardIcon'
 import { MCQ_ACCENT, FLASHCARD_ACCENT } from '@/shared/theme/accents'
 
 interface PageModule {
-  id: string; name: string; icon?: string | null; color: string; status: 'active' | 'completed'
+  id: string; slug?: string | null; name: string; icon?: string | null; color: string; status: 'active' | 'completed'
 }
 interface PageSubject { id: string; module_id: string; name: string; icon?: string | null; color?: string | null }
 interface PageLesson { id: string; title: string; icon?: string | null; subject_id: string }
@@ -43,11 +44,14 @@ interface SimulatorRow { stage: string; subject_id: string; question_count: numb
 // Module page: stage tabs, study by lesson, materials, simulator, and the summaries, flashcards and practice cards (each only when it has content).
 export default function ModulePage({ dark }: { dark: boolean }) {
   const pt = getPulseTheme(dark)
-  const { moduleId } = useParams()
+  // The address holds the module's slug (or its id on older links).
+  const { moduleId: moduleParam } = useParams()
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const { modules, modulesLoaded, modulesError } = useModules() as { modules: PageModule[]; modulesLoaded: boolean; modulesError: boolean }
-  const module = modules.find(m => m.id === moduleId) || null
+  const module = findModule(modules, moduleParam)
+  // Real id used for data loading and storage; undefined until the module list has loaded.
+  const moduleId = module?.id
 
   // Text and icon colors adjusted for the current mode (fills keep the original).
   const modColor = module ? adaptColor(module.color, dark) : pt.cobalt
@@ -69,7 +73,7 @@ export default function ModulePage({ dark }: { dark: boolean }) {
 
   useHistoryOverlay(!!selectedSummary, () => setSelectedSummary(null))
 
-  const offlineStatus = useModuleOfflineStatus(moduleId as string)
+  const offlineStatus = useModuleOfflineStatus(moduleId ?? '')
 
   // Memoized so the stage tabs keep a stable identity between renders.
   const visibleExamStages = useMemo(() => {
@@ -90,6 +94,14 @@ export default function ModulePage({ dark }: { dark: boolean }) {
     : requestedStage
   const stageActive = activeStage !== 'all'
 
+  // Replaces an id-based address with the module's slug address, keeping the query string.
+  useEffect(() => {
+    if (!module?.slug || moduleParam === module.slug) return
+    const search = searchParams.toString()
+    navigate({ pathname: modulePath(module), search: search ? `?${search}` : '' }, { replace: true })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [module?.slug, moduleParam])
+
   // Loads the Google Drive link setting.
   useEffect(() => {
     let ignore = false
@@ -99,6 +111,7 @@ export default function ModulePage({ dark }: { dark: boolean }) {
 
   // Loads the module's stages, subjects, lessons, simulator settings, facets and summaries.
   useEffect(() => {
+    if (!moduleId) return
     let ignore = false
 
     setContentLoaded(false)
@@ -106,25 +119,25 @@ export default function ModulePage({ dark }: { dark: boolean }) {
     setSummaries([])
     setSimRows([])
 
-    fetchModuleStages(moduleId!).then(result => { if (!ignore) setExamStages(result) })
+    fetchModuleStages(moduleId).then(result => { if (!ignore) setExamStages(result) })
 
-    fetchSubjectsForModule(moduleId!).then(({ subjects, error }) => {
+    fetchSubjectsForModule(moduleId).then(({ subjects, error }) => {
       if (ignore) return
       setSubjects(subjects)
       if (error) setLoadError(true)
     })
 
-    fetchLessonsForModule(moduleId!).then(({ lessons, error }) => {
+    fetchLessonsForModule(moduleId).then(({ lessons, error }) => {
       if (ignore) return
       setLessons(lessons)
       if (error) setLoadError(true)
     })
 
-    fetchSimulatorConfig(moduleId!).then(({ rows }) => { if (!ignore) setSimRows(rows as SimulatorRow[]) })
+    fetchSimulatorConfig(moduleId).then(({ rows }) => { if (!ignore) setSimRows(rows as SimulatorRow[]) })
 
     Promise.all([
-      fetchModuleFacets(moduleId!),
-      fetchModuleSummaries(moduleId!),
+      fetchModuleFacets(moduleId),
+      fetchModuleSummaries(moduleId),
       fetchLessonStageMap(),
     ]).then(([facetsRes, summariesRes, stageMapRes]) => {
       if (ignore) return
@@ -142,10 +155,10 @@ export default function ModulePage({ dark }: { dark: boolean }) {
   useEffect(() => {
     let ignore = false
     setSimStats({ total: 0, subjects: 0 })
-    if (!stageActive) return
+    if (!stageActive || !moduleId) return
     const stageRows = simRows.filter(r => r.stage === activeStage && r.question_count > 0)
     if (stageRows.length === 0) return
-    fetchModuleQuestions(moduleId!).then(({ data }) => {
+    fetchModuleQuestions(moduleId).then(({ data }) => {
       if (ignore) return
       const questions = data || []
       let total = 0
@@ -172,6 +185,9 @@ export default function ModulePage({ dark }: { dark: boolean }) {
   if (selectedSummary) return (
     <SummaryOverlay dark={dark} onBack={() => setSelectedSummary(null)} title={selectedSummary.title} url={getPreviewUrl(selectedSummary.url)} />
   )
+
+  // Text used for this module in links to other pages.
+  const linkKey = moduleKey(module)
 
   // True when an item belongs to the active stage.
   const here = (row: any) => inStage(row, activeStage, stageMap)
@@ -216,19 +232,19 @@ export default function ModulePage({ dark }: { dark: boolean }) {
   // Opens the summary list, or the only summary of the stage directly.
   function openSummaries() {
     if (stageActive && stageSummaries.length === 1) { setSelectedSummary(stageSummaries[0]); return }
-    navigate(`/summaries?module=${moduleId}${stageActive ? `&stage=${activeStage}` : ''}`)
+    navigate(`/summaries?module=${linkKey}${stageActive ? `&stage=${activeStage}` : ''}`)
   }
   // Opens the MCQ bank for this module and stage.
   function openPractice() {
-    navigate(`/mcq?module=${moduleId}${stageActive ? `&stage=${activeStage}` : ''}`)
+    navigate(`/mcq?module=${linkKey}${stageActive ? `&stage=${activeStage}` : ''}`)
   }
   // Opens the flashcards lesson list for this module and stage.
   function openFlashcards() {
-    navigate(`/flashcards?module=${moduleId}${stageActive ? `&stage=${activeStage}` : ''}`)
+    navigate(`/flashcards?module=${linkKey}${stageActive ? `&stage=${activeStage}` : ''}`)
   }
   // Starts the exam simulator of the active stage.
   function openSimulator() {
-    navigate(`/mcq?module=${moduleId}&stage=${activeStage}&simulator=1`)
+    navigate(`/mcq?module=${linkKey}&stage=${activeStage}&simulator=1`)
   }
 
   const simulatorVisible = stageActive && simStats.total > 0 && hasQuestions
@@ -293,7 +309,8 @@ export default function ModulePage({ dark }: { dark: boolean }) {
         <>
           <StudyByLessonSection
             dark={dark}
-            moduleId={moduleId as string}
+            moduleId={module.id}
+            moduleKey={linkKey}
             stage={stageActive ? activeStage : null}
             subjects={subjects}
             lessons={visibleLessons}
@@ -303,7 +320,7 @@ export default function ModulePage({ dark }: { dark: boolean }) {
             onOpenSummary={setSelectedSummary}
           />
 
-          <StudyMaterialsSection dark={dark} moduleId={moduleId as string} presentFileTypes={presentFileTypes} driveUrl={driveUrl} />
+          <StudyMaterialsSection dark={dark} moduleKey={linkKey} presentFileTypes={presentFileTypes} driveUrl={driveUrl} />
         </>
       )}
 

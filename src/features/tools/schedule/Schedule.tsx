@@ -16,7 +16,7 @@ import { useToast } from '@/shared/ui/feedback/ToastProvider'
 import { cachedSnapshot } from '@/core/dataCache'
 import { getDriveOrRawUrl } from '@/shared/utils/embedUrl'
 import { useModules } from '@/core/contexts'
-import { selectableModules } from '@/services/content/modules'
+import { selectableModules, findModule } from '@/services/content/modules'
 import { useHistoryOverlay } from '@/shared/hooks/useHistoryOverlay'
 import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion'
 import { ScheduleIcon, EmptyBoxIcon } from '@/shared/icons/tool-icons'
@@ -40,6 +40,7 @@ const FINISHED_SORT_BASE = 1e14
 
 interface ScheduleModule {
   id: string
+  slug?: string | null
   name: string
   icon?: string | null
   color: string
@@ -100,12 +101,13 @@ export default function Schedule({ dark }: { dark: boolean }) {
     ? [...baseModules, currentModule]
     : baseModules
 
-  // Picks the module from the link, or the first selectable one.
+  // Picks the module from the link (slug or id), or the first selectable one.
   useEffect(() => {
-    if (moduleParam && modules.some(m => m.id === moduleParam)) {
+    const linked = findModule(modules, moduleParam)
+    if (linked) {
       if (appliedModuleParamRef.current !== moduleParam) {
         appliedModuleParamRef.current = moduleParam
-        setActiveModule(moduleParam)
+        setActiveModule(linked.id)
       }
       return
     }
