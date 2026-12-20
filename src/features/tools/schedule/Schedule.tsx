@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { useLocation } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { supabase } from '@/core/supabase'
 import { getPulseTheme, ON_BACKGROUND } from '@/shared/theme/premiumTheme'
 import ErrorBanner from '@/shared/ui/feedback/ErrorBanner'
@@ -16,7 +16,8 @@ import { useToast } from '@/shared/ui/feedback/ToastProvider'
 import { cachedSnapshot } from '@/core/dataCache'
 import { getDriveOrRawUrl } from '@/shared/utils/embedUrl'
 import { useModules } from '@/core/contexts'
-import { selectableModules, findModule } from '@/services/content/modules'
+import { selectableModules, findModule, moduleKeyById, modulePagePath } from '@/services/content/modules'
+import { useModuleRoute } from '@/services/content/useModuleRoute'
 import { useHistoryOverlay } from '@/shared/hooks/useHistoryOverlay'
 import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion'
 import { ScheduleIcon, EmptyBoxIcon } from '@/shared/icons/tool-icons'
@@ -68,6 +69,7 @@ function examSortKey(exam: ScheduleRow, now: number) {
 export default function Schedule({ dark }: { dark: boolean }) {
   const pt = getPulseTheme(dark)
   const location = useLocation()
+  const navigate = useNavigate()
   const reduced = usePrefersReducedMotion()
   const showToast = useToast() as (message: string, type?: 'success' | 'error' | 'info') => void
   const { modules, modulesLoaded, modulesError } = useModules() as {
@@ -78,8 +80,9 @@ export default function Schedule({ dark }: { dark: boolean }) {
   const [schedules, setSchedules] = useState<ScheduleRow[]>([])
   const [activeModule, setActiveModule] = useState<string | null>(null)
 
+  // Module named by the address ("/schedule/slug"); the older "?module=" form is still read.
+  const moduleParam = useModuleRoute().moduleKey
   const params = new URLSearchParams(location.search)
-  const moduleParam = params.get('module')
   const typeParam = params.get('type')
   const itemParam = params.get('item')
 
@@ -101,7 +104,7 @@ export default function Schedule({ dark }: { dark: boolean }) {
     ? [...baseModules, currentModule]
     : baseModules
 
-  // Picks the module from the link (slug or id), or the first selectable one.
+  // Picks the module from the address (slug or id), or the first selectable one.
   useEffect(() => {
     const linked = findModule(modules, moduleParam)
     if (linked) {
@@ -178,6 +181,16 @@ export default function Schedule({ dark }: { dark: boolean }) {
     setViewer(sch)
   }
 
+  // Switches module and rewrites the address so it names the chosen module; the selected type stays in the link.
+  function selectModule(id: string | null) {
+    if (!id) return
+    setActiveModule(id)
+    navigate(
+      modulePagePath('schedule', moduleKeyById(modules, id), { params: { type: activeType === 'exam' ? 'exam' : null } }),
+      { replace: true }
+    )
+  }
+
   // Only the selected module's schedules are shown, so a failed load never leaks another module's rows.
   const filtered = schedules.filter(s => s.module_id === activeModule && s.type === activeType)
   const sortNow = Date.now()
@@ -205,7 +218,7 @@ export default function Schedule({ dark }: { dark: boolean }) {
       <TabRow
         items={tabModules.map(m => ({ value: m.id, label: m.name, icon: m.icon, color: m.color, completed: m.status === 'completed' }))}
         active={activeModule}
-        onSelect={setActiveModule}
+        onSelect={selectModule}
         dark={dark}
         style={{ justifyContent: 'center', marginBottom: SECTION_GAP }}
       />

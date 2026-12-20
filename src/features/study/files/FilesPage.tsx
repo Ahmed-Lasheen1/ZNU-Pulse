@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { useLocation } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { getPulseTheme, pulseType, ON_BACKGROUND } from '@/shared/theme/premiumTheme'
 import { useModules } from '@/core/contexts'
 import ErrorBanner from '@/shared/ui/feedback/ErrorBanner'
@@ -18,7 +18,8 @@ import { useHistoryOverlay } from '@/shared/hooks/useHistoryOverlay'
 import { useBodyScrollLock } from '@/shared/hooks/useBodyScrollLock'
 import { fetchSubjectsForModule } from '@/services/content/subjects'
 import { fetchModuleFiles } from '@/services/content/moduleContent'
-import { selectableModules, findModule } from '@/services/content/modules'
+import { selectableModules, findModule, moduleKey, modulePagePath } from '@/services/content/modules'
+import { useModuleRoute } from '@/services/content/useModuleRoute'
 import { getDriveOrRawUrl, getVideoEmbedUrl, isSafeExternalUrl } from '@/shared/utils/embedUrl'
 import { Z, ON_ACCENT } from '@/shared/theme/tokens'
 import { BookIcon, QuestionMarkIcon, VideoIcon, GraduationCapIcon, DocumentIcon, AudioIcon, FolderIcon } from '@/shared/icons/tool-icons'
@@ -94,8 +95,10 @@ export default function FilesPage({ dark }: { dark: boolean }) {
   const [viewer, setViewer] = useState<FileRow | null>(null)
   const [loadError, setLoadError] = useState(false)
   const location = useLocation()
+  const navigate = useNavigate()
+  // Module named by the address ("/files/slug"); the older "?module=" form is still read.
+  const moduleParam = useModuleRoute().moduleKey
   const params = new URLSearchParams(location.search)
-  const moduleParam = params.get('module')
   const typeParam = params.get('type')
   const fileParam = params.get('file')
   const typeMeta = activeType ? TYPE_META[activeType] : null
@@ -107,7 +110,7 @@ export default function FilesPage({ dark }: { dark: boolean }) {
   const appliedModuleParamRef = useRef<string | null>(null)
   const openedFileRef = useRef<string | null>(null)
 
-  // Picks the module from the link (slug or id), or the first selectable one.
+  // Picks the module from the address (slug or id), or the first selectable one.
   useEffect(() => {
     if (moduleParam) {
       const linked = findModule(modules, moduleParam)
@@ -183,6 +186,16 @@ export default function FilesPage({ dark }: { dark: boolean }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fileParam, files])
 
+  // Switches module: resets the filters and rewrites the address so it names the chosen module.
+  function selectModule(id: string | null) {
+    if (!id) return
+    setActiveModule(id)
+    setActiveSubject('all')
+    setActiveType(null)
+    const next = modules.find(m => m.id === id)
+    if (next) navigate(modulePagePath('files', moduleKey(next)), { replace: true })
+  }
+
   const filtered = files.filter(f => {
     const typeMatch = f.type === activeType
     const subjectMatch = activeSubject === 'all' || f.subject_id === activeSubject
@@ -224,7 +237,7 @@ export default function FilesPage({ dark }: { dark: boolean }) {
       <TabRow
         items={tabModules.map(m => ({ value: m.id, label: m.name, icon: m.icon, color: m.color, completed: m.status === 'completed' }))}
         active={activeModule}
-        onSelect={(id) => { setActiveModule(id); setActiveSubject('all'); setActiveType(null) }}
+        onSelect={selectModule}
         dark={dark}
       />
 

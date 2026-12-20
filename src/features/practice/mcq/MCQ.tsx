@@ -8,6 +8,7 @@ import { useStudyFontScale } from '@/shared/hooks/useStudyFontScale'
 import { useGiveUpTimer } from '@/shared/hooks/useGiveUpTimer'
 import { fetchModuleStages } from '@/services/content/moduleStages'
 import { findModule, modulePath } from '@/services/content/modules'
+import { useModuleRoute } from '@/services/content/useModuleRoute'
 import { fetchAllSubjects } from '@/services/content/subjects'
 import { fetchAllLessons } from '@/services/content/lessons'
 import { fetchModuleAnswerKeys, fetchModuleQuestions, pruneModuleCaches } from '@/services/content/moduleContent'
@@ -73,6 +74,8 @@ export default function MCQ({ dark }: { dark: boolean }) {
   const { modules, modulesLoaded, modulesError } = useModules() as any
   const location = useLocation()
   const navigate = useNavigate()
+  // Module and stage named by the address ("/mcq/slug/stage").
+  const route = useModuleRoute()
   const showToast = useToast() as (message: string, type?: 'success' | 'error' | 'info') => void
 
   const [subjects, setSubjects] = useState<any[]>([])
@@ -81,10 +84,7 @@ export default function MCQ({ dark }: { dark: boolean }) {
   const [simRows, setSimRows] = useState<any[]>([])
   const [simLoaded, setSimLoaded] = useState(false)
   const [activeModule, setActiveModule] = useState<string | null>(null)
-  const [activeStage, setActiveStage] = useState(() => {
-    const params = new URLSearchParams(location.search)
-    return params.get('stage') || 'all'
-  })
+  const [activeStage, setActiveStage] = useState(() => route.stage || 'all')
   const [activeSubject, setActiveSubject] = useState('all')
   const [stages, setStages] = useState<any[]>([])
   const [lessonStageMap, setLessonStageMap] = useState<Record<string, string[]>>({})
@@ -188,7 +188,7 @@ export default function MCQ({ dark }: { dark: boolean }) {
     }
   }, [])
 
-  // Picks the module from the link (slug or id), else the first active one.
+  // Picks the module from the address (slug or id), else the first active one.
   useEffect(() => {
     if (!modulesLoaded) return
     if (modules.length === 0) {
@@ -196,8 +196,7 @@ export default function MCQ({ dark }: { dark: boolean }) {
       return
     }
     if (activeModule) return
-    const params = new URLSearchParams(location.search)
-    const fromLink = findModule(modules, params.get('module'))
+    const fromLink = findModule(modules, route.moduleKey)
     if (fromLink) { setActiveModule(fromLink.id); return }
     const active = modules.find((m: any) => m.status === 'active')
     setActiveModule(active ? active.id : modules[0].id)

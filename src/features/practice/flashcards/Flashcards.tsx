@@ -8,6 +8,7 @@ import { useGoBack } from '@/shared/hooks/useGoBack'
 import { useGiveUpTimer } from '@/shared/hooks/useGiveUpTimer'
 import { fetchModuleFlashcards } from '@/services/content/moduleContent'
 import { resolveModule, modulePath } from '@/services/content/modules'
+import { useModuleRoute } from '@/services/content/useModuleRoute'
 import { fetchLessonsForModule } from '@/services/content/lessons'
 import { fetchSubjectsForModule } from '@/services/content/subjects'
 import { fetchModuleStages } from '@/services/content/moduleStages'
@@ -276,19 +277,20 @@ function ModuleFlashcards({ mod, dark, stage: initialStage, initialLessonId }: {
   )
 }
 
-// Flashcards page: resolves the module from the link (slug or id) and shows its lessons.
+// Flashcards page: resolves the module from the address ("/flashcards/slug/stage") and shows its lessons.
 export default function Flashcards({ dark }: { dark: boolean }) {
   const { modules, modulesLoaded, modulesError } = useModules() as { modules: FlashcardModule[]; modulesLoaded: boolean; modulesError: boolean }
-  const params = new URLSearchParams(useLocation().search)
-  const resolvedModule = resolveModule(modules, params.get('module'))
+  const route = useModuleRoute()
+  const lessonParam = new URLSearchParams(useLocation().search).get('lesson')
+  const resolvedModule = resolveModule(modules, route.moduleKey)
 
   if (resolvedModule) return (
     <ModuleFlashcards
       key={resolvedModule.id}
       mod={resolvedModule}
       dark={dark}
-      stage={params.get('stage') || 'all'}
-      initialLessonId={params.get('lesson') || undefined}
+      stage={route.stage || 'all'}
+      initialLessonId={lessonParam || undefined}
     />
   )
 

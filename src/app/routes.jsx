@@ -55,11 +55,17 @@ function PulseCheckRedirect() {
 }
 
 // All routed pages inside the error boundary; each lazy page has its own skeleton fallback.
-// The module page answers "/:moduleKey/:stage?"; fixed pages win over it because their segments are static,
-// and module slugs can never equal a fixed page name (see RESERVED_MODULE_SLUGS).
+// Module sub-pages answer "/page" and "/page/:moduleKey/:stage?"; the module page answers "/:moduleKey/:stage?".
+// Fixed pages win over the module page because their segments are static, and module slugs can never
+// equal a fixed page name (see RESERVED_MODULE_SLUGS).
 export function RoutedContent({ dark }) {
   const location = useLocation()
   const modulePage = <Lazy fallback={<ModulePageSkeleton dark={dark} />}><Pages.ModulePage dark={dark} /></Lazy>
+  const mcqPage = <Lazy fallback={<McqPageSkeleton dark={dark} />}><Pages.MCQ dark={dark} /></Lazy>
+  const flashcardsPage = <Lazy fallback={<FlashcardsPageSkeleton dark={dark} />}><Pages.Flashcards dark={dark} /></Lazy>
+  const summariesPage = <Lazy fallback={<SummariesPageSkeleton dark={dark} />}><Pages.Summaries dark={dark} /></Lazy>
+  const filesPage = <Lazy fallback={<FilesPageSkeleton dark={dark} />}><Pages.FilesPage dark={dark} /></Lazy>
+  const schedulePage = <Lazy fallback={<SchedulePageSkeleton dark={dark} />}><Pages.Schedule dark={dark} /></Lazy>
   return (
     <ErrorBoundary resetKey={location.pathname}>
       <RouteTransition>
@@ -68,12 +74,17 @@ export function RoutedContent({ dark }) {
           <Route path="/module/:moduleKey" element={modulePage} />
           <Route path="/module/:moduleKey/stage/:stage" element={<StageRedirect />} />
           <Route path="/checklist" element={<Lazy fallback={<ChecklistPageSkeleton dark={dark} />}><Pages.Checklist dark={dark} /></Lazy>} />
-          <Route path="/schedule" element={<Lazy fallback={<SchedulePageSkeleton dark={dark} />}><Pages.Schedule dark={dark} /></Lazy>} />
-          <Route path="/files" element={<Lazy fallback={<FilesPageSkeleton dark={dark} />}><Pages.FilesPage dark={dark} /></Lazy>} />
-          <Route path="/summaries" element={<Lazy fallback={<SummariesPageSkeleton dark={dark} />}><Pages.Summaries dark={dark} /></Lazy>} />
+          <Route path="/schedule" element={schedulePage} />
+          <Route path="/schedule/:moduleKey/:stage?" element={schedulePage} />
+          <Route path="/files" element={filesPage} />
+          <Route path="/files/:moduleKey/:stage?" element={filesPage} />
+          <Route path="/summaries" element={summariesPage} />
+          <Route path="/summaries/:moduleKey/:stage?" element={summariesPage} />
           <Route path="/admin" element={<Lazy fallback={<AdminPageSkeleton dark={dark} />}><Admin dark={dark} /></Lazy>} />
-          <Route path="/mcq" element={<Lazy fallback={<McqPageSkeleton dark={dark} />}><Pages.MCQ dark={dark} /></Lazy>} />
-          <Route path="/flashcards" element={<Lazy fallback={<FlashcardsPageSkeleton dark={dark} />}><Pages.Flashcards dark={dark} /></Lazy>} />
+          <Route path="/mcq" element={mcqPage} />
+          <Route path="/mcq/:moduleKey/:stage?" element={mcqPage} />
+          <Route path="/flashcards" element={flashcardsPage} />
+          <Route path="/flashcards/:moduleKey/:stage?" element={flashcardsPage} />
           <Route path="/review" element={<Lazy fallback={<ReviewPageSkeleton dark={dark} />}><Pages.Review dark={dark} /></Lazy>} />
           <Route path="/auth" element={<Lazy fallback={<AuthSkeleton />}><Pages.Auth dark={dark} /></Lazy>} />
           <Route path="/reset-password" element={<Lazy fallback={<AuthSkeleton />}><Pages.ResetPassword dark={dark} /></Lazy>} />

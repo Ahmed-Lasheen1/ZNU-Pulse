@@ -49,18 +49,30 @@ export function moduleKeyById(modules, id) {
 }
 
 /**
- * Link to a module's page, optionally on an exam stage: "/slug" or "/slug/stage".
- * A module without a slug keeps the older "/module/id" form, with the stage as a query.
+ * Address of a module's own page: "/slug", or "/slug/stage" on an exam stage.
  * @param {{ id?: string, slug?: string | null } | null | undefined} module
  * @param {string | null} [stage]
  * @returns {string}
  */
 export function modulePath(module, stage) {
-  if (module?.slug) {
-    return stage ? `/${module.slug}/${encodeURIComponent(stage)}` : `/${module.slug}`
-  }
-  const base = `/module/${module?.id ?? ''}`
-  return stage ? `${base}?stage=${encodeURIComponent(stage)}` : base
+  const base = `/${encodeURIComponent(moduleKey(module))}`
+  return stage ? `${base}/${encodeURIComponent(stage)}` : base
+}
+
+/**
+ * Address of a module sub-page: "/page/slug", "/page/slug/stage", plus an optional query ("/mcq/neuro/end_module?lesson=5").
+ * Empty query values and the "all" stage are left out.
+ * @param {string} page
+ * @param {string} key Module slug or id.
+ * @param {{ stage?: string | null, params?: Record<string, string | null | undefined> }} [options]
+ * @returns {string}
+ */
+export function modulePagePath(page, key, { stage, params } = {}) {
+  const stagePart = stage && stage !== 'all' ? `/${encodeURIComponent(stage)}` : ''
+  const query = new URLSearchParams()
+  Object.entries(params || {}).forEach(([name, value]) => { if (value) query.set(name, value) })
+  const text = query.toString()
+  return `/${page}/${encodeURIComponent(key)}${stagePart}${text ? `?${text}` : ''}`
 }
 
 /**

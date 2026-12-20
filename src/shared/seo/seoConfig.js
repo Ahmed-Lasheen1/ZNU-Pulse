@@ -49,6 +49,9 @@ const NOINDEX_PAGES = {
   '/flashcards': { title: 'Flashcards | ZNU Pulse', robots: 'noindex' },
 }
 
+// Pages that also exist per module as "/page/slug/stage"; those addresses are never indexed.
+const MODULE_SUBPAGES = ['/mcq', '/schedule', '/files', '/summaries', '/flashcards']
+
 const INDEX_ROBOTS = 'index, follow, max-image-preview:large'
 
 // Removes a trailing slash (except for the home page) so each page has one canonical form.
@@ -57,6 +60,7 @@ function normalizePath(pathname) {
 }
 
 // Returns title, description, robots and canonical URL for a route.
+// A module sub-page takes its page's title and points its canonical URL at the plain page.
 // Any other path is noindex: it is either a module page (which sets its own title once the module loads) or a missing page.
 export function seoForPath(pathname) {
   const path = normalizePath(pathname)
@@ -74,6 +78,17 @@ export function seoForPath(pathname) {
   const hidden = NOINDEX_PAGES[path]
   if (hidden) {
     return { title: hidden.title, description: HOME_DESCRIPTION, robots: hidden.robots, canonical: `${SITE_URL}${path}` }
+  }
+
+  const base = `/${path.split('/')[1] || ''}`
+  if (MODULE_SUBPAGES.includes(base)) {
+    const parent = INDEXABLE_PAGES[base] || NOINDEX_PAGES[base]
+    return {
+      title: parent.title,
+      description: parent.description || HOME_DESCRIPTION,
+      robots: 'noindex',
+      canonical: `${SITE_URL}${base}`,
+    }
   }
 
   return { title: SITE_NAME, description: HOME_DESCRIPTION, robots: 'noindex', canonical: `${SITE_URL}/` }

@@ -26,6 +26,12 @@
       ]
     },
     {
+      "source": "/(files|summaries|flashcards|mcq|schedule)/:path+",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex" }
+      ]
+    },
+    {
       "source": "/module/:path*",
       "headers": [
         { "key": "X-Robots-Tag", "value": "noindex" }

@@ -2,8 +2,8 @@ import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, ty
 import { animate } from 'framer-motion'
 import {
   PRESS_SCALE, PRESS_MIN_MS, PRESS_MOVE_CANCEL_PX, PRESS_TOUCH_HOLD_MS, PRESS_HOVER_PROGRESS, PRESS_FADE_IN_MS, PRESS_FADE_OUT_MS,
-  PRESS_STRETCH_MAX_PX, PRESS_STRETCH_RESISTANCE_PX, PRESS_STRETCH_MAX_RATIO, PRESS_STRETCH_SQUASH, PRESS_STRETCH_START_PX,
-  PRESS_STRETCH_SPRING,
+  PRESS_RUBBER_BAND_C, PRESS_STRETCH_GAIN, PRESS_STRETCH_MAX_PX, PRESS_STRETCH_SQUASH, PRESS_STRETCH_ANCHOR,
+  PRESS_OUTSIDE_MARGIN_PX, PRESS_STRETCH_START_PX, PRESS_STRETCH_SPRING,
 } from '@/shared/theme/tokens'
 
 // Surface size of a pressable element: small pill, wide row or button, or large card.
@@ -171,44 +171,48 @@ interface StretchDrag {
   startY: number
   lastX: number
   lastY: number
+  // Where the surface was when the press began, used to tell whether the pointer has left it.
+  rect: DOMRect
   width: number
   height: number
+  gain: number
   maxPx: number
   // A mouse drag is ready at once; a finger must first rest on the surface for PRESS_TOUCH_HOLD_MS (until then a swipe scrolls).
   armed: boolean
   dragging: boolean
+  // True while the pointer is outside the surface: it is un-highlighted and a release there does not click.
+  outside: boolean
   // Pull from the press point to the pointer: its length and its direction (unit vector).
   dist: number
   cos: number
   sin: number
 }
 
-// Most a surface may grow along the pulled line, read from its size class.
-function stretchMaxPx(el: HTMLElement) {
-  if (el.classList.contains('liquid-press-bar')) return PRESS_STRETCH_MAX_PX.bar
-  if (el.classList.contains('liquid-press-card')) return PRESS_STRETCH_MAX_PX.card
-  if (el.classList.contains('liquid-press-wide')) return PRESS_STRETCH_MAX_PX.wide
-  return PRESS_STRETCH_MAX_PX.pill
+// Settings of a surface's size class: the share of the rubber band it uses and the most it may grow.
+function stretchSettings(el: HTMLElement) {
+  if (el.classList.contains('liquid-press-bar')) return { gain: PRESS_STRETCH_GAIN.bar, maxPx: PRESS_STRETCH_MAX_PX.bar }
+  if (el.classList.contains('liquid-press-card')) return { gain: PRESS_STRETCH_GAIN.card, maxPx: PRESS_STRETCH_MAX_PX.card }
+  if (el.classList.contains('liquid-press-wide')) return { gain: PRESS_STRETCH_GAIN.wide, maxPx: PRESS_STRETCH_MAX_PX.wide }
+  return { gain: PRESS_STRETCH_GAIN.pill, maxPx: PRESS_STRETCH_MAX_PX.pill }
 }
 
-// Growth in pixels for a pull: little at first (resistance), approaching `maxPx` the further it is pulled.
-function pulledGrowth(distance: number, maxPx: number) {
-  return (maxPx * distance) / (distance + PRESS_STRETCH_RESISTANCE_PX)
-}
-
-// Stretches the surface along the pulled line, around its own centre, so it never moves: a rotated stretch
-// R(θ)·diag(s, p)·R(-θ) written as one matrix. `s` grows along the line by the pulled growth divided by the surface's length along that
-// line, `p` thins the perpendicular side a little. `t` is 1 while dragging and runs through the return spring on release;
-// it dips below 0 on the way, which squashes the surface along the line and gives the wobble.
+// Stretches the surface along the line the pointer was pulled, like pulling a sheet: the iOS rubber band (UIScrollView)
+// gives the growth, (1 - 1 / (x * c / d + 1)) * d with d the surface's length along the pull, so the first pixels follow the pointer
+// easily and resistance builds the further it is pulled. The edge being pulled follows the pointer while the far edge stays
+// (PRESS_STRETCH_ANCHOR), the perpendicular side thins a little. Written as one matrix around the surface's centre.
+// `t` is 1 while dragging and runs through the return spring on release; it dips below 0 on the way, which gives the bounce.
 function applyStretch(d: StretchDrag, t: number) {
   const along = Math.min(d.width / Math.max(Math.abs(d.cos), 0.001), d.height / Math.max(Math.abs(d.sin), 0.001))
-  const growth = Math.min(PRESS_STRETCH_MAX_RATIO, pulledGrowth(d.dist, d.maxPx) / along) * t
-  const s = 1 + growth
-  const p = 1 - growth * PRESS_STRETCH_SQUASH
+  const band = (1 - 1 / ((d.dist * PRESS_RUBBER_BAND_C) / along + 1)) * along
+  const growth = Math.min(d.maxPx, band * d.gain) * t
+  const ratio = growth / along
+  const s = 1 + ratio
+  const p = 1 - ratio * PRESS_STRETCH_SQUASH
+  const shift = (growth / 2) * PRESS_STRETCH_ANCHOR
   const a = s * d.cos * d.cos + p * d.sin * d.sin
   const b = (s - p) * d.sin * d.cos
   const c = s * d.sin * d.sin + p * d.cos * d.cos
-  d.el.style.transform = `matrix(${a.toFixed(4)},${b.toFixed(4)},${b.toFixed(4)},${c.toFixed(4)},0,0)`
+  d.el.style.transform = `matrix(${a.toFixed(4)},${b.toFixed(4)},${b.toFixed(4)},${c.toFixed(4)},${(d.cos * shift).toFixed(2)},${(d.sin * shift).toFixed(2)})`
 }
 
 // Removes the stretch from an element so the class defaults apply again.
@@ -217,7 +221,7 @@ function clearStretch(el: HTMLElement) {
   el.removeAttribute('data-stretching')
 }
 
-// Swallows the one click that follows a drag released outside the element, like a normal button that was dragged off.
+// Swallows the one click that follows a drag released outside the element, like a control that was dragged off.
 function suppressNextClick(el: HTMLElement) {
   const block = (ev: Event) => { ev.stopPropagation(); ev.preventDefault() }
   el.addEventListener('click', block, { capture: true, once: true })
@@ -307,7 +311,7 @@ export function useLiquidPress({
     removeScrollLock.current = null
   }
 
-  // Ends a drag: the surface springs back to rest along the same line (with a small wobble), and a mouse drag released outside it does not click.
+  // Ends a drag: the surface springs back to rest along the same line (with a bounce), and a release outside the surface does not click.
   function endDrag(cancelled: boolean) {
     detachTouch()
     const d = drag.current
@@ -315,10 +319,7 @@ export function useLiquidPress({
     if (!d || !d.dragging) return
     document.body.classList.remove('liquid-dragging')
     try { d.handler.releasePointerCapture(d.pointerId) } catch { /* already released */ }
-    if (!cancelled && !d.touch) {
-      const rect = d.handler.getBoundingClientRect()
-      if (d.lastX < rect.left || d.lastX > rect.right || d.lastY < rect.top || d.lastY > rect.bottom) suppressNextClick(d.handler)
-    }
+    if (!cancelled && d.outside) suppressNextClick(d.handler)
     returnSpring.current?.stop()
     returnSpring.current = animate(1, 0, {
       type: 'spring', ...PRESS_STRETCH_SPRING,
@@ -336,6 +337,7 @@ export function useLiquidPress({
   }
 
   // Follows the pointer: the stretch tracks the line from the press point to the pointer once it has travelled far enough to count as a drag.
+  // Like an iOS control, the surface un-highlights while the pointer is outside it and highlights again when it comes back.
   function updateDrag(d: StretchDrag, e: PointerEvent<HTMLElement>) {
     d.lastX = e.clientX
     d.lastY = e.clientY
@@ -359,6 +361,15 @@ export function useLiquidPress({
     }
     d.dist = dist
     applyStretch(d, 1)
+
+    const margin = PRESS_OUTSIDE_MARGIN_PX
+    const outside = e.clientX < d.rect.left - margin || e.clientX > d.rect.right + margin
+      || e.clientY < d.rect.top - margin || e.clientY > d.rect.bottom + margin
+    if (outside !== d.outside) {
+      d.outside = outside
+      clearTimeout(releaseTimer.current)
+      setPressed(!outside)
+    }
   }
 
   // A surface disabled mid-press gets no pointerup, so the press is dropped here.
@@ -398,8 +409,9 @@ export function useLiquidPress({
       const d: StretchDrag = {
         handler, el, pointerId: e.pointerId, touch,
         startX: e.clientX, startY: e.clientY, lastX: e.clientX, lastY: e.clientY,
-        width: el.offsetWidth || 1, height: el.offsetHeight || 1, maxPx: stretchMaxPx(el),
-        armed: !touch, dragging: false, dist: 0, cos: 1, sin: 0,
+        rect: el.getBoundingClientRect(),
+        width: el.offsetWidth || 1, height: el.offsetHeight || 1, ...stretchSettings(el),
+        armed: !touch, dragging: false, outside: false, dist: 0, cos: 1, sin: 0,
       }
       drag.current = d
       if (touch) {

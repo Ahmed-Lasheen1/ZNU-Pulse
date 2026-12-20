@@ -15,6 +15,7 @@ import { SummariesBodySkeleton } from '@/shared/ui/feedback/PageSkeletons'
 import EmptyState from '@/shared/ui/feedback/EmptyState'
 import { useModules } from '@/core/contexts'
 import { resolveModule, modulePath } from '@/services/content/modules'
+import { useModuleRoute } from '@/services/content/useModuleRoute'
 import { fetchModuleStages } from '@/services/content/moduleStages'
 import { fetchSubjectsForModule } from '@/services/content/subjects'
 import { fetchLessonStageMap, stagesOf, inStage } from '@/services/content/lessonStages'
@@ -213,18 +214,19 @@ function ModuleSummaries({ mod, dark, initialStage, initialSummaryId }: {
   )
 }
 
-// Summaries page: resolves the module from the link (slug or id) and shows its summaries.
+// Summaries page: resolves the module from the address ("/summaries/slug/stage") and shows its summaries.
 export default function Summaries({ dark }: { dark: boolean }) {
   const { modules, modulesLoaded, modulesError } = useModules() as { modules: SummaryModule[]; modulesLoaded: boolean; modulesError: boolean }
-  const params = new URLSearchParams(useLocation().search)
-  const resolvedModule = resolveModule(modules, params.get('module'))
+  const route = useModuleRoute()
+  const summaryParam = new URLSearchParams(useLocation().search).get('summary')
+  const resolvedModule = resolveModule(modules, route.moduleKey)
 
   if (resolvedModule) return (
     <ModuleSummaries
       mod={resolvedModule}
       dark={dark}
-      initialStage={params.get('stage') || 'all'}
-      initialSummaryId={params.get('summary') || undefined}
+      initialStage={route.stage || 'all'}
+      initialSummaryId={summaryParam || undefined}
     />
   )
 
