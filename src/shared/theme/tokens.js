@@ -51,15 +51,16 @@ export const PRESS_FADE_OUT_MS = 1200
 // grows it by (1 - 1 / (x * c / d + 1)) * d. The constant c is the initial slope: how closely the surface follows the pointer at first
 // (Apple uses 0.55; lower means more resistance from the first pixel). Growth never reaches d.
 // Share of that rubber-band growth each surface size uses, and the most it may grow (px) along an axis; how much the
-// perpendicular side thins (share of the growth); how much of the growth is a shift toward the pointer (0 stretches around the
-// centre so the surface stays in place, 1 keeps the far edge fixed so the surface slides toward the pointer); how far outside the
-// surface (px) the pointer may go before a release no longer clicks (the pressed glass stays on while dragging); the pointer travel
-// before a press counts as a drag; and the spring that returns the surface to rest (lower damping bounces more).
+// perpendicular side thins (share of the growth); how much of the growth drifts toward the pointer (the drift builds slowly, with the
+// square of the stretch, so small pulls barely move the surface: 0 stretches around the centre so it stays in place, 1 keeps the far
+// edge fixed at full stretch); how far outside the surface (px) the pointer may go before a release no longer clicks (the pressed
+// glass stays on while dragging); the pointer travel before a press counts as a drag; and the spring that returns the surface to
+// rest (lower damping bounces more).
 export const PRESS_RUBBER_BAND_C = 0.375
 export const PRESS_STRETCH_GAIN = { pill: 0.9, wide: 0.95, card: 1, bar: 0.65 }
 export const PRESS_STRETCH_MAX_PX = { pill: 18, wide: 23, card: 20, bar: 9 }
 export const PRESS_STRETCH_SQUASH = 0.45
-export const PRESS_STRETCH_ANCHOR = 0.75
+export const PRESS_STRETCH_ANCHOR = 0.5
 export const PRESS_OUTSIDE_MARGIN_PX = 12
 export const PRESS_STRETCH_START_PX = 3
 export const PRESS_STRETCH_SPRING = { stiffness: 400, damping: 14 }

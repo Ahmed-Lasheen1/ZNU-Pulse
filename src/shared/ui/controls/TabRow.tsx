@@ -7,6 +7,7 @@ import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion'
 import PulseGlassRow from '@/shared/ui/glass/PulseGlassRow'
 import { LENS_SHEEN, LENS_BACKDROP } from '@/shared/ui/glass/liquidPress'
 import { useLiquidThumbMotion, THUMB_TRAVEL_MS } from '@/shared/ui/glass/useLiquidThumbMotion'
+import { useLiquidStretch } from '@/shared/ui/glass/useLiquidStretch'
 
 export interface TabRowItem {
   value: string
@@ -44,12 +45,16 @@ interface HighlightBox {
   jump: boolean
 }
 
-// A press that may turn into a swipe.
+// A press that may turn into a swipe. The origin fields are set when the swipe starts and let the stretch be measured from the press point.
 interface PressState {
   pointerId: number
   startX: number
   startY: number
   swiping: boolean
+  // Track position of the press point, the track's scroll offset and the bar's scale when the swipe began.
+  originX: number
+  originScroll: number
+  scale: number
 }
 
 // Fast start, long gentle tail.
@@ -124,7 +129,8 @@ function edgeTransitions(direction: 1 | -1) {
 }
 
 // Row of glass tabs whose highlight lifts into a liquid lens when tapped, held or swiped.
-// The lift and jelly motion and the glass look are shared with the switches (useLiquidThumbMotion, liquidPress).
+// The lift and jelly motion and the glass look are shared with the switches (useLiquidThumbMotion, liquidPress);
+// the lens also stretches like a pressed button when a swipe is pulled past the outer tabs or up or down (useLiquidStretch).
 export default function TabRow({
   items, active, onSelect, dark, accentColor, style, size = 'md', allowDeselect = false, ariaLabel,
 }: TabRowProps) {
@@ -142,6 +148,7 @@ export default function TabRow({
   const swipeValueRef = useRef<string | null>(null)
   const suppressClickRef = useRef(false)
   const pointerXRef = useRef(0)
+  const pointerYRef = useRef(0)
   const frameRef = useRef(0)
   const [box, setBox] = useState<HighlightBox | null>(null)
   const [swiping, setSwiping] = useState(false)
@@ -169,6 +176,8 @@ export default function TabRow({
   const leanMV = useMotionValue(0)
   const barScaleMV = useMotionValue(1)
   const stopsMV = useMotionValue(0)
+  // Stretch of the lens while a swipe is pulled past the outer tabs or up or down.
+  const stretch = useLiquidStretch('wide')
   const centerMV = useTransform([leftMV, rightMV], (latest: number[]) => (latest[0] + latest[1]) / 2)
   // Lift and jelly stretch shared with the switches: the highlight's speed drives the stretch while it is glass.
   const { liftMV, jellyMV, liftTo: liftHighlight } = useLiquidThumbMotion({
@@ -190,16 +199,16 @@ export default function TabRow({
   // Taller when lifted, flatter when stretched.
   const scaleYMV = useTransform([widthMV, liftMV, jellyMV], ([w, lift, jelly]: number[]) => {
     const base = targetWidthRef.current || w || 1
-    const stretch = Math.max(0, w / base - 1)
-    return lift * (1 - Math.min(MAX_SQUASH, stretch * SQUASH_RATE)) - jelly * 0.004
+    const stretchRatio = Math.max(0, w / base - 1)
+    return lift * (1 - Math.min(MAX_SQUASH, stretchRatio * SQUASH_RATE)) - jelly * 0.004
   })
   // The solid pill stays inside the tab bounds; growing it would make the track scrollable.
   const solidXMV = useTransform(leftMV, l => Math.max(boundsRef.current.min, l))
   const solidWidthMV = useTransform([leftMV, rightMV], ([l, r]: number[]) =>
     Math.max(0, Math.min(boundsRef.current.max || r, r) - Math.max(boundsRef.current.min, l)))
   const solidScaleYMV = useTransform(solidWidthMV, w => {
-    const stretch = Math.max(0, w / (targetWidthRef.current || w || 1) - 1)
-    return 1 - Math.min(MAX_SQUASH, stretch * SQUASH_RATE)
+    const stretchRatio = Math.max(0, w / (targetWidthRef.current || w || 1) - 1)
+    return 1 - Math.min(MAX_SQUASH, stretchRatio * SQUASH_RATE)
   })
   // The lens sits outside the scrolling track (so it is never clipped) and follows it.
   const lensXMV = useTransform([xMV, originXMV, scrollMV, widthMV], ([x, origin, scroll, width]: number[]) => {
@@ -208,6 +217,10 @@ export default function TabRow({
     return Math.max(origin - 12, Math.min(last, x + origin - scroll))
   })
   const lensYMV = useTransform([topMV, originYMV], ([top, origin]: number[]) => top + origin)
+  // The lens with the pull stretch added: it drifts toward the pointer a little and gets wider or taller.
+  const lensShiftXMV = useTransform([lensXMV, stretch.shiftX], ([x, shift]: number[]) => x + shift)
+  const lensShiftYMV = useTransform([lensYMV, stretch.shiftY], ([y, shift]: number[]) => y + shift)
+  const lensScaleYMV = useTransform([scaleYMV, stretch.scaleY], ([lift, s]: number[]) => lift * s)
   // Colours of the two ends: one colour at rest, a flowing gradient while stretched or travelling.
   const colorsMV = useTransform([centerMV, widthMV, stopsMV], ([center, width]: number[]) => {
     const spread = Math.max(0, (width - targetWidthRef.current) / 2)
@@ -457,7 +470,7 @@ export default function TabRow({
     const track = e.currentTarget
     const scrollable = track.scrollWidth > track.clientWidth + 1
     if (e.pointerType !== 'mouse' && scrollable && button.getAttribute('aria-pressed') !== 'true') return
-    pressRef.current = { pointerId: e.pointerId, startX: e.clientX, startY: e.clientY, swiping: false }
+    pressRef.current = { pointerId: e.pointerId, startX: e.clientX, startY: e.clientY, swiping: false, originX: 0, originScroll: 0, scale: 1 }
     // Holding the selected tab lifts it straight away.
     if (button.getAttribute('aria-pressed') === 'true') {
       setHeld(true)
@@ -486,6 +499,10 @@ export default function TabRow({
         return
       }
       if (dx < SWIPE_THRESHOLD) return
+      // Remembers where the press was on the track, so the stretch is measured from the press point.
+      press.scale = track.getBoundingClientRect().width / track.offsetWidth || 1
+      press.originX = trackX(press.startX)
+      press.originScroll = track.scrollLeft
       press.swiping = true
       suppressClickRef.current = true
       // Touch is already captured by the tab; moving that capture breaks swipes on phones.
@@ -498,12 +515,13 @@ export default function TabRow({
     }
 
     pointerXRef.current = e.clientX
-    dragTo(e.clientX)
+    pointerYRef.current = e.clientY
+    dragTo(e.clientX, e.clientY)
     if (!frameRef.current) frameRef.current = requestAnimationFrame(scrollAtEdge)
   }
 
-  // Puts the lens under a screen position.
-  function dragTo(clientX: number) {
+  // Puts the lens under a screen position, and stretches the lens when the pointer is past the outer tabs or pulled up or down.
+  function dragTo(clientX: number, clientY: number) {
     const x = trackX(clientX)
     const stops = stopsRef.current
     if (stops.length === 0) return
@@ -517,6 +535,16 @@ export default function TabRow({
     // The bar leans a little toward the finger.
     const { min, max } = boundsRef.current
     leanMV.set(reduced ? 0 : Math.max(-1, Math.min(1, (x - (min + max) / 2) / ((max - min) / 2 || 1))) * BAR_LEAN)
+
+    // The pull is measured from the press point, and the lens stretches by its own size.
+    const press = pressRef.current
+    const track = trackRef.current
+    if (!reduced && press && track) {
+      const pointerTrackX = press.originX + (clientX - press.startX) / press.scale + (track.scrollLeft - press.originScroll)
+      const overshoot = pointerTrackX > max ? pointerTrackX - max : pointerTrackX < min ? pointerTrackX - min : 0
+      const lensHeight = (active ? buttons.current[active]?.offsetHeight : 0) || 36
+      stretch.pull(overshoot, (clientY - press.startY) / press.scale, widthMV.get(), lensHeight)
+    }
 
     const value = nearestTab(x)
     if (value !== swipeValueRef.current) {
@@ -543,7 +571,7 @@ export default function TabRow({
       track.scrollLeft += step
       if (track.scrollLeft !== before) {
         scrollMV.set(track.scrollLeft)
-        dragTo(x)
+        dragTo(x, pointerYRef.current)
       }
     }
     frameRef.current = requestAnimationFrame(scrollAtEdge)
@@ -555,6 +583,7 @@ export default function TabRow({
     if (!press || press.pointerId !== e.pointerId) return
     releaseHold()
     if (!press.swiping) return
+    stretch.release()
     cancelAnimationFrame(frameRef.current)
     frameRef.current = 0
 
@@ -721,7 +750,10 @@ export default function TabRow({
           aria-hidden
           initial={{ opacity: 0 }}
           animate={{ opacity: shown && glass ? 1 : 0 }}
-          style={{ x: lensXMV, y: lensYMV, width: widthMV, scaleY: scaleYMV, height: box.height, backgroundImage: lensFillMV, boxShadow: lensShadowMV }}
+          style={{
+            x: lensShiftXMV, y: lensShiftYMV, width: widthMV, scaleX: stretch.scaleX, scaleY: lensScaleYMV,
+            height: box.height, backgroundImage: lensFillMV, boxShadow: lensShadowMV,
+          }}
           transition={fade}
         />
       )}

@@ -9,6 +9,9 @@ import {
 // Surface size of a pressable element: small pill, wide row or button, or large card.
 export type PressSize = 'pill' | 'wide' | 'card'
 
+// Surface kinds that can stretch ('bar' is for buttons inside the study action bar).
+export type StretchKind = PressSize | 'bar'
+
 // Easing curves: a springy one for presses and a smooth ease-out for the hover hint.
 const PRESS_EASE_SPRING = 'cubic-bezier(.34,1.8,.5,1)'
 const PRESS_EASE_SMOOTH = 'cubic-bezier(.22,1,.36,1)'
@@ -175,8 +178,8 @@ interface StretchDrag {
   rect: DOMRect
   width: number
   height: number
-  gain: number
-  maxPx: number
+  // Size class of the surface, which sets how much it may stretch.
+  kind: StretchKind
   // A mouse drag is ready at once; a finger must first rest on the surface for PRESS_TOUCH_HOLD_MS (until then a swipe scrolls).
   armed: boolean
   dragging: boolean
@@ -187,12 +190,17 @@ interface StretchDrag {
   dy: number
 }
 
-// Settings of a surface's size class: the share of the rubber band it uses and the most it may grow.
-function stretchSettings(el: HTMLElement) {
-  if (el.classList.contains('liquid-press-bar')) return { gain: PRESS_STRETCH_GAIN.bar, maxPx: PRESS_STRETCH_MAX_PX.bar }
-  if (el.classList.contains('liquid-press-card')) return { gain: PRESS_STRETCH_GAIN.card, maxPx: PRESS_STRETCH_MAX_PX.card }
-  if (el.classList.contains('liquid-press-wide')) return { gain: PRESS_STRETCH_GAIN.wide, maxPx: PRESS_STRETCH_MAX_PX.wide }
-  return { gain: PRESS_STRETCH_GAIN.pill, maxPx: PRESS_STRETCH_MAX_PX.pill }
+// Settings of a surface kind: the share of the rubber band it uses and the most it may grow.
+function stretchSettings(kind: StretchKind) {
+  return { gain: PRESS_STRETCH_GAIN[kind], maxPx: PRESS_STRETCH_MAX_PX[kind] }
+}
+
+// Reads the surface kind from the press class of an element.
+function stretchKindOf(el: HTMLElement): StretchKind {
+  if (el.classList.contains('liquid-press-bar')) return 'bar'
+  if (el.classList.contains('liquid-press-card')) return 'card'
+  if (el.classList.contains('liquid-press-wide')) return 'wide'
+  return 'pill'
 }
 
 // iOS rubber band: how far a surface of length `length` grows when pulled `pull` px. PRESS_RUBBER_BAND_C sets how closely the
@@ -201,20 +209,30 @@ function rubberBand(pull: number, length: number) {
   return (1 - 1 / ((pull * PRESS_RUBBER_BAND_C) / length + 1)) * length
 }
 
-// Stretches the surface toward the pointer, each axis on its own (a horizontal pull widens it, a vertical pull heightens it), so the
-// shape never shears or rotates. PRESS_STRETCH_ANCHOR sets how much of the growth is a shift toward the pointer (0 grows around the
-// centre, 1 keeps the far edge fixed), and the other axis thins a little (PRESS_STRETCH_SQUASH). Written as one matrix around the surface's centre.
+// How a surface of the given size stretches when pulled (pullX, pullY) px from where it was pressed; shared by buttons, switches and the tab row lens.
+// Each axis stretches on its own (a horizontal pull widens it, a vertical pull heightens it), so the shape never skews. The returned scales
+// are around the surface's centre, and the other axis thins a little (PRESS_STRETCH_SQUASH). The shifts move the surface toward the pointer
+// slowly, like iOS: the drift grows with the square of the stretch (relative to its maximum), so small pulls barely move it and the
+// far edge only starts to hold still near full stretch; PRESS_STRETCH_ANCHOR sets how much drift full stretch has (0 = none).
 // `t` is 1 while dragging and runs through the return spring on release; it dips below 0 on the way, which gives the bounce.
+export function stretchAmounts(pullX: number, pullY: number, width: number, height: number, kind: StretchKind, t = 1) {
+  const { gain, maxPx } = stretchSettings(kind)
+  const growthX = Math.min(maxPx, rubberBand(Math.abs(pullX), width) * gain) * t
+  const growthY = Math.min(maxPx, rubberBand(Math.abs(pullY), height) * gain) * t
+  const ratioX = growthX / width
+  const ratioY = growthY / height
+  return {
+    scaleX: 1 + ratioX - ratioY * PRESS_STRETCH_SQUASH,
+    scaleY: 1 + ratioY - ratioX * PRESS_STRETCH_SQUASH,
+    shiftX: Math.sign(pullX) * (growthX / 2) * PRESS_STRETCH_ANCHOR * (Math.abs(growthX) / maxPx),
+    shiftY: Math.sign(pullY) * (growthY / 2) * PRESS_STRETCH_ANCHOR * (Math.abs(growthY) / maxPx),
+  }
+}
+
+// Writes the stretch of a drag as one transform matrix on its surface.
 function applyStretch(d: StretchDrag, t: number) {
-  const growthX = Math.min(d.maxPx, rubberBand(Math.abs(d.dx), d.width) * d.gain) * t
-  const growthY = Math.min(d.maxPx, rubberBand(Math.abs(d.dy), d.height) * d.gain) * t
-  const ratioX = growthX / d.width
-  const ratioY = growthY / d.height
-  const scaleX = 1 + ratioX - ratioY * PRESS_STRETCH_SQUASH
-  const scaleY = 1 + ratioY - ratioX * PRESS_STRETCH_SQUASH
-  const shiftX = Math.sign(d.dx) * (growthX / 2) * PRESS_STRETCH_ANCHOR
-  const shiftY = Math.sign(d.dy) * (growthY / 2) * PRESS_STRETCH_ANCHOR
-  d.el.style.transform = `matrix(${scaleX.toFixed(4)},0,0,${scaleY.toFixed(4)},${shiftX.toFixed(2)},${shiftY.toFixed(2)})`
+  const a = stretchAmounts(d.dx, d.dy, d.width, d.height, d.kind, t)
+  d.el.style.transform = `matrix(${a.scaleX.toFixed(4)},0,0,${a.scaleY.toFixed(4)},${a.shiftX.toFixed(2)},${a.shiftY.toFixed(2)})`
 }
 
 // Removes the stretch from an element so the class defaults apply again.
@@ -403,7 +421,7 @@ export function useLiquidPress({
         handler, el, pointerId: e.pointerId, touch,
         startX: e.clientX, startY: e.clientY, lastX: e.clientX, lastY: e.clientY,
         rect: el.getBoundingClientRect(),
-        width: el.offsetWidth || 1, height: el.offsetHeight || 1, ...stretchSettings(el),
+        width: el.offsetWidth || 1, height: el.offsetHeight || 1, kind: stretchKindOf(el),
         armed: !touch, dragging: false, outside: false, dx: 0, dy: 0,
       }
       drag.current = d

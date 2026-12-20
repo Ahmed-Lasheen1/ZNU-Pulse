@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { animate, useMotionValue, useTransform } from 'framer-motion'
+import { PRESS_STRETCH_START_PX } from '@/shared/theme/tokens'
 import { useLiquidPress } from '@/shared/ui/glass/liquidPress'
 import { useLiquidThumbMotion, THUMB_TRAVEL_MS } from '@/shared/ui/glass/useLiquidThumbMotion'
+import { useLiquidStretch } from '@/shared/ui/glass/useLiquidStretch'
 import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion'
 
 // Pixels the pointer must travel before a press on the switch becomes a drag of the thumb.
@@ -18,6 +20,7 @@ const RESYNC_MS = 900
 
 interface DragState {
   startX: number
+  startY: number
   startThumb: number
   unit: number
   dragging: boolean
@@ -35,11 +38,13 @@ interface UseSwitchThumbOptions {
 
 // Drives the thumb of a switch like the tab row highlight (same lift and jelly motion from useLiquidThumbMotion):
 // it is glass while pressed, dragged or travelling, lands solid, can be dragged, and springs to the nearer side on release.
+// The track does not scale on press; it only stretches like a pressed button when the thumb is pulled past an end or the switch is pulled up or down.
 export function useSwitchThumb({ on, travel, onToggle, disabled = false, spring = DEFAULT_SETTLE_SPRING }: UseSwitchThumbOptions) {
   const trackRef = useRef<HTMLButtonElement>(null)
   const reduced = usePrefersReducedMotion()
-  // The track never stretches: the thumb is what moves when a switch is dragged.
+  // The track's own press has no stretch: the thumb is what moves, and the track stretches only through useLiquidStretch below.
   const press = useLiquidPress({ disabled, cancelOnMove: false, stretch: false })
+  const stretch = useLiquidStretch('pill')
   const x = useMotionValue(on ? travel : 0)
   const [dragging, setDragging] = useState(false)
   const [moving, setMoving] = useState(false)
@@ -116,7 +121,16 @@ export function useSwitchThumb({ on, travel, onToggle, disabled = false, spring 
     if (disabled || e.button !== 0) return
     const el = trackRef.current
     const unit = el ? el.getBoundingClientRect().width / (el.offsetWidth || 1) : 1
-    drag.current = { startX: e.clientX, startThumb: x.get(), unit: unit || 1, dragging: false }
+    drag.current = { startX: e.clientX, startY: e.clientY, startThumb: x.get(), unit: unit || 1, dragging: false }
+  }
+
+  // Stretches the whole switch like a pressed button: pulling the thumb past either end, or pulling up or down, rubber-bands the track.
+  function pullTrack(d: DragState, dx: number, dy: number) {
+    const el = trackRef.current
+    if (!el || reduced || disabled || Math.hypot(dx, dy) < PRESS_STRETCH_START_PX) return
+    const wanted = d.startThumb + dx
+    const overshoot = wanted - Math.max(0, Math.min(latest.current.travel, wanted))
+    stretch.pull(overshoot, dy, el.offsetWidth, el.offsetHeight)
   }
 
   // Turns the press into a drag once the pointer has moved far enough, then moves the thumb with it.
@@ -124,6 +138,8 @@ export function useSwitchThumb({ on, travel, onToggle, disabled = false, spring 
     const d = drag.current
     if (!d) return
     const dx = (e.clientX - d.startX) / d.unit
+    const dy = (e.clientY - d.startY) / d.unit
+    pullTrack(d, dx, dy)
     if (!d.dragging) {
       if (Math.abs(dx) < DRAG_THRESHOLD_PX) return
       d.dragging = true
@@ -170,13 +186,16 @@ export function useSwitchThumb({ on, travel, onToggle, disabled = false, spring 
   const trackHandlers = {
     onPointerDown: handlePointerDown,
     onPointerMove: handlePointerMove,
-    onPointerUp: (e: PointerEvent<HTMLElement>) => { press.handlers.onPointerUp(); finishDrag(e, false) },
-    onPointerCancel: (e: PointerEvent<HTMLElement>) => { press.handlers.onPointerCancel(); finishDrag(e, true) },
+    onPointerUp: (e: PointerEvent<HTMLElement>) => { press.handlers.onPointerUp(); finishDrag(e, false); stretch.release() },
+    onPointerCancel: (e: PointerEvent<HTMLElement>) => { press.handlers.onPointerCancel(); finishDrag(e, true); stretch.release() },
     onPointerLeave: press.handlers.onPointerLeave,
     onKeyDown: press.handlers.onKeyDown,
     onKeyUp: press.handlers.onKeyUp,
     onBlur: press.handlers.onBlur,
   }
 
-  return { trackRef, glass, x, scaleX, scaleY, trackHandlers, onClick: handleClick }
+  // Motion values for the track's stretch; spread them into the style of the motion element that carries the handlers.
+  const trackStretch = { x: stretch.shiftX, y: stretch.shiftY, scaleX: stretch.scaleX, scaleY: stretch.scaleY }
+
+  return { trackRef, glass, x, scaleX, scaleY, trackHandlers, trackStretch, onClick: handleClick }
 }
