@@ -46,12 +46,15 @@ export const PRESS_HOVER_PROGRESS = { pill: 0.25, wide: 0.3, card: 0.35, bar: 0.
 export const PRESS_FADE_IN_MS = 700
 export const PRESS_FADE_OUT_MS = 1200
 
-// Drag stretch of a pressed surface (see ui/glass/liquidPress.tsx). The surface only grows around its centre, it never moves.
-// Most it can grow along the dragged axis (px) per surface size; the pull (px) at which it has reached half of that
-// (a larger number feels more resistant); the largest growth as a share of its own size; the pointer travel
-// before a press counts as a drag; and the spring that returns the surface to rest.
-export const PRESS_STRETCH_MAX_PX = { pill: 32, wide: 36, card: 32, bar: 12 }
+// Drag stretch of a pressed surface (see ui/glass/liquidPress.tsx). The surface stretches along the line from where it was
+// pressed to the pointer, around its own centre, and never moves.
+// Most it can grow along that line (px) per surface size; the pull (px) at which it has reached half of that
+// (a larger number feels more resistant); the largest growth as a share of its length along the line; how much the
+// perpendicular side thins (share of the growth); the pointer travel before a press counts as a drag; and the spring
+// that returns the surface to rest.
+export const PRESS_STRETCH_MAX_PX = { pill: 36, wide: 40, card: 40, bar: 14 }
 export const PRESS_STRETCH_RESISTANCE_PX = 80
 export const PRESS_STRETCH_MAX_RATIO = 0.4
+export const PRESS_STRETCH_SQUASH = 0.25
 export const PRESS_STRETCH_START_PX = 3
 export const PRESS_STRETCH_SPRING = { stiffness: 420, damping: 11 }

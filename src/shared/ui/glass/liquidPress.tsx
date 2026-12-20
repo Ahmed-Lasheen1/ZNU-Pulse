@@ -2,7 +2,8 @@ import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, ty
 import { animate } from 'framer-motion'
 import {
   PRESS_SCALE, PRESS_MIN_MS, PRESS_MOVE_CANCEL_PX, PRESS_TOUCH_HOLD_MS, PRESS_HOVER_PROGRESS, PRESS_FADE_IN_MS, PRESS_FADE_OUT_MS,
-  PRESS_STRETCH_MAX_PX, PRESS_STRETCH_RESISTANCE_PX, PRESS_STRETCH_MAX_RATIO, PRESS_STRETCH_START_PX, PRESS_STRETCH_SPRING,
+  PRESS_STRETCH_MAX_PX, PRESS_STRETCH_RESISTANCE_PX, PRESS_STRETCH_MAX_RATIO, PRESS_STRETCH_SQUASH, PRESS_STRETCH_START_PX,
+  PRESS_STRETCH_SPRING,
 } from '@/shared/theme/tokens'
 
 // Surface size of a pressable element: small pill, wide row or button, or large card.
@@ -26,8 +27,9 @@ export const LENS_BACKDROP = 'saturate(1.9) brightness(1.12)'
 // drives the scale and the lens opacity, blur and brightness together, so hover is a lighter version of the press and
 // moving between rest, hover and pressed never switches anything on or off. Plain .liquid-press uses :where() so a surface with
 // its own transition list (the nav menu pills) wins; Button opts into its full list through .liquid-press-btn.
-// The drag stretch (useLiquidPress) writes --liquid-sx/--liquid-sy (extra scale around the centre) straight onto the element
-// every frame; this class resets them, so nested pressables never inherit them, and they are not transitioned.
+// The drag stretch (useLiquidPress) writes an inline transform matrix on the surface every frame and sets data-stretching while it
+// is active; the rule below then limits the transitions to the press progress, so no other transition (for example
+// .study-btn's transform) can smooth or delay the stretch. The inline transform is removed once the surface is back at rest.
 // Pressable surfaces never select text or start native image/link drags, and a drag locks text selection on the whole page (body.liquid-dragging).
 // touch-action is pan-x pan-y pinch-zoom (same as manipulation) because iOS Safari does not fire pointercancel for "manipulation".
 // The lens is hidden (not rendered) at rest, so many pressable cards cost nothing while idle.
@@ -39,15 +41,11 @@ const STYLE = `
   @property --liquid-p { syntax: '<number>'; inherits: true; initial-value: 0; }
   .liquid-press {
     --liquid-p: 0;
-    --liquid-sx: 1;
-    --liquid-sy: 1;
     --liquid-scale: ${PRESS_SCALE.pill};
     --liquid-hover-p: ${PRESS_HOVER_PROGRESS.pill};
     --liquid-dur: ${PRESS_FADE_OUT_MS}ms;
     --liquid-ease: ${PRESS_EASE_SMOOTH};
-    scale:
-      calc((1 + (var(--liquid-scale) - 1) * var(--liquid-p)) * var(--liquid-sx))
-      calc((1 + (var(--liquid-scale) - 1) * var(--liquid-p)) * var(--liquid-sy));
+    scale: calc(1 + (var(--liquid-scale) - 1) * var(--liquid-p));
     -webkit-tap-highlight-color: transparent;
     -webkit-touch-callout: none;
     -webkit-user-select: none;
@@ -57,6 +55,12 @@ const STYLE = `
   .liquid-press :where(img, a) { -webkit-user-drag: none; }
   body.liquid-dragging, body.liquid-dragging * { -webkit-user-select: none !important; user-select: none !important; }
   :where(.liquid-press) { transition: ${PRESS_SCALE_TRANSITION}; }
+  .liquid-press[data-stretching] {
+    transition-property: --liquid-p !important;
+    transition-duration: var(--liquid-dur) !important;
+    transition-timing-function: var(--liquid-ease) !important;
+    transition-delay: 0s !important;
+  }
   .liquid-press-wide { --liquid-scale: ${PRESS_SCALE.wide}; --liquid-hover-p: ${PRESS_HOVER_PROGRESS.wide}; }
   .liquid-press-card { --liquid-scale: ${PRESS_SCALE.card}; --liquid-hover-p: ${PRESS_HOVER_PROGRESS.card}; }
   .liquid-press-bar { --liquid-scale: ${PRESS_SCALE.bar}; --liquid-hover-p: ${PRESS_HOVER_PROGRESS.bar}; }
@@ -173,11 +177,13 @@ interface StretchDrag {
   // A mouse drag is ready at once; a finger must first rest on the surface for PRESS_TOUCH_HOLD_MS (until then a swipe scrolls).
   armed: boolean
   dragging: boolean
-  dx: number
-  dy: number
+  // Pull from the press point to the pointer: its length and its direction (unit vector).
+  dist: number
+  cos: number
+  sin: number
 }
 
-// Most a surface may grow along the dragged axis, read from its size class.
+// Most a surface may grow along the pulled line, read from its size class.
 function stretchMaxPx(el: HTMLElement) {
   if (el.classList.contains('liquid-press-bar')) return PRESS_STRETCH_MAX_PX.bar
   if (el.classList.contains('liquid-press-card')) return PRESS_STRETCH_MAX_PX.card
@@ -187,23 +193,28 @@ function stretchMaxPx(el: HTMLElement) {
 
 // Growth in pixels for a pull: little at first (resistance), approaching `maxPx` the further it is pulled.
 function pulledGrowth(distance: number, maxPx: number) {
-  const d = Math.abs(distance)
-  return (maxPx * d) / (d + PRESS_STRETCH_RESISTANCE_PX)
+  return (maxPx * distance) / (distance + PRESS_STRETCH_RESISTANCE_PX)
 }
 
-// Writes the stretch of a pulled surface onto it as extra scale around its centre (it never moves). `t` is 1 while dragging and runs
-// through the return spring; it dips below 0 on the way, which squashes the surface a little and gives the wobble.
+// Stretches the surface along the pulled line, around its own centre, so it never moves: a rotated stretch
+// R(θ)·diag(s, p)·R(-θ) written as one matrix. `s` grows along the line by the pulled growth divided by the surface's length along that
+// line, `p` thins the perpendicular side a little. `t` is 1 while dragging and runs through the return spring on release;
+// it dips below 0 on the way, which squashes the surface along the line and gives the wobble.
 function applyStretch(d: StretchDrag, t: number) {
-  const mx = Math.min(PRESS_STRETCH_MAX_RATIO, pulledGrowth(d.dx, d.maxPx) / d.width) * t
-  const my = Math.min(PRESS_STRETCH_MAX_RATIO, pulledGrowth(d.dy, d.maxPx) / d.height) * t
-  d.el.style.setProperty('--liquid-sx', ((1 + mx) * (1 - my * 0.4)).toFixed(4))
-  d.el.style.setProperty('--liquid-sy', ((1 + my) * (1 - mx * 0.4)).toFixed(4))
+  const along = Math.min(d.width / Math.max(Math.abs(d.cos), 0.001), d.height / Math.max(Math.abs(d.sin), 0.001))
+  const growth = Math.min(PRESS_STRETCH_MAX_RATIO, pulledGrowth(d.dist, d.maxPx) / along) * t
+  const s = 1 + growth
+  const p = 1 - growth * PRESS_STRETCH_SQUASH
+  const a = s * d.cos * d.cos + p * d.sin * d.sin
+  const b = (s - p) * d.sin * d.cos
+  const c = s * d.sin * d.sin + p * d.cos * d.cos
+  d.el.style.transform = `matrix(${a.toFixed(4)},${b.toFixed(4)},${b.toFixed(4)},${c.toFixed(4)},0,0)`
 }
 
 // Removes the stretch from an element so the class defaults apply again.
 function clearStretch(el: HTMLElement) {
-  el.style.removeProperty('--liquid-sx')
-  el.style.removeProperty('--liquid-sy')
+  el.style.removeProperty('transform')
+  el.removeAttribute('data-stretching')
 }
 
 // Swallows the one click that follows a drag released outside the element, like a normal button that was dragged off.
@@ -296,7 +307,7 @@ export function useLiquidPress({
     removeScrollLock.current = null
   }
 
-  // Ends a drag: the surface springs back to rest (with a small wobble), and a mouse drag released outside it does not click.
+  // Ends a drag: the surface springs back to rest along the same line (with a small wobble), and a mouse drag released outside it does not click.
   function endDrag(cancelled: boolean) {
     detachTouch()
     const d = drag.current
@@ -324,24 +335,29 @@ export function useLiquidPress({
     endDrag(true)
   }
 
-  // Follows the pointer with the stretch once it has travelled far enough to count as a drag.
+  // Follows the pointer: the stretch tracks the line from the press point to the pointer once it has travelled far enough to count as a drag.
   function updateDrag(d: StretchDrag, e: PointerEvent<HTMLElement>) {
     d.lastX = e.clientX
     d.lastY = e.clientY
     const dx = e.clientX - d.startX
     const dy = e.clientY - d.startY
+    const dist = Math.hypot(dx, dy)
     if (!d.dragging) {
-      if (Math.hypot(dx, dy) < PRESS_STRETCH_START_PX) return
+      if (dist < PRESS_STRETCH_START_PX) return
       d.dragging = true
-      // Nothing on the page may be selected while the surface is pulled.
+      // Nothing on the page may be selected while the surface is pulled, and other transitions must not smooth the stretch.
       document.body.classList.add('liquid-dragging')
+      d.el.setAttribute('data-stretching', '')
       // Touch is already captured by the pressed element; a mouse needs it to keep following outside the surface.
       if (!d.touch) {
         try { d.handler.setPointerCapture(d.pointerId) } catch { /* pointer already gone */ }
       }
     }
-    d.dx = dx
-    d.dy = dy
+    if (dist > 0) {
+      d.cos = dx / dist
+      d.sin = dy / dist
+    }
+    d.dist = dist
     applyStretch(d, 1)
   }
 
@@ -383,7 +399,7 @@ export function useLiquidPress({
         handler, el, pointerId: e.pointerId, touch,
         startX: e.clientX, startY: e.clientY, lastX: e.clientX, lastY: e.clientY,
         width: el.offsetWidth || 1, height: el.offsetHeight || 1, maxPx: stretchMaxPx(el),
-        armed: !touch, dragging: false, dx: 0, dy: 0,
+        armed: !touch, dragging: false, dist: 0, cos: 1, sin: 0,
       }
       drag.current = d
       if (touch) {
