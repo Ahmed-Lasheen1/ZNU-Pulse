@@ -84,7 +84,7 @@ const PRESS_STRETCH_FEELS = {
 }
 
 // The feel in use: change this one word to 'soft', 'apple' or 'gel'.
-export const PRESS_STRETCH_FEEL = 'gel'
+export const PRESS_STRETCH_FEEL = 'soft'
 
 // Settings of the chosen feel; an unknown name falls back to 'apple'.
 const FEEL = PRESS_STRETCH_FEELS[PRESS_STRETCH_FEEL] ?? PRESS_STRETCH_FEELS.apple
