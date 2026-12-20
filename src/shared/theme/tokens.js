@@ -50,16 +50,54 @@ export const PRESS_FADE_OUT_MS = 1200
 // separately (horizontal pull widens, vertical pull heightens, so the surface never skews): pulling by x pixels along an axis of length d
 // grows it by (1 - 1 / (x * c / d + 1)) * d. The constant c is the initial slope: how closely the surface follows the pointer at first
 // (Apple uses 0.55; lower means more resistance from the first pixel). Growth never reaches d.
-// Share of that rubber-band growth each surface size uses, and the most it may grow (px) along an axis; how much the
-// perpendicular side thins (share of the growth); how much of the growth is a shift toward the pointer (0 stretches around the
-// centre so the surface stays in place, 1 keeps the far edge fixed so the whole surface slides toward the pointer); how far outside
-// the surface (px) the pointer may go before the surface un-highlights and a release no longer clicks; the pointer travel before a
-// press counts as a drag; and the spring that returns the surface to rest.
-export const PRESS_RUBBER_BAND_C = 0.20
-export const PRESS_STRETCH_GAIN = { pill: 0.7, wide: 0.8, card: 1, bar: 0.5 }
-export const PRESS_STRETCH_MAX_PX = { pill: 12, wide: 15, card: 12, bar: 5 }
-export const PRESS_STRETCH_SQUASH = 0.15
-export const PRESS_STRETCH_ANCHOR = 0.2
+// Each feel below sets: c (rubberBandC); the share of the growth each surface size uses (gain) and the most it may grow in px along an
+// axis (maxPx); how much the perpendicular side thins (squash, share of the growth); how much of the growth is a shift toward the
+// pointer (anchor: 0 stretches around the centre so the surface stays in place, 1 keeps the far edge fixed so the surface slides toward
+// the pointer); and the spring that returns the surface to rest (lower damping bounces more).
+// 'soft' is small and stiff and stays in place, 'apple' follows the iOS 26 glass (pulled toward the pointer, clearly thinner across,
+// one gentle overshoot), 'gel' is the most liquid (far edge fixed, large growth, bouncy return).
+const PRESS_STRETCH_FEELS = {
+  soft: {
+    rubberBandC: 0.12,
+    gain: { pill: 0.5, wide: 0.6, card: 0.7, bar: 0.4 },
+    maxPx: { pill: 8, wide: 10, card: 10, bar: 5 },
+    squash: 0.15,
+    anchor: 0,
+    spring: { stiffness: 420, damping: 22 },
+  },
+  apple: {
+    rubberBandC: 0.3,
+    gain: { pill: 0.8, wide: 0.9, card: 1, bar: 0.6 },
+    maxPx: { pill: 14, wide: 18, card: 16, bar: 8 },
+    squash: 0.4,
+    anchor: 0.5,
+    spring: { stiffness: 380, damping: 18 },
+  },
+  gel: {
+    rubberBandC: 0.45,
+    gain: { pill: 1, wide: 1, card: 1, bar: 0.7 },
+    maxPx: { pill: 22, wide: 28, card: 24, bar: 10 },
+    squash: 0.5,
+    anchor: 1,
+    spring: { stiffness: 420, damping: 11 },
+  },
+}
+
+// The feel in use: change this one word to 'soft', 'apple' or 'gel'.
+export const PRESS_STRETCH_FEEL: keyof typeof PRESS_STRETCH_FEELS = 'apple'
+
+const FEEL = PRESS_STRETCH_FEELS[PRESS_STRETCH_FEEL]
+
+// Drag stretch values read by useLiquidPress, taken from the chosen feel.
+export const PRESS_RUBBER_BAND_C = FEEL.rubberBandC
+export const PRESS_STRETCH_GAIN = FEEL.gain
+export const PRESS_STRETCH_MAX_PX = FEEL.maxPx
+export const PRESS_STRETCH_SQUASH = FEEL.squash
+export const PRESS_STRETCH_ANCHOR = FEEL.anchor
+export const PRESS_STRETCH_SPRING = FEEL.spring
+
+// How far outside the surface (px) the pointer may go before the surface un-highlights and a release no longer clicks.
 export const PRESS_OUTSIDE_MARGIN_PX = 12
+
+// Pointer travel (px) before a press counts as a drag.
 export const PRESS_STRETCH_START_PX = 3
-export const PRESS_STRETCH_SPRING = { stiffness: 420, damping: 11 }
