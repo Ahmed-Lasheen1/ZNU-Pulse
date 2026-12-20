@@ -51,15 +51,15 @@ export const PRESS_FADE_OUT_MS = 1200
 // grows it by (1 - 1 / (x * c / d + 1)) * d. The constant c is the initial slope: how closely the surface follows the pointer at first
 // (Apple uses 0.55; lower means more resistance from the first pixel). Growth never reaches d.
 // Share of that rubber-band growth each surface size uses, and the most it may grow (px) along an axis; how much the
-// perpendicular side thins (share of the growth); how much of the growth is a shift toward the pointer (1 keeps the far edge fixed
-// so the grabbed point stays under the pointer, 0 stretches around the centre without moving); how far outside the surface
-// (px) the pointer may go before the surface un-highlights and a release no longer clicks; the pointer travel before a press
-// counts as a drag; and the spring that returns the surface to rest.
-export const PRESS_RUBBER_BAND_C = 0.25
-export const PRESS_STRETCH_GAIN = { pill: 0.7, wide: 0.8, card: 1, bar: 0.5 }
-export const PRESS_STRETCH_MAX_PX = { pill: 16, wide: 20, card: 18, bar: 8 }
+// perpendicular side thins (share of the growth); how much of the growth is a shift toward the pointer (0 stretches around the
+// centre so the surface stays in place, 1 keeps the far edge fixed so the whole surface slides toward the pointer); how far outside
+// the surface (px) the pointer may go before the surface un-highlights and a release no longer clicks; the pointer travel before a
+// press counts as a drag; and the spring that returns the surface to rest.
+export const PRESS_RUBBER_BAND_C = 0.15
+export const PRESS_STRETCH_GAIN = { pill: 0.5, wide: 0.6, card: 0.7, bar: 0.4 }
+export const PRESS_STRETCH_MAX_PX = { pill: 8, wide: 10, card: 10, bar: 5 }
 export const PRESS_STRETCH_SQUASH = 0.15
-export const PRESS_STRETCH_ANCHOR = 1
+export const PRESS_STRETCH_ANCHOR = 0
 export const PRESS_OUTSIDE_MARGIN_PX = 12
 export const PRESS_STRETCH_START_PX = 3
 export const PRESS_STRETCH_SPRING = { stiffness: 420, damping: 11 }
