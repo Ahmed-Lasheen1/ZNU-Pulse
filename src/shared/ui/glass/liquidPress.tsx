@@ -180,7 +180,7 @@ interface StretchDrag {
   // A mouse drag is ready at once; a finger must first rest on the surface for PRESS_TOUCH_HOLD_MS (until then a swipe scrolls).
   armed: boolean
   dragging: boolean
-  // True while the pointer is outside the surface: it is un-highlighted and a release there does not click.
+  // True while the pointer is outside the surface: a release there does not click (the surface itself stays pressed).
   outside: boolean
   // Pull from the press point to the pointer along each axis (signed px); each axis stretches on its own, so the surface never skews.
   dx: number
@@ -202,8 +202,8 @@ function rubberBand(pull: number, length: number) {
 }
 
 // Stretches the surface toward the pointer, each axis on its own (a horizontal pull widens it, a vertical pull heightens it), so the
-// shape never shears or rotates. The edge being pulled follows the pointer while the far edge stays (PRESS_STRETCH_ANCHOR),
-// and the other axis thins a little (PRESS_STRETCH_SQUASH). Written as one matrix around the surface's centre.
+// shape never shears or rotates. PRESS_STRETCH_ANCHOR sets how much of the growth is a shift toward the pointer (0 grows around the
+// centre, 1 keeps the far edge fixed), and the other axis thins a little (PRESS_STRETCH_SQUASH). Written as one matrix around the surface's centre.
 // `t` is 1 while dragging and runs through the return spring on release; it dips below 0 on the way, which gives the bounce.
 function applyStretch(d: StretchDrag, t: number) {
   const growthX = Math.min(d.maxPx, rubberBand(Math.abs(d.dx), d.width) * d.gain) * t
@@ -339,7 +339,7 @@ export function useLiquidPress({
   }
 
   // Follows the pointer: the stretch tracks the pull from the press point to the pointer once it has travelled far enough to count as a drag.
-  // Like an iOS control, the surface un-highlights while the pointer is outside it and highlights again when it comes back.
+  // The surface stays pressed (glass and glow on) for the whole drag, even far outside it; only a release outside skips the click.
   function updateDrag(d: StretchDrag, e: PointerEvent<HTMLElement>) {
     d.lastX = e.clientX
     d.lastY = e.clientY
@@ -361,13 +361,8 @@ export function useLiquidPress({
     applyStretch(d, 1)
 
     const margin = PRESS_OUTSIDE_MARGIN_PX
-    const outside = e.clientX < d.rect.left - margin || e.clientX > d.rect.right + margin
+    d.outside = e.clientX < d.rect.left - margin || e.clientX > d.rect.right + margin
       || e.clientY < d.rect.top - margin || e.clientY > d.rect.bottom + margin
-    if (outside !== d.outside) {
-      d.outside = outside
-      clearTimeout(releaseTimer.current)
-      setPressed(!outside)
-    }
   }
 
   // A surface disabled mid-press gets no pointerup, so the press is dropped here.
@@ -429,16 +424,24 @@ export function useLiquidPress({
       if (!cancelOnMove || !start || armed) return
       if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > PRESS_MOVE_CANCEL_PX) cancel()
     },
+    // Ends the press and springs the stretch back to rest.
     onPointerUp() {
       release()
       endDrag(false)
     },
+    // Drops the press when the browser cancels the pointer.
     onPointerCancel() { cancel() },
-    onPointerLeave() { release() },
+    // Ends the visual press when the pointer leaves the element, except during a drag, which stays pressed until release.
+    onPointerLeave() {
+      if (!drag.current?.dragging) release()
+    },
+    // Starts a press from Enter or Space on the focused element itself.
     onKeyDown(e: KeyboardEvent<HTMLElement>) {
       if (!e.repeat && (e.key === ' ' || e.key === 'Enter') && e.target === e.currentTarget) begin(0)
     },
+    // Ends the press when the key is released.
     onKeyUp() { release() },
+    // Ends the press when focus leaves the element.
     onBlur() { release() },
   }
 

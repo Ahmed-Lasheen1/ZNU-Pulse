@@ -55,7 +55,7 @@ export const PRESS_FADE_OUT_MS = 1200
 // pointer (anchor: 0 stretches around the centre so the surface stays in place, 1 keeps the far edge fixed so the surface slides toward
 // the pointer); and the spring that returns the surface to rest (lower damping bounces more).
 // 'soft' is small and stiff and stays in place, 'apple' follows the iOS 26 glass (pulled toward the pointer, clearly thinner across,
-// one gentle overshoot), 'gel' is the most liquid (far edge fixed, large growth, bouncy return).
+// one gentle overshoot), 'gel' is the most liquid (far edge fixed, large growth, bouncy return), 'mix' sits halfway between 'apple' and 'gel'.
 const PRESS_STRETCH_FEELS = {
   soft: {
     rubberBandC: 0.12,
@@ -73,6 +73,14 @@ const PRESS_STRETCH_FEELS = {
     anchor: 0.5,
     spring: { stiffness: 380, damping: 18 },
   },
+  mix: {
+    rubberBandC: 0.375,
+    gain: { pill: 0.9, wide: 0.95, card: 1, bar: 0.65 },
+    maxPx: { pill: 18, wide: 23, card: 20, bar: 9 },
+    squash: 0.45,
+    anchor: 0.75,
+    spring: { stiffness: 400, damping: 14 },
+  },
   gel: {
     rubberBandC: 0.45,
     gain: { pill: 1, wide: 1, card: 1, bar: 0.7 },
@@ -83,11 +91,11 @@ const PRESS_STRETCH_FEELS = {
   },
 }
 
-// The feel in use: change this one word to 'soft', 'apple' or 'gel'.
-export const PRESS_STRETCH_FEEL = 'soft'
+// The feel in use: change this one word to 'soft', 'apple', 'mix' or 'gel'.
+export const PRESS_STRETCH_FEEL = 'mix'
 
-// Settings of the chosen feel; an unknown name falls back to 'apple'.
-const FEEL = PRESS_STRETCH_FEELS[PRESS_STRETCH_FEEL] ?? PRESS_STRETCH_FEELS.apple
+// Settings of the chosen feel; an unknown name falls back to 'mix'.
+const FEEL = PRESS_STRETCH_FEELS[PRESS_STRETCH_FEEL] ?? PRESS_STRETCH_FEELS.mix
 
 // Drag stretch values read by useLiquidPress, taken from the chosen feel.
 export const PRESS_RUBBER_BAND_C = FEEL.rubberBandC
@@ -97,7 +105,7 @@ export const PRESS_STRETCH_SQUASH = FEEL.squash
 export const PRESS_STRETCH_ANCHOR = FEEL.anchor
 export const PRESS_STRETCH_SPRING = FEEL.spring
 
-// How far outside the surface (px) the pointer may go before the surface un-highlights and a release no longer clicks.
+// How far outside the surface (px) the pointer may go before a release no longer clicks (the pressed glass stays on while dragging).
 export const PRESS_OUTSIDE_MARGIN_PX = 12
 
 // Pointer travel (px) before a press counts as a drag.
