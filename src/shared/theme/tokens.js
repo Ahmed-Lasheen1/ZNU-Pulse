@@ -84,9 +84,10 @@ const PRESS_STRETCH_FEELS = {
 }
 
 // The feel in use: change this one word to 'soft', 'apple' or 'gel'.
-export const PRESS_STRETCH_FEEL: keyof typeof PRESS_STRETCH_FEELS = 'apple'
+export const PRESS_STRETCH_FEEL = 'apple'
 
-const FEEL = PRESS_STRETCH_FEELS[PRESS_STRETCH_FEEL]
+// Settings of the chosen feel; an unknown name falls back to 'apple'.
+const FEEL = PRESS_STRETCH_FEELS[PRESS_STRETCH_FEEL] ?? PRESS_STRETCH_FEELS.apple
 
 // Drag stretch values read by useLiquidPress, taken from the chosen feel.
 export const PRESS_RUBBER_BAND_C = FEEL.rubberBandC
