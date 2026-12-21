@@ -43,13 +43,14 @@ export default function SummaryOverlay({ dark, onBack, url, title, fileType }) {
 
       const notes = await loadNotes(url)
       if (ignore) return
-      setPage({ status: 'saved', doc: withNotes(html, notes) })
+      // The url gives the saved copy its real address, which Save as PDF needs.
+      setPage({ status: 'saved', doc: withNotes(html, notes, url) })
 
       refreshSavedSummary(url)
       migrateLegacyNotes(url).then(async imported => {
         if (ignore || imported === 0) return
         const fresh = await loadNotes(url)
-        if (!ignore) setPage({ status: 'saved', doc: withNotes(html, fresh) })
+        if (!ignore) setPage({ status: 'saved', doc: withNotes(html, fresh, url) })
       })
     }
 

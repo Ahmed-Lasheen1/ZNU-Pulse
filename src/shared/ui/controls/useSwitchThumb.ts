@@ -40,7 +40,8 @@ interface UseSwitchThumbOptions {
 
 // Drives the thumb of a switch like the tab row highlight (same lift and jelly motion from useLiquidThumbMotion):
 // it is glass while pressed, dragged or travelling, lands solid, can be dragged, and springs to the nearer side on release.
-// A quick tap lifts the thumb only part of the way; dragging, or holding the thumb down for HOLD_LIFT_MS, lifts it fully.
+// A quick tap lifts the thumb only part of the way; dragging, or holding the thumb down for HOLD_LIFT_MS, lifts it fully,
+// and letting go of a hold or drag drops the thumb back in one smooth step.
 // Like the tab row lens, the thumb also stretches like a pressed button when it is pulled past an end or the switch is pulled up or down;
 // the track itself never moves or stretches.
 export function useSwitchThumb({ on, travel, thumbSize, onToggle, disabled = false, spring = DEFAULT_SETTLE_SPRING }: UseSwitchThumbOptions) {
@@ -54,6 +55,8 @@ export function useSwitchThumb({ on, travel, thumbSize, onToggle, disabled = fal
   const [moving, setMoving] = useState(false)
   // True once a finger or mouse button has been held down on the switch for HOLD_LIFT_MS.
   const [holding, setHolding] = useState(false)
+  // True after a hold or drag was let go: the glass lingers briefly, but the lift drops straight to rest.
+  const [dropping, setDropping] = useState(false)
   const drag = useRef<DragState | null>(null)
   const suppressClick = useRef(false)
   const motionRef = useRef<ReturnType<typeof animate>>()
@@ -68,8 +71,12 @@ export function useSwitchThumb({ on, travel, thumbSize, onToggle, disabled = fal
   const glass = !reduced && !disabled && (press.pressed || dragging || moving)
   const glassRef = useRef(false)
   glassRef.current = glass
-  // Full lift while dragging or holding; a quick tap, or the trip after a toggle, lifts the thumb only part of the way.
-  const liftLevel = !glass ? 'rest' : dragging || holding ? 'drag' : 'press'
+  // Whether the thumb is fully lifted right now (read by the release handlers).
+  const liftedRef = useRef(false)
+  liftedRef.current = dragging || holding
+  // Full lift while dragging or holding; a quick tap, or the trip after a toggle, lifts the thumb only part of the way;
+  // after a hold or drag is let go, the lift goes straight down while the glass fades.
+  const liftLevel = !glass ? 'rest' : dragging || holding ? 'drag' : dropping ? 'rest' : 'press'
 
   const { liftMV, jellyMV, liftTo } = useLiquidThumbMotion({ position: x, isActive: () => glassRef.current, reduced })
   // Thumb position, scales and vertical drift as shown: lift, jelly and pull stretch combined.
@@ -132,13 +139,15 @@ export function useSwitchThumb({ on, travel, thumbSize, onToggle, disabled = fal
   // Starts waiting for a hold: after HOLD_LIFT_MS the thumb lifts fully, like a drag.
   function startHold() {
     clearTimeout(holdTimer.current)
+    setDropping(false)
     setHolding(false)
     holdTimer.current = setTimeout(() => setHolding(true), HOLD_LIFT_MS)
   }
 
-  // Forgets a hold (the finger was lifted or left the switch).
+  // Forgets a hold (the finger was lifted or left the switch); a thumb that was fully lifted drops straight to rest.
   function endHold() {
     clearTimeout(holdTimer.current)
+    setDropping(liftedRef.current)
     setHolding(false)
   }
 
@@ -214,8 +223,8 @@ export function useSwitchThumb({ on, travel, thumbSize, onToggle, disabled = fal
   const trackHandlers = {
     onPointerDown: handlePointerDown,
     onPointerMove: handlePointerMove,
-    onPointerUp: (e: PointerEvent<HTMLElement>) => { press.handlers.onPointerUp(); finishDrag(e, false); stretch.release(); endHold() },
-    onPointerCancel: (e: PointerEvent<HTMLElement>) => { press.handlers.onPointerCancel(); finishDrag(e, true); stretch.release(); endHold() },
+    onPointerUp: (e: PointerEvent<HTMLElement>) => { endHold(); press.handlers.onPointerUp(); finishDrag(e, false); stretch.release() },
+    onPointerCancel: (e: PointerEvent<HTMLElement>) => { endHold(); press.handlers.onPointerCancel(); finishDrag(e, true); stretch.release() },
     onPointerLeave: () => {
       press.handlers.onPointerLeave()
       if (!drag.current?.dragging) endHold()

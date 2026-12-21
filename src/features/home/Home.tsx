@@ -19,7 +19,7 @@ import { loadSavedActiveExamSummary } from '@/services/exam/activeExam'
 import { fetchSubjectById } from '@/services/content/subjects'
 import { fetchModuleStages } from '@/services/content/moduleStages'
 import { fetchModuleFlashcards } from '@/services/content/moduleContent'
-import { moduleKey, moduleKeyById, modulePath } from '@/services/content/modules'
+import { moduleKey, moduleKeyById, modulePath, modulePagePath } from '@/services/content/modules'
 import { loadDueCounts, loadReviewTimes } from '@/services/flashcards/progress'
 import { ENTRANCE_PAUSE, LOGO_DELAY } from '@/shared/theme/pulseMotion'
 import { useNow } from '@/shared/hooks/useNow'
@@ -360,7 +360,7 @@ export default function Home({ dark }: { dark: boolean }) {
             title={<span dir="auto">{exam.title}</span>}
             body={exam.moduleName}
             badge={exam.label}
-            onClick={() => navigate(`/schedule?module=${moduleKeyById(modules, exam.moduleId)}&type=exam`)}
+            onClick={() => navigate(modulePagePath('schedule', moduleKeyById(modules, exam.moduleId), { params: { type: 'exam' } }))}
             delay={entrance.delay}
             instant={entrance.instant}
           />
@@ -379,7 +379,7 @@ export default function Home({ dark }: { dark: boolean }) {
             Icon={ExamIcon}
             title={paused.title}
             body={`${pausedModule?.name ?? 'Module'} · ${paused.answered}/${paused.total} answered`}
-            onClick={() => navigate(paused.moduleId ? `/mcq?module=${moduleKeyById(modules, paused.moduleId)}` : '/mcq')}
+            onClick={() => navigate(paused.moduleId ? modulePagePath('mcq', moduleKeyById(modules, paused.moduleId)) : '/mcq')}
             delay={entrance.delay}
             instant={entrance.instant}
           />
@@ -397,7 +397,7 @@ export default function Home({ dark }: { dark: boolean }) {
             Icon={FlashcardIcon}
             title={`${plural(dueByModule[mod.id], 'flashcard')} due`}
             body={mod.name}
-            onClick={() => navigate(`/flashcards?module=${moduleKey(mod)}`)}
+            onClick={() => navigate(modulePagePath('flashcards', moduleKey(mod)))}
             delay={entrance.delay}
             instant={entrance.instant}
           />

@@ -1,13 +1,19 @@
 import { useRef } from 'react'
 import { animate, useMotionValue, useSpring, useTransform, useVelocity, type MotionValue } from 'framer-motion'
 
-// Glass lens size reached while dragged or held, and the bouncy spring that lifts it.
+// Glass lens size reached while dragged or held, and the lively spring that lifts it straight from rest.
 export const LIFT_SCALE = 1.45
 export const LIFT_SPRING = { type: 'spring', stiffness: 380, damping: 17 } as const
 
 // A quick tap lifts the lens only part of the way, with a quicker spring that barely bounces.
 export const PRESS_LIFT_SCALE = 1.2
 export const PRESS_LIFT_SPRING = { type: 'spring', stiffness: 640, damping: 32 } as const
+
+// Growing from a press to a hold or drag is soft and does not overshoot, so it feels like one continuous motion.
+export const HOLD_LIFT_SPRING = { type: 'spring', stiffness: 260, damping: 26 } as const
+
+// Letting go of a hold or drag drops the lens in one smooth step with only a slight settle.
+export const RELEASE_LIFT_SPRING = { type: 'spring', stiffness: 320, damping: 24 } as const
 
 // A finger held down this long (without dragging) lifts the lens fully, like a drag.
 export const HOLD_LIFT_MS = 220
@@ -41,7 +47,8 @@ export function useLiquidThumbMotion({ position, isActive, reduced }: UseLiquidT
   const liftControls = useRef<ReturnType<typeof animate> | null>(null)
   const liftLevel = useRef<LiftLevel>('rest')
 
-  // Lifts the thumb into a lens (partly for a tap, fully for a drag or hold), or sets it back down; a drop from a tap is quick, from a drag or hold it bounces.
+  // Lifts the thumb into a lens (partly for a tap, fully for a drag or hold), or sets it back down.
+  // Press to hold is soft, rest to full is lively, a drop from a hold or drag is one smooth step, and a drop from a tap is quick.
   function liftTo(level: LiftLevel) {
     const previous = liftLevel.current
     liftLevel.current = level
@@ -50,9 +57,9 @@ export function useLiquidThumbMotion({ position, isActive, reduced }: UseLiquidT
       liftMV.set(1)
       return
     }
-    if (level === 'drag') liftControls.current = animate(liftMV, LIFT_SCALE, LIFT_SPRING)
+    if (level === 'drag') liftControls.current = animate(liftMV, LIFT_SCALE, previous === 'press' ? HOLD_LIFT_SPRING : LIFT_SPRING)
     else if (level === 'press') liftControls.current = animate(liftMV, PRESS_LIFT_SCALE, PRESS_LIFT_SPRING)
-    else liftControls.current = animate(liftMV, 1, previous === 'drag' ? LIFT_SPRING : PRESS_LIFT_SPRING)
+    else liftControls.current = animate(liftMV, 1, previous === 'drag' ? RELEASE_LIFT_SPRING : PRESS_LIFT_SPRING)
   }
 
   return { liftMV, jellyMV, liftTo }
