@@ -40,6 +40,7 @@ interface UseSwitchThumbOptions {
 
 // Drives the thumb of a switch like the tab row highlight (same lift and jelly motion from useLiquidThumbMotion):
 // it is glass while pressed, dragged or travelling, lands solid, can be dragged, and springs to the nearer side on release.
+// A plain press or tap lifts the thumb only part of the way and quickly; dragging lifts it fully.
 // Like the tab row lens, the thumb also stretches like a pressed button when it is pulled past an end or the switch is pulled up or down;
 // the track itself never moves or stretches.
 export function useSwitchThumb({ on, travel, thumbSize, onToggle, disabled = false, spring = DEFAULT_SETTLE_SPRING }: UseSwitchThumbOptions) {
@@ -64,6 +65,8 @@ export function useSwitchThumb({ on, travel, thumbSize, onToggle, disabled = fal
   const glass = !reduced && !disabled && (press.pressed || dragging || moving)
   const glassRef = useRef(false)
   glassRef.current = glass
+  // Full lift only while dragging; a plain press, a tap or the trip after a toggle lifts the thumb part of the way.
+  const liftLevel = dragging ? 'drag' : glass ? 'press' : 'rest'
 
   const { liftMV, jellyMV, liftTo } = useLiquidThumbMotion({ position: x, isActive: () => glassRef.current, reduced })
   // Thumb position, scales and vertical drift as shown: lift, jelly and pull stretch combined.
@@ -73,11 +76,11 @@ export function useSwitchThumb({ on, travel, thumbSize, onToggle, disabled = fal
   const scaleY = useTransform([liftMV, jellyMV, stretch.scaleY], ([lift, jelly, pull]: number[]) =>
     lift * (1 - jelly * 0.004) * pull)
 
-  // Lifts the thumb into a lens while it is glass and sets it down when it lands.
+  // Lifts the thumb into a lens (partly or fully, by level) while it is glass and sets it down when it lands.
   useEffect(() => {
-    liftTo(glass)
+    liftTo(liftLevel)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [glass])
+  }, [liftLevel])
 
   // Keeps the thumb glass for the length of its trip after the switch state changes (not on the first render).
   useEffect(() => {

@@ -129,8 +129,9 @@ function edgeTransitions(direction: 1 | -1) {
 }
 
 // Row of glass tabs whose highlight lifts into a liquid lens when tapped, held or swiped.
-// The lift and jelly motion and the glass look are shared with the switches (useLiquidThumbMotion, liquidPress);
-// the lens also stretches like a pressed button when a swipe is pulled past the outer tabs or up or down (useLiquidStretch).
+// The lift and jelly motion and the glass look are shared with the switches (useLiquidThumbMotion, liquidPress): a tap or hold lifts
+// the lens part of the way and quickly, a swipe lifts it fully.
+// The lens also stretches like a pressed button when a swipe is pulled past the outer tabs or up or down (useLiquidStretch).
 export default function TabRow({
   items, active, onSelect, dark, accentColor, style, size = 'md', allowDeselect = false, ariaLabel,
 }: TabRowProps) {
@@ -340,13 +341,13 @@ export default function TabRow({
     leftControls.current = animate(leftMV, box.left, edges.left)
     rightControls.current = animate(rightMV, box.right, edges.right)
     topControls.current = animate(topMV, box.top, leading)
-    // Turns to glass for the trip, then lands solid.
+    // Turns to glass for the trip (lifted part of the way, as for any tap), then lands solid.
     clearTimeout(travelTimer.current)
     setMoving(true)
-    liftHighlight(true)
+    liftHighlight('press')
     travelTimer.current = setTimeout(() => {
       setMoving(false)
-      if (!pressRef.current) liftHighlight(false)
+      if (!pressRef.current) liftHighlight('rest')
     }, THUMB_TRAVEL_MS)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [box, reduced])
@@ -412,7 +413,7 @@ export default function TabRow({
   function releaseHold() {
     pressRef.current = null
     setHeld(false)
-    liftHighlight(false)
+    liftHighlight('rest')
   }
 
   // Returns the highlight to the selected tab.
@@ -471,10 +472,10 @@ export default function TabRow({
     const scrollable = track.scrollWidth > track.clientWidth + 1
     if (e.pointerType !== 'mouse' && scrollable && button.getAttribute('aria-pressed') !== 'true') return
     pressRef.current = { pointerId: e.pointerId, startX: e.clientX, startY: e.clientY, swiping: false, originX: 0, originScroll: 0, scale: 1 }
-    // Holding the selected tab lifts it straight away.
+    // Holding the selected tab lifts it part of the way straight away.
     if (button.getAttribute('aria-pressed') === 'true') {
       setHeld(true)
-      liftHighlight(true)
+      liftHighlight('press')
     }
   }
 
@@ -511,7 +512,8 @@ export default function TabRow({
       }
       stopHighlightAnimations()
       setSwiping(true)
-      liftHighlight(true)
+      // A swipe lifts the lens fully.
+      liftHighlight('drag')
     }
 
     pointerXRef.current = e.clientX
