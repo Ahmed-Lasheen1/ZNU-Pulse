@@ -151,6 +151,8 @@ export default function TabRow({
   const pointerXRef = useRef(0)
   const pointerYRef = useRef(0)
   const frameRef = useRef(0)
+  // Last highlight target sent to state.
+  const boxRef = useRef<HighlightBox | null>(null)
   const [box, setBox] = useState<HighlightBox | null>(null)
   const [swiping, setSwiping] = useState(false)
   // Glass while the selected tab is held, or while the highlight travels after a tap.
@@ -300,12 +302,13 @@ export default function TabRow({
     targetWidthRef.current = button.offsetWidth
     const direction = lastDirectionRef.current
 
-    setBox(prev =>
-      prev && prev.left === left && prev.right === right && prev.top === top && prev.height === height
-        && prev.color === color && prev.direction === direction
-        ? prev
-        : { left, right, top, height, color, direction, jump }
-    )
+    const prev = boxRef.current
+    if (prev && prev.left === left && prev.right === right && prev.top === top && prev.height === height
+      && prev.color === color && prev.direction === direction) return
+    // A plain object, not an updater function: React may replay updates, and a new object on each replay loops the animation effect.
+    const next: HighlightBox = { left, right, top, height, color, direction, jump }
+    boxRef.current = next
+    setBox(next)
   }
 
   // Re-measures when the selection, tabs or sizes change.
@@ -328,8 +331,6 @@ export default function TabRow({
   // Animates the highlight to its target, unless a swipe owns it.
   useLayoutEffect(() => {
     if (!box) return
-    // Temporary: logs each highlight update to trace React error #185. Remove once fixed.
-    console.log('[TabRow]', active, box.left, box.right, box.top, box.color, box.direction, box.jump)
     if (pressRef.current?.swiping) return
     leftControls.current?.stop()
     rightControls.current?.stop()
