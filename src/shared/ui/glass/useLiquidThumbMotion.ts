@@ -16,7 +16,7 @@ export const HOLD_LIFT_SPRING = { type: 'spring', stiffness: 260, damping: 26 } 
 export const RELEASE_LIFT_SPRING = { type: 'spring', stiffness: 320, damping: 24 } as const
 
 // A finger held down this long (without dragging) lifts the lens fully, like a drag.
-export const HOLD_LIFT_MS = 220
+export const HOLD_LIFT_MS = 150
 
 // Jelly stretch from speed (pixels per pixel-per-second, capped); the loose spring makes it wobble when it stops.
 export const STRETCH_PER_SPEED = 0.022
