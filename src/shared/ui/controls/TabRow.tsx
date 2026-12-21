@@ -328,6 +328,8 @@ export default function TabRow({
   // Animates the highlight to its target, unless a swipe owns it.
   useLayoutEffect(() => {
     if (!box) return
+    // Temporary: logs each highlight update to trace React error #185. Remove once fixed.
+    console.log('[TabRow]', active, box.left, box.right, box.top, box.color, box.direction, box.jump)
     if (pressRef.current?.swiping) return
     leftControls.current?.stop()
     rightControls.current?.stop()
