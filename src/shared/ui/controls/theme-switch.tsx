@@ -21,8 +21,8 @@ interface ThemeSwitchProps {
 }
 
 // Dark/light switch that moves like the tab row highlight: the sun/moon thumb lifts into clear glass while pressed,
-// dragged or travelling, stretches like jelly, can be dragged, and lands solid; the track itself never scales on press,
-// it only stretches like a pressed button when the thumb is pulled past an end or the switch is pulled up or down.
+// dragged or travelling, stretches like jelly, can be dragged, and lands solid; the track itself never scales or stretches.
+// The thumb also stretches like a pressed button when it is pulled past an end or the switch is pulled up or down.
 export default function ThemeSwitch({ dark, onToggle, scale = 1, stretchX = 1 }: ThemeSwitchProps) {
   const [particles, setParticles] = useState<Particle[]>([])
   const [isAnimating, setIsAnimating] = useState(false)
@@ -63,7 +63,7 @@ export default function ThemeSwitch({ dark, onToggle, scale = 1, stretchX = 1 }:
   }
 
   const thumb = useSwitchThumb({
-    on: isDark, travel: thumbTravel, onToggle: handleToggle, spring: { stiffness: 300, damping: 20 },
+    on: isDark, travel: thumbTravel, thumbSize: THUMB_SIZE, onToggle: handleToggle, spring: { stiffness: 300, damping: 20 },
   })
 
   return (
@@ -92,8 +92,6 @@ export default function ThemeSwitch({ dark, onToggle, scale = 1, stretchX = 1 }:
               : `inset 3px 3px 8px rgba(175,192,214,0.35), inset -3px -3px 8px rgba(255,255,255,1), inset 0 2px 4px rgba(175,192,214,0.3), inset 0 -2px 4px rgba(255,255,255,1), 0 2px 4px rgba(0,0,0,0.06), 0 8px 16px rgba(0,0,0,0.05), 0 16px 32px rgba(0,0,0,0.04)`,
             border: `${BORDER_WIDTH}px solid ${pt.border}`,
             outline: 'none', cursor: 'pointer',
-            // Stretch while the switch is pulled (motion values from useSwitchThumb).
-            ...thumb.trackStretch,
           }}
           aria-label={`Switch to ${isDark ? 'light' : 'dark'} mode`}
           role="switch"
@@ -132,7 +130,7 @@ export default function ThemeSwitch({ dark, onToggle, scale = 1, stretchX = 1 }:
               position: 'relative', zIndex: 1,
               display: 'flex', height: THUMB_SIZE, width: THUMB_SIZE, alignItems: 'center', justifyContent: 'center',
               borderRadius: 999,
-              x: thumb.x, scaleX: thumb.scaleX, scaleY: thumb.scaleY,
+              x: thumb.x, y: thumb.y, scaleX: thumb.scaleX, scaleY: thumb.scaleY,
             }}
           >
             <div

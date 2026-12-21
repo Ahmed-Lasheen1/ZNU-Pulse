@@ -2,14 +2,14 @@ import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, ty
 import { animate } from 'framer-motion'
 import {
   PRESS_SCALE, PRESS_MIN_MS, PRESS_MOVE_CANCEL_PX, PRESS_TOUCH_HOLD_MS, PRESS_HOVER_PROGRESS, PRESS_FADE_IN_MS, PRESS_FADE_OUT_MS,
-  PRESS_RUBBER_BAND_C, PRESS_STRETCH_GAIN, PRESS_STRETCH_MAX_PX, PRESS_STRETCH_SQUASH, PRESS_STRETCH_ANCHOR,
+  PRESS_RUBBER_BAND_C, PRESS_STRETCH_GAIN, PRESS_STRETCH_MAX_PX, PRESS_STRETCH_SQUASH, PRESS_STRETCH_ANCHOR, PRESS_STRETCH_DRIFT_POWER,
   PRESS_OUTSIDE_MARGIN_PX, PRESS_STRETCH_START_PX, PRESS_STRETCH_SPRING,
 } from '@/shared/theme/tokens'
 
 // Surface size of a pressable element: small pill, wide row or button, or large card.
 export type PressSize = 'pill' | 'wide' | 'card'
 
-// Surface kinds that can stretch ('bar' is for buttons inside the study action bar).
+// Surface kinds that can stretch ('bar' is for buttons inside the study action bar, and for the thumbs of switches).
 export type StretchKind = PressSize | 'bar'
 
 // Easing curves: a springy one for presses and a smooth ease-out for the hover hint.
@@ -209,11 +209,11 @@ function rubberBand(pull: number, length: number) {
   return (1 - 1 / ((pull * PRESS_RUBBER_BAND_C) / length + 1)) * length
 }
 
-// How a surface of the given size stretches when pulled (pullX, pullY) px from where it was pressed; shared by buttons, switches and the tab row lens.
+// How a surface of the given size stretches when pulled (pullX, pullY) px from where it was pressed; shared by buttons, switch thumbs and the tab row lens.
 // Each axis stretches on its own (a horizontal pull widens it, a vertical pull heightens it), so the shape never skews. The returned scales
 // are around the surface's centre, and the other axis thins a little (PRESS_STRETCH_SQUASH). The shifts move the surface toward the pointer
-// slowly, like iOS: the drift grows with the square of the stretch (relative to its maximum), so small pulls barely move it and the
-// far edge only starts to hold still near full stretch; PRESS_STRETCH_ANCHOR sets how much drift full stretch has (0 = none).
+// very slowly, like iOS: the drift is PRESS_STRETCH_ANCHOR of the half growth, times the stretch (relative to its maximum) raised to
+// PRESS_STRETCH_DRIFT_POWER, so small pulls barely move it and the drift only shows near full stretch.
 // `t` is 1 while dragging and runs through the return spring on release; it dips below 0 on the way, which gives the bounce.
 export function stretchAmounts(pullX: number, pullY: number, width: number, height: number, kind: StretchKind, t = 1) {
   const { gain, maxPx } = stretchSettings(kind)
@@ -221,11 +221,13 @@ export function stretchAmounts(pullX: number, pullY: number, width: number, heig
   const growthY = Math.min(maxPx, rubberBand(Math.abs(pullY), height) * gain) * t
   const ratioX = growthX / width
   const ratioY = growthY / height
+  const driftX = PRESS_STRETCH_ANCHOR * Math.pow(Math.abs(growthX) / maxPx, PRESS_STRETCH_DRIFT_POWER)
+  const driftY = PRESS_STRETCH_ANCHOR * Math.pow(Math.abs(growthY) / maxPx, PRESS_STRETCH_DRIFT_POWER)
   return {
     scaleX: 1 + ratioX - ratioY * PRESS_STRETCH_SQUASH,
     scaleY: 1 + ratioY - ratioX * PRESS_STRETCH_SQUASH,
-    shiftX: Math.sign(pullX) * (growthX / 2) * PRESS_STRETCH_ANCHOR * (Math.abs(growthX) / maxPx),
-    shiftY: Math.sign(pullY) * (growthY / 2) * PRESS_STRETCH_ANCHOR * (Math.abs(growthY) / maxPx),
+    shiftX: Math.sign(pullX) * (growthX / 2) * driftX,
+    shiftY: Math.sign(pullY) * (growthY / 2) * driftY,
   }
 }
 

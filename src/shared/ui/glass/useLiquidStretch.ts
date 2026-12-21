@@ -3,9 +3,9 @@ import { animate, useMotionValue, useTransform } from 'framer-motion'
 import { PRESS_STRETCH_SPRING } from '@/shared/theme/tokens'
 import { stretchAmounts, type StretchKind } from '@/shared/ui/glass/liquidPress'
 
-// Rubber-band stretch for surfaces that animate through motion values (switch tracks, the tab row bar): the same maths, size limits
-// and return spring as the drag stretch of buttons (liquidPress.tsx). Spread the four motion values into a motion element's style
-// (x/y for the shifts, scaleX/scaleY for the scales), or combine them with the element's own motion values.
+// Rubber-band stretch for surfaces that animate through motion values (switch thumbs, the tab row lens): the same maths, size limits
+// and return spring as the drag stretch of buttons (liquidPress.tsx). Combine the four motion values with the element's own motion
+// values: x/y for the shifts, scaleX/scaleY for the scales.
 export function useLiquidStretch(kind: StretchKind) {
   const pullX = useMotionValue(0)
   const pullY = useMotionValue(0)

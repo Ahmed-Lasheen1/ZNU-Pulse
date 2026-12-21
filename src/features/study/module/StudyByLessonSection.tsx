@@ -18,6 +18,7 @@ import { useWeakSpots } from '@/features/practice'
 import { prefetchSummaries } from '@/features/study/summaries'
 import { useLessonCompletion } from '@/features/study/module/useLessonCompletion'
 import { fetchModuleQuestions } from '@/services/content/moduleContent'
+import { modulePagePath } from '@/services/content/modules'
 import { stageLessonTitle } from '@/services/content/lessonStages'
 import { useLessonStages } from '@/services/content/useLessonStages'
 import { WEAK_BELOW } from '@/services/history/weakSpots'
@@ -92,8 +93,6 @@ export default function StudyByLessonSection({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openSubjectId])
 
-  const stageQuery = stage ? `&stage=${encodeURIComponent(stage)}` : ''
-
   const lessonName = (lesson: AccordionLesson) => stageLessonTitle(lesson, stage ?? 'all', stageTitles)
 
   const bySubject = subjects
@@ -104,15 +103,15 @@ export default function StudyByLessonSection({
 
   // Opens practice questions for one lesson.
   function practiceLesson(lessonId: string) {
-    navigate(`/mcq?module=${moduleKey}&lesson=${lessonId}${stageQuery}`)
+    navigate(modulePagePath('mcq', moduleKey, { stage, params: { lesson: lessonId } }))
   }
   // Opens practice questions for a whole subject.
   function practiceSubject(subjectId: string) {
-    navigate(`/mcq?module=${moduleKey}&subject=${subjectId}${stageQuery}`)
+    navigate(modulePagePath('mcq', moduleKey, { stage, params: { subject: subjectId } }))
   }
   // Opens the flashcards of one lesson.
   function studyFlashcards(lessonId: string) {
-    navigate(`/flashcards?module=${moduleKey}&lesson=${lessonId}${stageQuery}`)
+    navigate(modulePagePath('flashcards', moduleKey, { stage, params: { lesson: lessonId } }))
   }
   // Opens the lesson's only summary, or toggles the picker when it has several.
   function handleSummary(lessonId: string, list: AccordionSummary[]) {

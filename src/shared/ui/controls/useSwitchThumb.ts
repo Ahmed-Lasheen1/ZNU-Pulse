@@ -30,6 +30,8 @@ interface UseSwitchThumbOptions {
   on: boolean
   // Distance the thumb travels from the off side to the on side.
   travel: number
+  // Width and height of the thumb in px, used to size its pull stretch.
+  thumbSize: number
   // Toggles the switch (called by a tap, the keyboard, or a drag that ends on the other side).
   onToggle: () => void
   disabled?: boolean
@@ -38,13 +40,14 @@ interface UseSwitchThumbOptions {
 
 // Drives the thumb of a switch like the tab row highlight (same lift and jelly motion from useLiquidThumbMotion):
 // it is glass while pressed, dragged or travelling, lands solid, can be dragged, and springs to the nearer side on release.
-// The track does not scale on press; it only stretches like a pressed button when the thumb is pulled past an end or the switch is pulled up or down.
-export function useSwitchThumb({ on, travel, onToggle, disabled = false, spring = DEFAULT_SETTLE_SPRING }: UseSwitchThumbOptions) {
+// Like the tab row lens, the thumb also stretches like a pressed button when it is pulled past an end or the switch is pulled up or down;
+// the track itself never moves or stretches.
+export function useSwitchThumb({ on, travel, thumbSize, onToggle, disabled = false, spring = DEFAULT_SETTLE_SPRING }: UseSwitchThumbOptions) {
   const trackRef = useRef<HTMLButtonElement>(null)
   const reduced = usePrefersReducedMotion()
-  // The track's own press has no stretch: the thumb is what moves, and the track stretches only through useLiquidStretch below.
+  // The track's own press has no stretch: the thumb is what moves and stretches (useLiquidStretch below).
   const press = useLiquidPress({ disabled, cancelOnMove: false, stretch: false })
-  const stretch = useLiquidStretch('pill')
+  const stretch = useLiquidStretch('bar')
   const x = useMotionValue(on ? travel : 0)
   const [dragging, setDragging] = useState(false)
   const [moving, setMoving] = useState(false)
@@ -54,8 +57,8 @@ export function useSwitchThumb({ on, travel, onToggle, disabled = false, spring 
   const resyncTimer = useRef<ReturnType<typeof setTimeout>>()
   const travelTimer = useRef<ReturnType<typeof setTimeout>>()
   const firstState = useRef(true)
-  const latest = useRef({ on, travel, onToggle, spring })
-  latest.current = { on, travel, onToggle, spring }
+  const latest = useRef({ on, travel, thumbSize, onToggle, spring })
+  latest.current = { on, travel, thumbSize, onToggle, spring }
 
   // Glass while held, dragged or travelling after a toggle (never with reduced motion).
   const glass = !reduced && !disabled && (press.pressed || dragging || moving)
@@ -63,8 +66,12 @@ export function useSwitchThumb({ on, travel, onToggle, disabled = false, spring 
   glassRef.current = glass
 
   const { liftMV, jellyMV, liftTo } = useLiquidThumbMotion({ position: x, isActive: () => glassRef.current, reduced })
-  const scaleX = useTransform([liftMV, jellyMV], ([lift, jelly]: number[]) => lift * (1 + jelly / JELLY_REFERENCE_PX))
-  const scaleY = useTransform([liftMV, jellyMV], ([lift, jelly]: number[]) => lift * (1 - jelly * 0.004))
+  // Thumb position, scales and vertical drift as shown: lift, jelly and pull stretch combined.
+  const thumbX = useTransform([x, stretch.shiftX], ([pos, shift]: number[]) => pos + shift)
+  const scaleX = useTransform([liftMV, jellyMV, stretch.scaleX], ([lift, jelly, pull]: number[]) =>
+    lift * (1 + jelly / JELLY_REFERENCE_PX) * pull)
+  const scaleY = useTransform([liftMV, jellyMV, stretch.scaleY], ([lift, jelly, pull]: number[]) =>
+    lift * (1 - jelly * 0.004) * pull)
 
   // Lifts the thumb into a lens while it is glass and sets it down when it lands.
   useEffect(() => {
@@ -124,13 +131,13 @@ export function useSwitchThumb({ on, travel, onToggle, disabled = false, spring 
     drag.current = { startX: e.clientX, startY: e.clientY, startThumb: x.get(), unit: unit || 1, dragging: false }
   }
 
-  // Stretches the whole switch like a pressed button: pulling the thumb past either end, or pulling up or down, rubber-bands the track.
-  function pullTrack(d: DragState, dx: number, dy: number) {
-    const el = trackRef.current
-    if (!el || reduced || disabled || Math.hypot(dx, dy) < PRESS_STRETCH_START_PX) return
+  // Stretches the thumb like a pressed button: pulling it past either end, or pulling the switch up or down, rubber-bands the thumb.
+  function pullThumb(d: DragState, dx: number, dy: number) {
+    if (reduced || disabled || Math.hypot(dx, dy) < PRESS_STRETCH_START_PX) return
     const wanted = d.startThumb + dx
     const overshoot = wanted - Math.max(0, Math.min(latest.current.travel, wanted))
-    stretch.pull(overshoot, dy, el.offsetWidth, el.offsetHeight)
+    const size = latest.current.thumbSize
+    stretch.pull(overshoot, dy, size, size)
   }
 
   // Turns the press into a drag once the pointer has moved far enough, then moves the thumb with it.
@@ -139,7 +146,7 @@ export function useSwitchThumb({ on, travel, onToggle, disabled = false, spring 
     if (!d) return
     const dx = (e.clientX - d.startX) / d.unit
     const dy = (e.clientY - d.startY) / d.unit
-    pullTrack(d, dx, dy)
+    pullThumb(d, dx, dy)
     if (!d.dragging) {
       if (Math.abs(dx) < DRAG_THRESHOLD_PX) return
       d.dragging = true
@@ -194,8 +201,6 @@ export function useSwitchThumb({ on, travel, onToggle, disabled = false, spring 
     onBlur: press.handlers.onBlur,
   }
 
-  // Motion values for the track's stretch; spread them into the style of the motion element that carries the handlers.
-  const trackStretch = { x: stretch.shiftX, y: stretch.shiftY, scaleX: stretch.scaleX, scaleY: stretch.scaleY }
-
-  return { trackRef, glass, x, scaleX, scaleY, trackHandlers, trackStretch, onClick: handleClick }
+  // x, y, scaleX and scaleY are the motion values for the thumb's style (position and drift, lift, jelly and pull stretch combined).
+  return { trackRef, glass, x: thumbX, y: stretch.shiftY, scaleX, scaleY, trackHandlers, onClick: handleClick }
 }

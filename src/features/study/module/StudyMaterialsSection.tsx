@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom'
 import { getPulseTheme, pulseType } from '@/shared/theme/premiumTheme'
 import { isSafeExternalUrl } from '@/shared/utils/embedUrl'
+import { modulePagePath } from '@/services/content/modules'
 import { StudyMaterialsIcon, FolderIcon } from '@/shared/icons/tool-icons'
 import LiquidGlassCard from '@/shared/ui/glass/liquid-glass-card'
 import SectionHeader from '@/shared/ui/layout/SectionHeader'
@@ -34,7 +35,7 @@ export default function StudyMaterialsSection({ dark, moduleKey, presentFileType
   if (presentFileTypes.size > 0) {
     cards.push({
       key: 'files', Icon: FolderIcon, title: 'Files', hint: 'Explanations, questions, lectures & more',
-      onOpen: () => navigate(`/files?module=${moduleKey}`),
+      onOpen: () => navigate(modulePagePath('files', moduleKey)),
     })
   }
 

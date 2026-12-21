@@ -19,8 +19,9 @@ const BORDER_WIDTH = 1.5
 const THUMB_SIZE = BASE_H - TRACK_PADDING * 2
 
 // Small toggle switch that moves like the tab row highlight: the thumb lifts into clear glass while pressed, dragged or
-// travelling, stretches like jelly, can be dragged, and lands solid; the track itself never scales on press, it only stretches
-// like a pressed button when the thumb is pulled past an end or the switch is pulled up or down. `onClick` toggles the switch.
+// travelling, stretches like jelly, can be dragged, and lands solid; the track itself never scales or stretches.
+// The thumb also stretches like a pressed button when it is pulled past an end or the switch is pulled up or down.
+// `onClick` toggles the switch.
 export default function PulseSwitch({ on, onClick, disabled, dark, ariaLabel, size = 1 }: PulseSwitchProps) {
   const pt = getPulseTheme(dark)
 
@@ -38,10 +39,10 @@ export default function PulseSwitch({ on, onClick, disabled, dark, ariaLabel, si
   // other dimension here, so this stays correct at any size.
   const thumbTravel = trackW - thumbSize - padding * 2 - borderWidth * 2
 
-  const thumb = useSwitchThumb({ on, travel: thumbTravel, onToggle: onClick, disabled })
+  const thumb = useSwitchThumb({ on, travel: thumbTravel, thumbSize, onToggle: onClick, disabled })
 
   return (
-    <motion.button
+    <button
       ref={thumb.trackRef}
       type="button"
       {...thumb.trackHandlers}
@@ -75,8 +76,6 @@ export default function PulseSwitch({ on, onClick, disabled, dark, ariaLabel, si
           : 'inset 2px 2px 5px rgba(175,192,214,0.3), inset -2px -2px 5px rgba(255,255,255,0.9)',
         // An inline transition replaces the class one, so the press transition is repeated here.
         transition: `background 0.2s ease, opacity 0.2s ease, ${PRESS_SCALE_TRANSITION}`,
-        // Stretch while the switch is pulled (motion values from useSwitchThumb).
-        ...thumb.trackStretch,
       }}
     >
       <motion.span
@@ -84,7 +83,7 @@ export default function PulseSwitch({ on, onClick, disabled, dark, ariaLabel, si
         style={{
           position: 'relative', zIndex: 2, display: 'block',
           width: thumbSize, height: thumbSize, borderRadius: 999,
-          x: thumb.x, scaleX: thumb.scaleX, scaleY: thumb.scaleY,
+          x: thumb.x, y: thumb.y, scaleX: thumb.scaleX, scaleY: thumb.scaleY,
         }}
       >
         <span
@@ -113,6 +112,6 @@ export default function PulseSwitch({ on, onClick, disabled, dark, ariaLabel, si
           }}
         />
       </motion.span>
-    </motion.button>
+    </button>
   )
 }

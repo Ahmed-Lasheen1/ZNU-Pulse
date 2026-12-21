@@ -16,7 +16,7 @@ import ErrorBanner from '@/shared/ui/feedback/ErrorBanner'
 import { SummaryOverlay } from '@/features/study/summaries'
 import { SimulatorCard } from '@/features/practice'
 import { useModules } from '@/core/contexts'
-import { findModule, moduleKey, modulePath } from '@/services/content/modules'
+import { findModule, moduleKey, modulePath, modulePagePath } from '@/services/content/modules'
 import { fetchModuleStages, stageMetaFrom } from '@/services/content/moduleStages'
 import { fetchSubjectsForModule } from '@/services/content/subjects'
 import { fetchLessonsForModule } from '@/services/content/lessons'
@@ -195,6 +195,8 @@ export default function ModulePage({ dark }: { dark: boolean }) {
 
   // Text used for this module in links to other pages.
   const linkKey = moduleKey(module)
+  // Stage carried into links to sub-pages (none when "all" is selected).
+  const linkStage = stageActive ? activeStage : null
 
   // True when an item belongs to the active stage.
   const here = (row: any) => inStage(row, activeStage, stageMap)
@@ -234,19 +236,19 @@ export default function ModulePage({ dark }: { dark: boolean }) {
   // Opens the summary list, or the only summary of the stage directly.
   function openSummaries() {
     if (stageActive && stageSummaries.length === 1) { setSelectedSummary(stageSummaries[0]); return }
-    navigate(`/summaries?module=${linkKey}${stageActive ? `&stage=${activeStage}` : ''}`)
+    navigate(modulePagePath('summaries', linkKey, { stage: linkStage }))
   }
   // Opens the MCQ bank for this module and stage.
   function openPractice() {
-    navigate(`/mcq?module=${linkKey}${stageActive ? `&stage=${activeStage}` : ''}`)
+    navigate(modulePagePath('mcq', linkKey, { stage: linkStage }))
   }
   // Opens the flashcards lesson list for this module and stage.
   function openFlashcards() {
-    navigate(`/flashcards?module=${linkKey}${stageActive ? `&stage=${activeStage}` : ''}`)
+    navigate(modulePagePath('flashcards', linkKey, { stage: linkStage }))
   }
   // Starts the exam simulator of the active stage.
   function openSimulator() {
-    navigate(`/mcq?module=${linkKey}&stage=${activeStage}&simulator=1`)
+    navigate(modulePagePath('mcq', linkKey, { stage: linkStage, params: { simulator: '1' } }))
   }
 
   const simulatorVisible = stageActive && simStats.total > 0 && hasQuestions
@@ -313,7 +315,7 @@ export default function ModulePage({ dark }: { dark: boolean }) {
             dark={dark}
             moduleId={module.id}
             moduleKey={linkKey}
-            stage={stageActive ? activeStage : null}
+            stage={linkStage}
             subjects={subjects}
             lessons={visibleLessons}
             lessonQuestionIds={lessonQuestionIds}
