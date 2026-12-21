@@ -6,7 +6,7 @@ import { ModuleIcon } from '@/shared/icons/medicalIcons'
 import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion'
 import PulseGlassRow from '@/shared/ui/glass/PulseGlassRow'
 import { LENS_SHEEN, LENS_BACKDROP } from '@/shared/ui/glass/liquidPress'
-import { useLiquidThumbMotion, THUMB_TRAVEL_MS } from '@/shared/ui/glass/useLiquidThumbMotion'
+import { useLiquidThumbMotion, THUMB_TRAVEL_MS, HOLD_LIFT_MS } from '@/shared/ui/glass/useLiquidThumbMotion'
 import { useLiquidStretch } from '@/shared/ui/glass/useLiquidStretch'
 
 export interface TabRowItem {
@@ -129,8 +129,8 @@ function edgeTransitions(direction: 1 | -1) {
 }
 
 // Row of glass tabs whose highlight lifts into a liquid lens when tapped, held or swiped.
-// The lift and jelly motion and the glass look are shared with the switches (useLiquidThumbMotion, liquidPress): a tap or hold lifts
-// the lens part of the way and quickly, a swipe lifts it fully.
+// The lift and jelly motion and the glass look are shared with the switches (useLiquidThumbMotion, liquidPress): a quick tap lifts
+// the lens part of the way, while a swipe, or holding the selected tab down for HOLD_LIFT_MS, lifts it fully.
 // The lens also stretches like a pressed button when a swipe is pulled past the outer tabs or up or down (useLiquidStretch).
 export default function TabRow({
   items, active, onSelect, dark, accentColor, style, size = 'md', allowDeselect = false, ariaLabel,
@@ -157,6 +157,8 @@ export default function TabRow({
   const [held, setHeld] = useState(false)
   const [moving, setMoving] = useState(false)
   const travelTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  // Lifts the lens fully once the selected tab has been held down for HOLD_LIFT_MS.
+  const holdTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const glassRef = useRef(false)
   const glass = !reduced && (swiping || held || moving)
   const movingRef = useRef<HTMLDivElement>(null)
@@ -352,9 +354,10 @@ export default function TabRow({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [box, reduced])
 
-  // Clears the travel timer and scroll loop on unmount.
+  // Clears the travel timer, hold timer and scroll loop on unmount.
   useEffect(() => () => {
     clearTimeout(travelTimer.current)
+    clearTimeout(holdTimer.current)
     cancelAnimationFrame(frameRef.current)
   }, [])
 
@@ -411,6 +414,7 @@ export default function TabRow({
 
   // Drops a press and lets the lens settle.
   function releaseHold() {
+    clearTimeout(holdTimer.current)
     pressRef.current = null
     setHeld(false)
     liftHighlight('rest')
@@ -472,10 +476,14 @@ export default function TabRow({
     const scrollable = track.scrollWidth > track.clientWidth + 1
     if (e.pointerType !== 'mouse' && scrollable && button.getAttribute('aria-pressed') !== 'true') return
     pressRef.current = { pointerId: e.pointerId, startX: e.clientX, startY: e.clientY, swiping: false, originX: 0, originScroll: 0, scale: 1 }
-    // Holding the selected tab lifts it part of the way straight away.
+    // Holding the selected tab lifts it part of the way straight away, and fully once it has been held for HOLD_LIFT_MS.
     if (button.getAttribute('aria-pressed') === 'true') {
       setHeld(true)
       liftHighlight('press')
+      clearTimeout(holdTimer.current)
+      holdTimer.current = setTimeout(() => {
+        if (pressRef.current && !pressRef.current.swiping) liftHighlight('drag')
+      }, HOLD_LIFT_MS)
     }
   }
 
@@ -511,6 +519,7 @@ export default function TabRow({
         try { track.setPointerCapture(e.pointerId) } catch { /* pointer already gone */ }
       }
       stopHighlightAnimations()
+      clearTimeout(holdTimer.current)
       setSwiping(true)
       // A swipe lifts the lens fully.
       liftHighlight('drag')

@@ -1,13 +1,16 @@
 import { useRef } from 'react'
 import { animate, useMotionValue, useSpring, useTransform, useVelocity, type MotionValue } from 'framer-motion'
 
-// Glass lens size reached while dragged, and the bouncy spring that lifts it.
+// Glass lens size reached while dragged or held, and the bouncy spring that lifts it.
 export const LIFT_SCALE = 1.45
 export const LIFT_SPRING = { type: 'spring', stiffness: 380, damping: 17 } as const
 
-// A plain press or tap lifts the lens only part of the way, with a quicker spring that barely bounces.
+// A quick tap lifts the lens only part of the way, with a quicker spring that barely bounces.
 export const PRESS_LIFT_SCALE = 1.2
 export const PRESS_LIFT_SPRING = { type: 'spring', stiffness: 640, damping: 32 } as const
+
+// A finger held down this long (without dragging) lifts the lens fully, like a drag.
+export const HOLD_LIFT_MS = 220
 
 // Jelly stretch from speed (pixels per pixel-per-second, capped); the loose spring makes it wobble when it stops.
 export const STRETCH_PER_SPEED = 0.022
@@ -17,7 +20,7 @@ export const JELLY_SPRING = { stiffness: 320, damping: 14, mass: 0.6 }
 // How long a moved thumb or highlight stays glass while it travels, before it lands solid.
 export const THUMB_TRAVEL_MS = 360
 
-// How far the lens is lifted: down, pressed or tapped (partly up), or dragged (fully up).
+// How far the lens is lifted: down, tapped (partly up), or dragged or held (fully up).
 export type LiftLevel = 'rest' | 'press' | 'drag'
 
 interface UseLiquidThumbMotionOptions {
@@ -28,8 +31,8 @@ interface UseLiquidThumbMotionOptions {
   reduced: boolean
 }
 
-// Lift and jelly motion shared by the tab row highlight and the switches: `liftMV` grows from 1 to PRESS_LIFT_SCALE on a press
-// or LIFT_SCALE on a drag, `jellyMV` is the extra stretch in pixels while the thumb moves fast, and `liftTo` sets the lift level.
+// Lift and jelly motion shared by the tab row highlight and the switches: `liftMV` grows from 1 to PRESS_LIFT_SCALE on a tap
+// or LIFT_SCALE on a drag or hold, `jellyMV` is the extra stretch in pixels while the thumb moves fast, and `liftTo` sets the lift level.
 export function useLiquidThumbMotion({ position, isActive, reduced }: UseLiquidThumbMotionOptions) {
   const liftMV = useMotionValue(1)
   const velocityMV = useVelocity(position)
@@ -38,7 +41,7 @@ export function useLiquidThumbMotion({ position, isActive, reduced }: UseLiquidT
   const liftControls = useRef<ReturnType<typeof animate> | null>(null)
   const liftLevel = useRef<LiftLevel>('rest')
 
-  // Lifts the thumb into a lens (partly for a press, fully for a drag), or sets it back down; a drop from a press is quick, from a drag it bounces.
+  // Lifts the thumb into a lens (partly for a tap, fully for a drag or hold), or sets it back down; a drop from a tap is quick, from a drag or hold it bounces.
   function liftTo(level: LiftLevel) {
     const previous = liftLevel.current
     liftLevel.current = level
