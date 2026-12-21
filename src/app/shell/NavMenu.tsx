@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, type CSSProperties, type FocusEvent, type ReactNode } from 'react'
+import { useState, useRef, useEffect, type CSSProperties, type FocusEvent, type KeyboardEvent, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Search as SearchIcon } from 'lucide-react'
 import { useAuth } from '@/core/contexts'
@@ -120,7 +120,7 @@ interface NavPillButtonProps {
   children: ReactNode
 }
 
-// Glass pill button of the menu with the shared liquid press (hover hint, scale and clear lens).
+// Glass pill button of the menu with the shared liquid press (hover hint, scale, drag stretch and clear lens).
 function NavPillButton({ pt, tabIndex, onClick, style, children }: NavPillButtonProps) {
   const press = useLiquidPress({ touchDelayMs: PRESS_TOUCH_DELAY_MS })
 
@@ -140,15 +140,22 @@ function NavPillButton({ pt, tabIndex, onClick, style, children }: NavPillButton
   )
 }
 
+// The pill that a press on the search field stretches.
+function findSearchPill(input: HTMLElement) {
+  return input.closest<HTMLElement>('.nav-search-pill')
+}
+
 interface NavSearchProps {
   pt: PulseTheme
   tabIndex: number
   onSubmit: (query: string) => void
 }
 
-// Search field that fills its pill: icon on the left, text starting right after it.
+// Search pill with the same liquid press as the menu buttons; the input fills it and receives the pointer events.
 function NavSearch({ pt, tabIndex, onSubmit }: NavSearchProps) {
   const [value, setValue] = useState('')
+  // The drag stretch is off while the field holds text, so dragging can select that text instead.
+  const press = useLiquidPress({ touchDelayMs: PRESS_TOUCH_DELAY_MS, stretch: value === '', target: findSearchPill })
 
   // Sends the query to the parent and clears the field.
   function submit() {
@@ -156,20 +163,33 @@ function NavSearch({ pt, tabIndex, onSubmit }: NavSearchProps) {
     setValue('')
   }
 
+  // Presses the pill and submits on Enter; Space is left alone because it is ordinary typing here.
+  function handleKeyDown(e: KeyboardEvent<HTMLInputElement>) {
+    if (e.key !== 'Enter') return
+    press.handlers.onKeyDown(e)
+    submit()
+  }
+
   return (
-    <div style={{ position: 'relative', width: '100%', height: '100%' }}>
+    <div
+      className={`nav-pill nav-glass nav-search-pill ${pressClassName('wide')}`}
+      data-pressed={press.pressed}
+      style={{ ...pillStyle(pt), padding: 0 }}
+    >
       <SearchIcon size={16} color={pt.faint} style={{ position: 'absolute', left: 18, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }} />
       <input
+        {...press.handlers}
         className="nav-search-input"
         value={value}
         onChange={e => setValue(e.target.value)}
-        onKeyDown={e => { if (e.key === 'Enter') submit() }}
+        onKeyDown={handleKeyDown}
         placeholder="Search..."
         type="search"
         aria-label="Search"
         tabIndex={tabIndex}
         style={{ color: pt.text }}
       />
+      <LiquidPressLens accent={pt.cobalt} secondary={pt.indigo} strength={0.7} />
     </div>
   )
 }
@@ -205,10 +225,12 @@ export default function NavMenu({ dark, toggleTheme, align = 'left' }: NavMenuPr
   // Closes the menu on outside click/tap or Escape while it is open.
   useEffect(() => {
     if (!open) return
+    // Closes when the click or tap lands outside the menu.
     function onClickOutside(e: MouseEvent | TouchEvent) {
       if (wrapperRef.current && !wrapperRef.current.contains(e.target as Node)) setOpen(false)
     }
-    function onEscape(e: KeyboardEvent) { if (e.key === 'Escape') setOpen(false) }
+    // Closes on the Escape key.
+    function onEscape(e: globalThis.KeyboardEvent) { if (e.key === 'Escape') setOpen(false) }
     document.addEventListener('mousedown', onClickOutside)
     document.addEventListener('touchstart', onClickOutside)
     document.addEventListener('keydown', onEscape)
@@ -297,9 +319,7 @@ export default function NavMenu({ dark, toggleTheme, align = 'left' }: NavMenuPr
       >Sign In →</NavPillButton>
     ),
 
-    <div className="nav-pill nav-glass" style={{ ...pillStyle(pt), padding: 0 }}>
-      <NavSearch pt={pt} tabIndex={tabIndex} onSubmit={submitSearch} />
-    </div>,
+    <NavSearch pt={pt} tabIndex={tabIndex} onSubmit={submitSearch} />,
 
     ...navItems.map(item => {
       const Icon = item.Icon
@@ -368,13 +388,8 @@ export default function NavMenu({ dark, toggleTheme, align = 'left' }: NavMenuPr
   } as CSSProperties
 
   return (
-    // Pointer events inside the menu must not reach the background grid's window listeners, which redraw the full-screen canvas.
-    <div
-      ref={wrapperRef}
-      onPointerDown={e => e.stopPropagation()}
-      onPointerMove={e => e.stopPropagation()}
-      style={{ position: 'relative', width: BUTTON_SIZE, height: BUTTON_SIZE }}
-    >
+    // Pointer events are left to bubble to the window, so the background grid keeps following the pointer over the menu.
+    <div ref={wrapperRef} style={{ position: 'relative', width: BUTTON_SIZE, height: BUTTON_SIZE }}>
       <style>{`
         /* The clip wrapper's top edge sits under the toggle button: pills slide out from it and back behind it.
            The bottom bleed leaves room for the spring overshoot of the last pills. */
@@ -464,12 +479,15 @@ export default function NavMenu({ dark, toggleTheme, align = 'left' }: NavMenuPr
         .nav-glass::before { box-shadow: var(--nav-pill-shadow); }
         .nav-glass::after { background: var(--nav-pill-tint); }
 
+        /* The pill turns text selection off; the field turns it back on, or iOS Safari can refuse typing. */
         .nav-search-input {
           display: block; width: 100%; height: 100%; margin: 0;
           padding: 0 18px 0 44px; border: none; border-radius: 999px; outline: none;
           background: transparent; font-family: inherit; font-size: 16px; font-weight: 600;
           line-height: normal; text-align: left;
           -webkit-appearance: none; appearance: none;
+          -webkit-user-select: text; user-select: text;
+          -webkit-touch-callout: default;
         }
         .nav-search-input::placeholder { color: var(--nav-placeholder); opacity: 1; }
         .nav-search-input::-webkit-search-decoration,
