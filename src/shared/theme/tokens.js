@@ -46,22 +46,22 @@ export const PRESS_HOVER_PROGRESS = { pill: 0.25, wide: 0.3, card: 0.35, bar: 0.
 export const PRESS_FADE_IN_MS = 700
 export const PRESS_FADE_OUT_MS = 1200
 
-// Drag stretch of a pressed surface (see ui/glass/liquidPress.tsx). It is a rubber band like iOS's UIScrollView, applied to each axis
-// separately (horizontal pull widens, vertical pull heightens, so the surface never skews): pulling by x pixels along an axis of length d
-// grows it by (1 - 1 / (x * c / d + 1)) * d. The constant c is the initial slope: how closely the surface follows the pointer at first
-// (Apple uses 0.55; lower means more resistance from the first pixel). Growth never reaches d.
-// Share of that rubber-band growth each surface size uses, and the most it may grow (px) along an axis; how much the
-// perpendicular side thins (share of the growth); how much of the growth drifts toward the pointer at full stretch (0 stretches around
-// the centre so the surface stays in place, 1 keeps the far edge fixed) and how slowly that drift builds (the drift grows with the
-// stretch, relative to its maximum, raised to this power plus one: higher is slower and later); how far outside the surface (px) the
-// pointer may go before a release no longer clicks (the pressed glass stays on while dragging); the pointer travel before a press
-// counts as a drag; and the spring that returns the surface to rest (lower damping bounces more).
-export const PRESS_RUBBER_BAND_C = 0.375
+// Drag stretch of a pressed surface (see ui/glass/liquidPress.tsx). It is a rubber band applied to each axis separately
+// (horizontal pull widens, vertical pull heightens, so the surface never skews). Growth gets steadily harder the further the
+// pointer goes and slows toward its limit without ever hitting a hard stop.
+// PRESS_RUBBER_BAND_C is how closely the first pixels follow the pointer (lower = more resistance from the start).
+// Per surface size: PRESS_STRETCH_GAIN scales that response and limits growth to this share of the surface's length, and
+// PRESS_STRETCH_MAX_PX is the growth (px) it slows toward. Then: how much the perpendicular side thins (share of the growth);
+// how much of the growth drifts toward the pointer at full stretch (0 keeps the surface in place, 1 keeps the far edge fixed)
+// and how gently that drift builds (higher is later); how far outside the surface (px) the pointer may go before a release no
+// longer clicks; the pointer travel before a press counts as a drag; and the spring that returns the surface to rest
+// (lower damping bounces more).
+export const PRESS_RUBBER_BAND_C = 0.3
 export const PRESS_STRETCH_GAIN = { pill: 0.9, wide: 0.95, card: 1, bar: 0.65 }
-export const PRESS_STRETCH_MAX_PX = { pill: 18, wide: 23, card: 20, bar: 9 }
+export const PRESS_STRETCH_MAX_PX = { pill: 22, wide: 28, card: 24, bar: 11 }
 export const PRESS_STRETCH_SQUASH = 0.45
 export const PRESS_STRETCH_ANCHOR = 0.5
-export const PRESS_STRETCH_DRIFT_POWER = 5
+export const PRESS_STRETCH_DRIFT_POWER = 1.5
 export const PRESS_OUTSIDE_MARGIN_PX = 12
 export const PRESS_STRETCH_START_PX = 3
 export const PRESS_STRETCH_SPRING = { stiffness: 400, damping: 14 }

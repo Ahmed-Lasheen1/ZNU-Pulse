@@ -190,7 +190,7 @@ interface StretchDrag {
   dy: number
 }
 
-// Settings of a surface kind: the share of the rubber band it uses and the most it may grow.
+// Settings of a surface kind: how strongly it answers a pull and the growth it slows toward.
 function stretchSettings(kind: StretchKind) {
   return { gain: PRESS_STRETCH_GAIN[kind], maxPx: PRESS_STRETCH_MAX_PX[kind] }
 }
@@ -203,26 +203,28 @@ function stretchKindOf(el: HTMLElement): StretchKind {
   return 'pill'
 }
 
-// iOS rubber band: how far a surface of length `length` grows when pulled `pull` px. PRESS_RUBBER_BAND_C sets how closely the
-// first pixels follow the pointer (lower = more resistance), and the growth never reaches `length`.
-function rubberBand(pull: number, length: number) {
-  return (1 - 1 / ((pull * PRESS_RUBBER_BAND_C) / length + 1)) * length
+// Rubber band: the growth for a pull of `pull` px. It starts at PRESS_RUBBER_BAND_C of the pull, gets steadily harder, and
+// approaches `limit` without ever hitting a hard stop.
+function rubberBand(pull: number, limit: number) {
+  return (1 - 1 / ((pull * PRESS_RUBBER_BAND_C) / limit + 1)) * limit
 }
 
 // How a surface of the given size stretches when pulled (pullX, pullY) px from where it was pressed; shared by buttons, switch thumbs and the tab row lens.
 // Each axis stretches on its own (a horizontal pull widens it, a vertical pull heightens it), so the shape never skews. The returned scales
 // are around the surface's centre, and the other axis thins a little (PRESS_STRETCH_SQUASH). The shifts move the surface toward the pointer
-// very slowly, like iOS: the drift is PRESS_STRETCH_ANCHOR of the half growth, times the stretch (relative to its maximum) raised to
-// PRESS_STRETCH_DRIFT_POWER, so small pulls barely move it and the drift only shows near full stretch.
+// gradually: the drift share grows with the stretch (PRESS_STRETCH_DRIFT_POWER), so it starts from a standstill and never jumps.
 // `t` is 1 while dragging and runs through the return spring on release; it dips below 0 on the way, which gives the bounce.
 export function stretchAmounts(pullX: number, pullY: number, width: number, height: number, kind: StretchKind, t = 1) {
   const { gain, maxPx } = stretchSettings(kind)
-  const growthX = Math.min(maxPx, rubberBand(Math.abs(pullX), width) * gain) * t
-  const growthY = Math.min(maxPx, rubberBand(Math.abs(pullY), height) * gain) * t
+  // Small surfaces (switch thumbs) are limited by their own length, larger ones by the size setting.
+  const limitX = Math.min(maxPx, width * gain)
+  const limitY = Math.min(maxPx, height * gain)
+  const growthX = rubberBand(Math.abs(pullX) * gain, limitX) * t
+  const growthY = rubberBand(Math.abs(pullY) * gain, limitY) * t
   const ratioX = growthX / width
   const ratioY = growthY / height
-  const driftX = PRESS_STRETCH_ANCHOR * Math.pow(Math.abs(growthX) / maxPx, PRESS_STRETCH_DRIFT_POWER)
-  const driftY = PRESS_STRETCH_ANCHOR * Math.pow(Math.abs(growthY) / maxPx, PRESS_STRETCH_DRIFT_POWER)
+  const driftX = PRESS_STRETCH_ANCHOR * Math.pow(Math.abs(growthX) / limitX, PRESS_STRETCH_DRIFT_POWER)
+  const driftY = PRESS_STRETCH_ANCHOR * Math.pow(Math.abs(growthY) / limitY, PRESS_STRETCH_DRIFT_POWER)
   return {
     scaleX: 1 + ratioX - ratioY * PRESS_STRETCH_SQUASH,
     scaleY: 1 + ratioY - ratioX * PRESS_STRETCH_SQUASH,
@@ -245,6 +247,7 @@ function clearStretch(el: HTMLElement) {
 
 // Swallows the one click that follows a drag released outside the element, like a control that was dragged off.
 function suppressNextClick(el: HTMLElement) {
+  // Stops the click before it reaches the element's own handlers.
   const block = (ev: Event) => { ev.stopPropagation(); ev.preventDefault() }
   el.addEventListener('click', block, { capture: true, once: true })
   setTimeout(() => el.removeEventListener('click', block, true), 0)
@@ -430,6 +433,7 @@ export function useLiquidPress({
       if (touch) {
         // After a short rest the finger "grabs" the surface: from then on the page must not scroll under it.
         armTimer.current = setTimeout(() => { if (drag.current === d) d.armed = true }, PRESS_TOUCH_HOLD_MS)
+        // Blocks page scrolling once the finger has grabbed the surface.
         const lock = (ev: TouchEvent) => { if (drag.current?.armed && ev.cancelable) ev.preventDefault() }
         handler.addEventListener('touchmove', lock, { passive: false })
         removeScrollLock.current = () => handler.removeEventListener('touchmove', lock)
