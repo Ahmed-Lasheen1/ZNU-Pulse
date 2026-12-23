@@ -228,10 +228,11 @@ function EditProfileForm({ profile, dark, onUpdated, onProfileRefresh }: {
 
 // Profile page: the student's points and account on one tab, the semester leaderboard on the other.
 export default function Profile({ dark }: { dark: boolean }) {
-  const { user, signOut, fetchProfile } = useAuth() as {
+  const { user, signOut, fetchProfile, authLoaded } = useAuth() as {
     user: { id: string; email?: string } | null
     signOut: () => Promise<void>
     fetchProfile: (id: string) => Promise<void>
+    authLoaded: boolean
   }
   const navigate = useNavigate()
   const location = useLocation()
@@ -250,6 +251,8 @@ export default function Profile({ dark }: { dark: boolean }) {
     return t === 'leaderboard' ? t : 'profile'
   })
   const [loading, setLoading] = useState(true)
+  // Whose data is on screen (null = guest); undefined until the first load finishes.
+  const [loadedFor, setLoadedFor] = useState<string | null | undefined>(undefined)
   const [loadError, setLoadError] = useState(false)
   const [savedCopy, setSavedCopy] = useState(false)
   const [editing, setEditing] = useState(false)
@@ -320,12 +323,17 @@ export default function Profile({ dark }: { dark: boolean }) {
     setMyHistory(Array.isArray(historyRes.data) ? (historyRes.data as PastSemester[]) : [])
     setSavedCopy(profileRes.fromCache || lbRes.fromCache)
     if (profileRes.error || lbRes.error) setLoadError(true)
+    setLoadedFor(user?.id ?? null)
     setLoading(false)
   }
 
   // Older saved profile copies have no semester_points yet; they refresh as soon as the device is online.
   const semesterPoints = profile ? (profile.semester_points ?? profile.points) : 0
   const showRankRow = !!user && myRank !== null && !leaderboard.some(entry => entry.is_me)
+  // True while loading, including the first render after the signed-in user changes.
+  const dataPending = loading || loadedFor !== (user?.id ?? null)
+  // Keeps the skeleton up until it is known which profile card to show.
+  const profilePending = (!authLoaded && !profile) || (!!user && dataPending)
 
   return (
     <PageShell dark={dark} backFallback="/" maxWidth={820}>
@@ -336,7 +344,9 @@ export default function Profile({ dark }: { dark: boolean }) {
 
       {tab === 'profile' && (
         <>
-          {!user ? (
+          {profilePending ? (
+            <ProfileSkeleton />
+          ) : !user ? (
             <LiquidGlassCard dark={dark} delay={0} style={{ padding: 40, textAlign: 'center' }}>
               <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 16 }}>
                 <Lock size={48} color={pt.cobalt} />
@@ -347,8 +357,6 @@ export default function Profile({ dark }: { dark: boolean }) {
                 Sign In
               </Button>
             </LiquidGlassCard>
-          ) : loading ? (
-            <ProfileSkeleton />
           ) : profile ? (
             <div>
               <div style={{ marginBottom: 16 }}>
@@ -445,8 +453,8 @@ export default function Profile({ dark }: { dark: boolean }) {
           <h2 style={{ ...pulseType.sectionTitle, color: pt.amber, textAlign: 'center', marginBottom: 20, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
             <LeaderboardIcon color={pt.amber} size={20} /> Top {LEADERBOARD_SIZE} Students{semester ? ` · ${semester}` : ''}
           </h2>
-          {loading && <LeaderboardSkeleton />}
-          {!loading && leaderboard.length === 0 && (
+          {dataPending && <LeaderboardSkeleton />}
+          {!dataPending && leaderboard.length === 0 && (
             <EmptyState dark={dark} message="No points this semester yet — be the first to score." />
           )}
           {leaderboard.map((entry, i) => {
@@ -464,7 +472,7 @@ export default function Profile({ dark }: { dark: boolean }) {
               />
             )
           })}
-          {!loading && showRankRow && myRank !== null && (
+          {!dataPending && showRankRow && myRank !== null && (
             <MyRankRow
               rank={myRank}
               name={profile?.name}

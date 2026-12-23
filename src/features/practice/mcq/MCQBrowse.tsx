@@ -15,7 +15,7 @@ import LiquidGlassCard from '@/shared/ui/glass/liquid-glass-card'
 import PageShell from '@/shared/ui/layout/PageShell'
 import PageIntro from '@/shared/ui/layout/PageIntro'
 import PulseGlassRow from '@/shared/ui/glass/PulseGlassRow'
-import { CardRowsSkeleton } from '@/shared/ui/feedback/Skeletons'
+import { CardRowsSkeleton, TabRowSkeleton, ModuleNameRowSkeleton, ActionCardSkeleton } from '@/shared/ui/feedback/Skeletons'
 import { ModuleIcon, ExamIcon } from '@/shared/icons/medicalIcons'
 import { BookIcon, PauseIcon, PlayIcon, EmptyBoxIcon, GraduationCapIcon } from '@/shared/icons/tool-icons'
 import { useWeakSpots } from '@/features/practice/mcq/useWeakSpots'
@@ -191,6 +191,9 @@ export default function MCQBrowse({
     .slice(0, MAX_WEAK_SPOTS)
 
   const moduleTotal = questions.filter(q => q.module_id === activeModuleObj?.id).length
+  const totalSummary = moduleTotal > 0
+    ? `${countLabel(moduleTotal)} · ${plural(moduleSubjects.length, 'subject')}`
+    : undefined
 
   // Resets the subject filter when the chosen subject has no questions in the selected stage.
   useEffect(() => {
@@ -208,6 +211,8 @@ export default function MCQBrowse({
 
   const simulatorShown = stageActive && !loading && !simulatorLoading && simTotal > 0
   const mockHidden = stageActive && (loading || simulatorLoading || simulatorShown)
+  // Inside a stage it is not yet known whether the mock or the simulator card will show.
+  const cardPending = stageActive && (loading || simulatorLoading)
 
   const singleSubject = subjectRows.length === 1
 
@@ -231,9 +236,8 @@ export default function MCQBrowse({
         dark={dark}
         emoji={<ExamIcon color={mcqText} size={40} />}
         title="MCQ Bank"
-        subtitle={!loading && moduleTotal > 0
-          ? `${countLabel(moduleTotal)} · ${moduleSubjects.length} subject${moduleSubjects.length === 1 ? '' : 's'}`
-          : undefined}
+        // A blank line holds the subtitle's height while loading.
+        subtitle={loading ? '\u00a0' : totalSummary}
         paddingBottom={16}
       />
 
@@ -267,16 +271,17 @@ export default function MCQBrowse({
         </div>
       )}
 
-      {activeModuleObj && (
+      {activeModuleObj ? (
         <div style={{
           display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16,
           color: moduleText, fontWeight: 700, fontSize: 14
         }}>
           <ModuleIcon value={activeModuleObj.icon} size={18} color={moduleText} /> {activeModuleObj.name}
         </div>
-      )}
+      ) : loading && <ModuleNameRowSkeleton />}
 
-      {visibleStages.length > 0 && (
+      {loading && <TabRowSkeleton widths={[48, 70, 110, 90]} />}
+      {!loading && visibleStages.length > 0 && (
         <TabRow
           items={[
             { value: 'all', label: 'All' },
@@ -293,6 +298,8 @@ export default function MCQBrowse({
           style={{ marginBottom: 16 }}
         />
       )}
+
+      {cardPending && <ActionCardSkeleton />}
 
       {!mockHidden && (
         <div style={{ marginBottom: 32 }}>
@@ -371,7 +378,7 @@ export default function MCQBrowse({
 
       <SectionHeader as="h3">Practice by Subject</SectionHeader>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        {subjectRows.map(({ sub, count, lessonRows }, i) => (
+        {!loading && subjectRows.map(({ sub, count, lessonRows }, i) => (
           <SubjectAccordion
             key={sub.id}
             dark={dark}
@@ -406,7 +413,7 @@ export default function MCQBrowse({
             ))}
           </SubjectAccordion>
         ))}
-        {loading && subjectRows.length === 0 && <CardRowsSkeleton count={3} label="Loading subjects" />}
+        {loading && <CardRowsSkeleton count={3} label="Loading subjects" />}
         {subjectRows.length === 0 && !loading && (
           <EmptyState
             dark={dark}

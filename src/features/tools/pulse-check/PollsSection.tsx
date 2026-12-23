@@ -9,7 +9,7 @@ import PulseSwitch from '@/shared/ui/controls/pulse-switch'
 import Button from '@/shared/ui/controls/Button'
 import EmptyState from '@/shared/ui/feedback/EmptyState'
 import OfflineNote from '@/shared/ui/feedback/OfflineNote'
-import { CardRowsSkeleton } from '@/shared/ui/feedback/Skeletons'
+import { PollCardsSkeleton } from '@/shared/ui/feedback/Skeletons'
 import ErrorBanner from '@/shared/ui/feedback/ErrorBanner'
 import ConfirmDialog from '@/shared/ui/feedback/ConfirmDialog'
 import AutoDirText from '@/shared/ui/display/AutoDirText'
@@ -217,6 +217,7 @@ export default function PollsSection({ dark, accent, isAdmin }: PollsSectionProp
   }
 
   const inStyle = { ...glassInput(pt, dark), padding: '12px 18px', marginBottom: 0, fontSize: INPUT_FONT_SIZE }
+  // Switches to the Arabic font when the text is Arabic.
   const arabicFont = (text: string) => (isArabicText(text) ? { fontFamily: ARABIC_FONT } : {})
   // Padding of the small admin action buttons (a little tighter than the default small size).
   const compactPad = { padding: '6px 14px' }
@@ -297,7 +298,7 @@ export default function PollsSection({ dark, accent, isAdmin }: PollsSectionProp
         </div>
       )}
 
-      {loading && polls.length === 0 && <CardRowsSkeleton count={2} label="Loading polls" />}
+      {loading && polls.length === 0 && <PollCardsSkeleton />}
 
       {!loading && polls.length === 0 && !loadError && (
         <EmptyState dark={dark} icon={<EmptyBoxIcon color={pt.sub} size={16} />} message="No polls yet" />
