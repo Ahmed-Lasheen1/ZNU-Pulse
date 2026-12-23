@@ -9,7 +9,7 @@ import MediaOverlay from '@/shared/ui/overlay/MediaOverlay'
 import PageShell from '@/shared/ui/layout/PageShell'
 import PageIntro from '@/shared/ui/layout/PageIntro'
 import EmptyState from '@/shared/ui/feedback/EmptyState'
-import { ScheduleSkeleton } from '@/shared/ui/feedback/Skeletons'
+import { ScheduleSkeleton, TabRowSkeleton } from '@/shared/ui/feedback/Skeletons'
 import OfflineNote from '@/shared/ui/feedback/OfflineNote'
 import SkeletonSwap from '@/shared/ui/motion/SkeletonSwap'
 import { useToast } from '@/shared/ui/feedback/ToastProvider'
@@ -127,6 +127,7 @@ export default function Schedule({ dark }: { dark: boolean }) {
   useEffect(() => {
     if (!activeModule) return
     let ignore = false
+    // Fetches the schedules and records whether a saved copy is showing.
     async function fetchData() {
       setLoading(true)
       setLoadError(false)
@@ -215,17 +216,21 @@ export default function Schedule({ dark }: { dark: boolean }) {
 
       <PageIntro dark={dark} emoji={<ScheduleIcon color={ON_BACKGROUND.primary} size={40} />} title="Schedules" subtitle="Study plans and exam dates, module by module" />
 
-      <TabRow
-        items={tabModules.map(m => ({ value: m.id, label: m.name, icon: m.icon, color: m.color, completed: m.status === 'completed' }))}
-        active={activeModule}
-        onSelect={selectModule}
-        dark={dark}
-        style={{ justifyContent: 'center', marginBottom: SECTION_GAP }}
-      />
+      {modulesLoaded ? (
+        <TabRow
+          items={tabModules.map(m => ({ value: m.id, label: m.name, icon: m.icon, color: m.color, completed: m.status === 'completed' }))}
+          active={activeModule}
+          onSelect={selectModule}
+          dark={dark}
+          style={{ justifyContent: 'center', marginBottom: SECTION_GAP }}
+        />
+      ) : (
+        <TabRowSkeleton widths={[110, 96, 120]} center marginBottom={SECTION_GAP} />
+      )}
 
       <PillTabs dark={dark} tabs={SCHEDULE_TABS} active={activeType} onSelect={setActiveType} marginBottom={SECTION_GAP} size="auto" />
 
-      <SkeletonSwap loading={!modulesLoaded || loading} skeleton={<ScheduleSkeleton />}>
+      <SkeletonSwap loading={!modulesLoaded || loading} skeleton={<ScheduleSkeleton type={activeType} />}>
         {visible.length === 0 ? (
           !loadError && (
             <EmptyState

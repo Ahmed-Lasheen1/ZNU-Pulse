@@ -10,7 +10,7 @@ import PageShell from '@/shared/ui/layout/PageShell'
 import ModuleFallbackPage from '@/shared/ui/layout/ModuleFallbackPage'
 import TabRow from '@/shared/ui/controls/TabRow'
 import SkeletonSwap from '@/shared/ui/motion/SkeletonSwap'
-import { SummaryListSkeleton } from '@/shared/ui/feedback/Skeletons'
+import { SummaryListSkeleton, TabRowSkeleton } from '@/shared/ui/feedback/Skeletons'
 import { SummariesBodySkeleton } from '@/shared/ui/feedback/PageSkeletons'
 import EmptyState from '@/shared/ui/feedback/EmptyState'
 import { useModules } from '@/core/contexts'
@@ -54,6 +54,7 @@ function ModuleSummaries({ mod, dark, initialStage, initialSummaryId }: {
   const [activeSubject, setActiveSubject] = useState('all')
   const [stages, setStages] = useState<ExamStage[]>([])
   const [subjects, setSubjects] = useState<SummarySubject[]>([])
+  const [subjectsLoaded, setSubjectsLoaded] = useState(false)
   const [lessonStageMap, setLessonStageMap] = useState<Record<string, string[]>>({})
   const openedLinkRef = useRef<string | null>(null)
 
@@ -80,6 +81,7 @@ function ModuleSummaries({ mod, dark, initialStage, initialSummaryId }: {
     fetchSubjectsForModule(mod.id).then(({ subjects: list, error }) => {
       if (ignore) return
       setSubjects(list)
+      setSubjectsLoaded(true)
       if (error) setLoadError(true)
     })
     return () => { ignore = true }
@@ -144,7 +146,8 @@ function ModuleSummaries({ mod, dark, initialStage, initialSummaryId }: {
 
       {loadError && <ErrorBanner />}
 
-      {visibleStages.length > 0 && (
+      {loading && <TabRowSkeleton widths={[56, 96, 110]} />}
+      {!loading && visibleStages.length > 0 && (
         <TabRow
           items={[
             { value: 'all', label: 'All' },
@@ -161,6 +164,7 @@ function ModuleSummaries({ mod, dark, initialStage, initialSummaryId }: {
         />
       )}
 
+      {!subjectsLoaded && <TabRowSkeleton widths={[56, 110, 120]} marginBottom={20} />}
       {subjects.length > 0 && (
         <TabRow
           items={[{ value: 'all', label: 'All' }, ...subjects.map(sub => ({ value: sub.id, label: sub.name }))]}

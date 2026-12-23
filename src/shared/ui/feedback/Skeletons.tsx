@@ -1,13 +1,56 @@
-import type { CSSProperties, ReactNode } from 'react'
+import { useLayoutEffect, useState, type CSSProperties, type ReactNode } from 'react'
 
-// Shared skeleton animation: a delayed fade-in so fast loads show nothing, then a soft pulse (off for reduced motion).
+// Delay before a skeleton becomes visible, so fast loads show nothing.
+const FADE_DELAY_MS = 150
+// Length of one pulse cycle.
+const PULSE_MS = 1400
+// Longest gap between two skeletons that still counts as one continuous loading state.
+const HANDOFF_WINDOW_MS = 100
+
+// Shared skeleton animation: a delayed fade-in, then a soft pulse (off for reduced motion).
 export const SKELETON_STYLES = `
   @keyframes skeletonFadeIn { from { opacity: 0 } to { opacity: 1 } }
   @keyframes skeletonPulse { 0%, 100% { opacity: 0.55 } 50% { opacity: 1 } }
-  .pulse-skeleton { animation: skeletonFadeIn 0.25s ease 0.15s both; }
-  .pulse-skeleton-block { animation: skeletonPulse 1.4s ease-in-out infinite; }
+  .pulse-skeleton { animation: skeletonFadeIn 0.25s ease ${FADE_DELAY_MS}ms both; }
+  .pulse-skeleton-block { animation: skeletonPulse ${PULSE_MS}ms ease-in-out infinite; animation-delay: var(--skeleton-phase, 0ms); }
   @media (prefers-reduced-motion: reduce) { .pulse-skeleton-block { animation: none; } }
 `
+
+// Module-level record of the current loading chain, shared by every skeleton.
+let liveCount = 0
+let chainStartedAt = 0
+let lastGoneAt = -Infinity
+
+// True when a skeleton is on screen and past its invisible delay.
+export function isSkeletonOnScreen() {
+  return liveCount > 0 && performance.now() - chainStartedAt >= FADE_DELAY_MS
+}
+
+// Continues the previous skeleton's fade and pulse clock so a swap between skeletons is invisible.
+function useSkeletonHandoff(): CSSProperties {
+  const [timing] = useState(() => {
+    const now = performance.now()
+    const continuing = liveCount > 0 || now - lastGoneAt < HANDOFF_WINDOW_MS
+    const start = continuing ? chainStartedAt : now
+    const style = {
+      animationDelay: `${FADE_DELAY_MS - (now - start)}ms`,
+      '--skeleton-phase': `${-(now % PULSE_MS)}ms`,
+    } as CSSProperties
+    return { start, style }
+  })
+
+  // Registers this skeleton while it is mounted.
+  useLayoutEffect(() => {
+    if (liveCount === 0) chainStartedAt = timing.start
+    liveCount++
+    return () => {
+      liveCount--
+      lastGoneAt = performance.now()
+    }
+  }, [timing])
+
+  return timing.style
+}
 
 const BLOCK_BG = 'rgba(140,165,200,0.35)'
 const glass: CSSProperties = { background: 'rgba(255,255,255,0.14)', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.28)' }
@@ -25,8 +68,9 @@ function Line({ lh, mt = 0, children }: { lh: number; mt?: number; children: Rea
 
 // Announced skeleton group: carries the status role and the fade-in animation.
 function Group({ label, className, style, children }: { label: string; className?: string; style?: CSSProperties; children: ReactNode }) {
+  const timing = useSkeletonHandoff()
   return (
-    <div className={`pulse-skeleton${className ? ` ${className}` : ''}`} role="status" aria-label={label} style={style}>
+    <div className={`pulse-skeleton${className ? ` ${className}` : ''}`} role="status" aria-label={label} style={{ ...style, ...timing }}>
       <style>{SKELETON_STYLES}</style>
       {children}
     </div>
@@ -35,8 +79,9 @@ function Group({ label, className, style, children }: { label: string; className
 
 // Wrapper for decorative skeleton pieces (intro, tabs): same fade-in as Group, hidden from assistive technology.
 export function SkeletonDecor({ style, children }: { style?: CSSProperties; children: ReactNode }) {
+  const timing = useSkeletonHandoff()
   return (
-    <div className="pulse-skeleton" aria-hidden="true" style={style}>
+    <div className="pulse-skeleton" aria-hidden="true" style={{ ...style, ...timing }}>
       <style>{SKELETON_STYLES}</style>
       {children}
     </div>
@@ -136,18 +181,40 @@ export function ChecklistSkeleton({ count = 3 }: { count?: number }) {
   )
 }
 
-// Placeholder for the schedule cards.
-export function ScheduleSkeleton({ count = 3 }: { count?: number }) {
+// Placeholder for the schedule cards, shaped like a collapsed study plan or an exam card.
+export function ScheduleSkeleton({ count = 3, type = 'study' }: { count?: number; type?: 'study' | 'exam' }) {
+  const exam = type === 'exam'
   return (
     <Group label="Loading schedules" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       {Array.from({ length: count }, (_, i) => (
-        <div key={i} style={{ ...glass, borderRadius: 999, display: 'flex', alignItems: 'center', gap: 14, padding: '10px 18px 10px 10px' }}>
-          <Skeleton w={46} h={46} r="50%" />
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <Line lh={20.8}><Skeleton w="50%" h={15} /></Line>
-            <Line lh={17.5} mt={2}><Skeleton w="30%" h={11} /></Line>
+        <div key={i} style={card}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: exam ? '12px 16px' : '14px 18px' }}>
+            {exam ? <Skeleton w={52} h={56} r={14} /> : <Skeleton w={42} h={42} r="50%" />}
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <Line lh={20.8}><Skeleton w="50%" h={15} /></Line>
+              <Line lh={17.5} mt={2}><Skeleton w="30%" h={11} /></Line>
+            </div>
+            {exam ? <Skeleton w={74} h={22} r={999} /> : <Skeleton w={16} h={16} r={4} />}
           </div>
-          <Skeleton w={74} h={31} r={10} />
+          {!exam && <Skeleton w="auto" h={4} r={999} style={{ margin: '0 18px 16px' }} />}
+        </div>
+      ))}
+    </Group>
+  )
+}
+
+// Placeholder for the poll cards: badges, question, options and footer.
+export function PollCardsSkeleton({ count = 2 }: { count?: number }) {
+  return (
+    <Group label="Loading polls" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      {Array.from({ length: count }, (_, i) => (
+        <div key={i} style={{ ...card, padding: '20px 22px' }}>
+          <Skeleton w={150} h={22} r={999} style={{ marginBottom: 10 }} />
+          <Line lh={20.8}><Skeleton w="70%" h={15} /></Line>
+          <div style={{ marginTop: 14 }}>
+            {[0, 1, 2].map(o => <Skeleton key={o} h={43} r={12} style={{ marginBottom: 8 }} />)}
+          </div>
+          <Line lh={17.5} mt={4}><Skeleton w="45%" h={11} /></Line>
         </div>
       ))}
     </Group>
@@ -394,8 +461,6 @@ export function CardGridSkeleton({ count = 2 }: { count?: number }) {
     </Group>
   )
 }
-
-// ── Page-shape blocks: the pieces that make a whole-page skeleton match its real page ──
 
 // Glass track holding skeleton tabs, shaped like TabRow's pill (medium or the taller "lg" size).
 function TabTrack({ widths, large = false }: { widths: number[]; large?: boolean }) {

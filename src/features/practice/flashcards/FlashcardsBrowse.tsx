@@ -11,7 +11,7 @@ import SectionHeader from '@/shared/ui/layout/SectionHeader'
 import SubjectAccordion, { AccordionRow } from '@/shared/ui/layout/SubjectAccordion'
 import PageShell from '@/shared/ui/layout/PageShell'
 import PageIntro from '@/shared/ui/layout/PageIntro'
-import { CardRowsSkeleton } from '@/shared/ui/feedback/Skeletons'
+import { CardRowsSkeleton, TabRowSkeleton } from '@/shared/ui/feedback/Skeletons'
 import { ModuleIcon } from '@/shared/icons/medicalIcons'
 import { FlashcardIcon } from '@/shared/icons/FlashcardIcon'
 import { EmptyBoxIcon } from '@/shared/icons/tool-icons'
@@ -63,6 +63,7 @@ export default function FlashcardsBrowse({
   const singleSubject = groups.length === 1
   const accentText = adaptColor(FLASHCARD_ACCENT, dark)
   const modColor = adaptColor(mod.color, dark)
+  const summary = totalCards > 0 ? `${plural(totalCards, 'card')} · ${plural(groups.length, 'subject')}` : undefined
 
   return (
     <PageShell dark={dark} backFallback={modulePath(mod)} maxWidth={PAGE_MAX_WIDTH}>
@@ -72,7 +73,8 @@ export default function FlashcardsBrowse({
         dark={dark}
         emoji={<FlashcardIcon color={accentText} size={40} />}
         title="Flashcards"
-        subtitle={!loading && totalCards > 0 ? `${plural(totalCards, 'card')} · ${plural(groups.length, 'subject')}` : undefined}
+        // A blank line holds the subtitle's height while loading.
+        subtitle={loading ? '\u00a0' : summary}
         paddingBottom={16}
       />
 
@@ -89,7 +91,8 @@ export default function FlashcardsBrowse({
         <ModuleIcon value={mod.icon} size={18} color={modColor} /> {mod.name}
       </div>
 
-      {stages.length > 0 && (
+      {loading && <TabRowSkeleton widths={[48, 70, 110, 90]} />}
+      {!loading && stages.length > 0 && (
         <TabRow
           items={[
             { value: 'all', label: 'All' },

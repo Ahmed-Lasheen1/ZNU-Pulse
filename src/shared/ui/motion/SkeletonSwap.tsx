@@ -1,4 +1,5 @@
 import { useRef, type ReactNode } from 'react'
+import { isSkeletonOnScreen } from '@/shared/ui/feedback/Skeletons'
 
 const STYLE_ID = 'skeleton-swap-style'
 const STYLE = `
@@ -21,9 +22,9 @@ interface SkeletonSwapProps {
   children: ReactNode
 }
 
-// Shows the skeleton while loading, then fades the content in if a skeleton was shown before it.
+// Shows the skeleton while loading, then fades the content in if any skeleton was visible before it.
 export default function SkeletonSwap({ loading, skeleton, children }: SkeletonSwapProps) {
-  const sawSkeletonRef = useRef(loading)
+  const sawSkeletonRef = useRef(loading || isSkeletonOnScreen())
 
   if (loading) {
     sawSkeletonRef.current = true

@@ -11,7 +11,7 @@ import LiquidGlassCard from '@/shared/ui/glass/liquid-glass-card'
 import PageShell from '@/shared/ui/layout/PageShell'
 import PageIntro from '@/shared/ui/layout/PageIntro'
 import SkeletonSwap from '@/shared/ui/motion/SkeletonSwap'
-import { FilesSkeleton } from '@/shared/ui/feedback/Skeletons'
+import { FilesSkeleton, TabRowSkeleton } from '@/shared/ui/feedback/Skeletons'
 import EmptyState from '@/shared/ui/feedback/EmptyState'
 import { FileTypeIcon, FileActionIcon, fileActionLabel } from '@/shared/icons/FileTypeIcon'
 import { useHistoryOverlay } from '@/shared/hooks/useHistoryOverlay'
@@ -88,6 +88,7 @@ export default function FilesPage({ dark }: { dark: boolean }) {
     modules: FilesModule[]; modulesLoaded: boolean; modulesError: boolean
   }
   const [moduleSubjects, setModuleSubjects] = useState<FilesSubject[]>([])
+  const [subjectsLoaded, setSubjectsLoaded] = useState(false)
   const [activeModule, setActiveModule] = useState<string | null>(null)
   const [activeSubject, setActiveSubject] = useState('all')
   const [activeType, setActiveType] = useState<string | null>(null)
@@ -106,6 +107,7 @@ export default function FilesPage({ dark }: { dark: boolean }) {
   useHistoryOverlay(!!viewer, () => setViewer(null))
 
   const tabModules = selectableModules(modules)
+  const noModules = modulesLoaded && tabModules.length === 0
 
   const appliedModuleParamRef = useRef<string | null>(null)
   const openedFileRef = useRef<string | null>(null)
@@ -135,6 +137,7 @@ export default function FilesPage({ dark }: { dark: boolean }) {
   useEffect(() => {
     if (!activeModule) return
     let ignore = false
+    // Fetches the files and records whether the load failed.
     async function fetchFiles() {
       setLoading(true)
       setLoadError(false)
@@ -165,10 +168,12 @@ export default function FilesPage({ dark }: { dark: boolean }) {
 
   // Loads the selected module's subjects for the subject filter.
   useEffect(() => {
+    if (!activeModule) return
     let ignore = false
-    fetchSubjectsForModule(activeModule || '').then(({ subjects, error }) => {
+    fetchSubjectsForModule(activeModule).then(({ subjects, error }) => {
       if (ignore) return
       setModuleSubjects(subjects)
+      setSubjectsLoaded(true)
       if (error) setLoadError(true)
     })
     return () => { ignore = true }
@@ -234,13 +239,18 @@ export default function FilesPage({ dark }: { dark: boolean }) {
         title={typeMeta ? typeMeta.label : 'Files'}
       />
 
-      <TabRow
-        items={tabModules.map(m => ({ value: m.id, label: m.name, icon: m.icon, color: m.color, completed: m.status === 'completed' }))}
-        active={activeModule}
-        onSelect={selectModule}
-        dark={dark}
-      />
+      {modulesLoaded ? (
+        <TabRow
+          items={tabModules.map(m => ({ value: m.id, label: m.name, icon: m.icon, color: m.color, completed: m.status === 'completed' }))}
+          active={activeModule}
+          onSelect={selectModule}
+          dark={dark}
+        />
+      ) : (
+        <TabRowSkeleton widths={[110, 96, 120]} />
+      )}
 
+      {loading && <TabRowSkeleton widths={[150, 130, 160]} marginBottom={20} />}
       {!loading && availableTypes.length > 0 && (
         <TabRow
           items={availableTypes.map(t => ({ value: t, label: TYPE_META[t].label, Icon: TYPE_META[t].Icon }))}
@@ -252,6 +262,7 @@ export default function FilesPage({ dark }: { dark: boolean }) {
         />
       )}
 
+      {!subjectsLoaded && !noModules && <TabRowSkeleton widths={[56, 110, 120]} marginBottom={20} />}
       {moduleSubjects.length > 0 && (
         <TabRow
           items={[{ value: 'all', label: 'All' }, ...moduleSubjects.map(sub => ({ value: sub.id, label: sub.name }))]}

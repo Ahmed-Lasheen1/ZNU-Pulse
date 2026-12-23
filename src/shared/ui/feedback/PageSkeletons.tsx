@@ -1,7 +1,9 @@
 import type { CSSProperties } from 'react'
+import { useLocation } from 'react-router-dom'
 import PageShell from '@/shared/ui/layout/PageShell'
+import { SECTION_GAP } from '@/shared/theme/layout'
 import {
-  Skeleton, SkeletonDecor, CardRowsSkeleton, ChecklistSkeleton, ScheduleSkeleton, FilesSkeleton,
+  Skeleton, SkeletonDecor, CardRowsSkeleton, ChecklistSkeleton, ScheduleSkeleton, FilesSkeleton, PollCardsSkeleton,
   SummaryListSkeleton, ProfileSkeleton, PageSectionsSkeleton, PageIntroSkeleton, TabRowSkeleton,
   PillTabsSkeleton, ModuleHeaderSkeleton, ModuleNameRowSkeleton, ActionCardSkeleton, SectionLabelSkeleton,
 } from '@/shared/ui/feedback/Skeletons'
@@ -10,8 +12,8 @@ interface PageSkeletonProps {
   dark: boolean
 }
 
-// Glass card look of a search result row (same recipe as the list rows in Skeletons.tsx).
-const resultCard: CSSProperties = {
+// Glass card look shared by the page-level placeholders (same recipe as the list rows in Skeletons.tsx).
+const glassCard: CSSProperties = {
   background: 'rgba(255,255,255,0.14)', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.28)', borderRadius: 18,
 }
 
@@ -81,7 +83,7 @@ export function SearchResultsSkeleton({ count = 4 }: { count?: number }) {
     <div role="status" aria-label="Searching...">
       <SkeletonDecor style={{ display: 'grid', gap: 10 }}>
         {Array.from({ length: count }, (_, i) => (
-          <div key={i} style={{ ...resultCard, padding: '14px 16px', display: 'flex', alignItems: 'center', gap: 12 }}>
+          <div key={i} style={{ ...glassCard, padding: '14px 16px', display: 'flex', alignItems: 'center', gap: 12 }}>
             <Skeleton w={38} h={38} r={10} />
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ height: 20.8, display: 'flex', alignItems: 'center' }}><Skeleton w={i % 2 === 0 ? '70%' : '50%'} h={14} /></div>
@@ -119,35 +121,66 @@ export function AdminPageSkeleton({ dark }: PageSkeletonProps) {
   )
 }
 
-// Checklist page: intro, module tabs, task rows.
+// Placeholder for the checklist's add-task card (topic field, button and deadline field).
+function AddTaskSkeleton() {
+  return (
+    <SkeletonDecor style={{ marginBottom: SECTION_GAP }}>
+      <style>{`
+        .add-skeleton-row { display: flex; gap: 8px; margin-bottom: 10px; }
+        .add-skeleton-btn { width: 80px; }
+        @media (max-width: 420px) {
+          .add-skeleton-row { flex-direction: column; }
+          .add-skeleton-btn { width: 100%; }
+          .add-skeleton-btn > div { height: 46px !important; }
+        }
+      `}</style>
+      <div style={{ ...glassCard, padding: '18px 20px' }}>
+        <div className="add-skeleton-row">
+          <div style={{ flex: 1, paddingTop: 8 }}><Skeleton h={45} r={999} /></div>
+          <div className="add-skeleton-btn"><Skeleton h={53} r={999} /></div>
+        </div>
+        <div style={{ paddingTop: 8 }}><Skeleton h={45} r={999} /></div>
+      </div>
+    </SkeletonDecor>
+  )
+}
+
+// Checklist page: intro, reminder gap, module tabs, add-task card, task rows.
 export function ChecklistPageSkeleton({ dark }: PageSkeletonProps) {
   return (
     <PageShell dark={dark} backFallback="/" maxWidth={900}>
       <PageIntroSkeleton />
-      <TabRowSkeleton widths={[110, 96, 120]} center marginBottom={22} />
+      <div style={{ marginBottom: SECTION_GAP }} />
+      <TabRowSkeleton widths={[110, 96, 120]} center marginBottom={SECTION_GAP} />
+      <AddTaskSkeleton />
       <ChecklistSkeleton />
     </PageShell>
   )
 }
 
-// Schedule page: intro, module tabs, study/exam tabs, schedule cards.
+// Schedule page: intro, module tabs, study/exam tabs, cards shaped like the type named in the link.
 export function SchedulePageSkeleton({ dark }: PageSkeletonProps) {
+  const { search } = useLocation()
+  const type = new URLSearchParams(search).get('type') === 'exam' ? 'exam' : 'study'
+
   return (
     <PageShell dark={dark} backFallback="/" maxWidth={900}>
       <PageIntroSkeleton />
-      <TabRowSkeleton widths={[110, 96, 120]} center marginBottom={22} />
+      <TabRowSkeleton widths={[110, 96, 120]} center marginBottom={SECTION_GAP} />
       <PillTabsSkeleton count={2} width={150} height={40} />
-      <ScheduleSkeleton />
+      <ScheduleSkeleton type={type} />
     </PageShell>
   )
 }
 
-// Files page: intro (no subtitle), module tabs, file rows.
+// Files page: intro (no subtitle), module, type and subject tabs, file rows.
 export function FilesPageSkeleton({ dark }: PageSkeletonProps) {
   return (
     <PageShell dark={dark} backFallback="/">
       <PageIntroSkeleton subtitle={false} />
       <TabRowSkeleton widths={[110, 96, 120]} />
+      <TabRowSkeleton widths={[150, 130, 160]} marginBottom={20} />
+      <TabRowSkeleton widths={[56, 110, 120]} marginBottom={20} />
       <FilesSkeleton />
     </PageShell>
   )
@@ -215,7 +248,7 @@ export function PulseCheckPageSkeleton({ dark }: PageSkeletonProps) {
     <PageShell dark={dark} backFallback="/" maxWidth={900}>
       <PageIntroSkeleton paddingBottom={16} />
       <PillTabsSkeleton count={2} width={110} height={40} gap={10} />
-      <CardRowsSkeleton count={2} label="Loading polls" />
+      <PollCardsSkeleton />
     </PageShell>
   )
 }
