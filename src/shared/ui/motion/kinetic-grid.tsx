@@ -20,23 +20,24 @@ const MAX_WARP = 24;
 const LERP_SPEED = 0.08;
 const SNAP_DISTANCE = 0.05;
 
-// Strength of every colored element, since the grid is a faint overlay on the page.
+// Above the nav menu (1999-2000).
+const GRID_Z_INDEX = 2001;
+
+// Keeps the whole grid faint.
 const OVERLAY_SCALE = 0.55;
 
-// Ink color of the idle grid per color mode: white on the dark page, navy on the light page.
+// Idle grid color per mode.
 const INK = {
   dark: { r: 255, g: 255, b: 255 },
   light: { r: 6, g: 43, b: 80 },
 };
-// Opacity of the idle grid lines per color mode. Zero: at rest only the dots show,
-// and the lines appear only near the pointer and in tap ripples.
+// Zero: only dots show at rest.
 const LINE_BASE_ALPHA = { dark: 0, light: 0 };
-// Opacity of the idle grid dots.
 const NODE_IDLE_ALPHA = 0.18;
 const NODE_BASE_RADIUS = 1.8;
 const NODE_ACTIVE_RADIUS = 3.2;
 
-// Colors of the parts that light up near the pointer, per color mode.
+// Highlight colors near the pointer.
 const THEME = {
   dark: {
     lineActive: { r: 74, g: 158, b: 255, a: 0.9 * OVERLAY_SCALE },
@@ -52,12 +53,12 @@ const THEME = {
   },
 };
 
-// Linear interpolation between two numbers.
+// Linear interpolation.
 function lerpN(a: number, b: number, t: number) {
   return a + (b - a) * t;
 }
 
-// Blends two RGBA colors and returns the result as a CSS string.
+// Blends two RGBA colors.
 function lerpColor(
   base: { r: number; g: number; b: number; a: number },
   active: { r: number; g: number; b: number; a: number },
@@ -70,7 +71,7 @@ function lerpColor(
   return `rgba(${r},${g},${b},${a.toFixed(3)})`;
 }
 
-// Tracks the reduced-motion preference in a ref (read inside the animation loop without re-rendering).
+// Tracks the reduced-motion setting without re-rendering.
 function usePrefersReducedMotion() {
   const ref = useRef(false);
   useEffect(() => {
@@ -83,8 +84,7 @@ function usePrefersReducedMotion() {
   return ref;
 }
 
-// Mouse-reactive grid drawn on a fixed full-screen canvas over the page background.
-// At rest only faint dots show; the lines are revealed around the pointer and in tap ripples.
+// Pointer-reactive background grid.
 export default function KineticGrid({
   opacity = 1,
   dark = true,
@@ -106,7 +106,7 @@ export default function KineticGrid({
     cols: 0, rows: 0, pts: [], prox: [],
   });
 
-  // Computes one grid point's warped position (mouse pull and ripples) and returns its proximity to the mouse.
+  // Warps a point and returns its closeness to the pointer.
   const getWarpedPoint = useCallback(
     (
       gx: number,
@@ -163,7 +163,7 @@ export default function KineticGrid({
     [],
   );
 
-  // Draws one frame: ripples, grid lines, nodes and ripple rings.
+  // Draws one frame.
   const draw = useCallback(
     (now: number) => {
       const canvas = canvasRef.current;
@@ -212,7 +212,7 @@ export default function KineticGrid({
 
       const lineBase = { ...ink, a: LINE_BASE_ALPHA[mode] * OVERLAY_SCALE };
 
-      // Draws one grid segment, tinted by how close its ends are to the mouse; idle invisible segments are skipped.
+      // Draws one line segment.
       const drawSeg = (p1: Point, p2: Point, pr1: number, pr2: number) => {
         const avg = (pr1 + pr2) / 2;
         const t = avg * avg * (3 - 2 * avg);
@@ -227,6 +227,7 @@ export default function KineticGrid({
 
       ctx.lineCap = "butt";
 
+      // Lines
       for (let row = 0; row < rows; row++)
         for (let col = 0; col < cols - 1; col++)
           drawSeg(pts[row][col], pts[row][col + 1], prox[row][col], prox[row][col + 1]);
@@ -237,6 +238,7 @@ export default function KineticGrid({
 
       const nodeBaseAlpha = NODE_IDLE_ALPHA * OVERLAY_SCALE;
 
+      // Dots
       for (let row = 0; row < rows; row++) {
         for (let col = 0; col < cols; col++) {
           const p = pts[row][col];
@@ -262,6 +264,7 @@ export default function KineticGrid({
         }
       }
 
+      // Ripples
       for (const r of ripples) {
         const safeRadius = Math.max(0, r.radius);
         ctx.beginPath();
@@ -274,7 +277,7 @@ export default function KineticGrid({
     [getWarpedPoint, dark],
   );
 
-  // Animation loop: eases the mouse position toward its target and redraws only when something changed.
+  // Animation loop; redraws only on change.
   const animate = useCallback(
     (now: number) => {
       const m = mouseRef.current;
@@ -300,7 +303,7 @@ export default function KineticGrid({
     [draw],
   );
 
-  // Sizes the canvas, wires pointer and visibility listeners, and starts the loop (one static frame when motion is reduced).
+  // Sets up sizing, listeners and the loop.
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -323,6 +326,7 @@ export default function KineticGrid({
     setSize();
     window.addEventListener("resize", debouncedSetSize);
 
+    // Reduced motion: one static frame.
     if (reducedMotionRef.current) {
       draw(performance.now());
       return () => {
@@ -343,6 +347,7 @@ export default function KineticGrid({
       }
     };
 
+    // Pauses while the tab is hidden.
     const onVisibilityChange = () => {
       if (document.hidden) {
         if (rafRef.current) cancelAnimationFrame(rafRef.current);
@@ -379,6 +384,7 @@ export default function KineticGrid({
       style={{
         position: "fixed",
         inset: 0,
+        zIndex: GRID_Z_INDEX,
         width: "100%",
         height: "100%",
         pointerEvents: "none",
