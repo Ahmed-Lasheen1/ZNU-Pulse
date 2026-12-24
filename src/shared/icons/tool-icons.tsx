@@ -6,17 +6,14 @@ interface IconProps {
   size?: number
 }
 
-// Custom line-art icon set for the Home "Tools" cards — replaces the
-// old emoji (📅 🎯 💬 🏆). Drawn as thin (1.6px) rounded strokes with
-// no fill, matching the glass/premium aesthetic elsewhere on Home
-// rather than borrowing a generic icon library's default weight/style.
-// Each icon takes a live `color` prop (the card's accent) instead of
-// being pre-baked to one color, and animates its accent stroke in on
-// mount for a touch of the same "draw itself" character as the rest
-// of the page's entrance choreography.
+// Line-art icon set shared across the app: thin rounded strokes, tinted by the `color` prop.
 
+// Shared timing for the draw-in animation of the animated icons.
 const drawTransition = { duration: 1, ease: [0.65, 0, 0.35, 1] as const }
 
+// ── Home "Tools" card icons (accent strokes draw in on mount) ──────
+
+// Calendar with a check mark, for Schedules.
 export function ScheduleIcon({ color, size = 20 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -38,6 +35,7 @@ export function ScheduleIcon({ color, size = 20 }: IconProps) {
   )
 }
 
+// Target with a pointer line, for Checklist.
 export function ChecklistIcon({ color, size = 20 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -63,6 +61,7 @@ export function ChecklistIcon({ color, size = 20 }: IconProps) {
   )
 }
 
+// Speech bubble with a question mark, for Pulse Check.
 export function AnonQAIcon({ color, size = 20 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -94,6 +93,7 @@ export function AnonQAIcon({ color, size = 20 }: IconProps) {
   )
 }
 
+// Rising bars topped by a star, for Leaderboard.
 export function LeaderboardIcon({ color, size = 20 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -115,7 +115,9 @@ export function LeaderboardIcon({ color, size = 20 }: IconProps) {
   )
 }
 
-// ── Icons for ModulePage / StagePage section headers ────────────────
+// ── Module and stage page section header icons ─────────────────────
+
+// Concentric target for exam stages.
 export function ExamStageIcon({ color, size = 20 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -132,6 +134,7 @@ export function ExamStageIcon({ color, size = 20 }: IconProps) {
   )
 }
 
+// Open book for studying by lesson.
 export function StudyByLessonIcon({ color, size = 20 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -156,6 +159,7 @@ export function StudyByLessonIcon({ color, size = 20 }: IconProps) {
   )
 }
 
+// Folder for study materials.
 export function StudyMaterialsIcon({ color, size = 20 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -180,6 +184,7 @@ export function StudyMaterialsIcon({ color, size = 20 }: IconProps) {
   )
 }
 
+// Document with text lines for summaries.
 export function SmartSummariesIcon({ color, size = 20 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -199,6 +204,7 @@ export function SmartSummariesIcon({ color, size = 20 }: IconProps) {
   )
 }
 
+// Flask for practice.
 export function PracticeIcon({ color, size = 20 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -225,6 +231,7 @@ export function PracticeIcon({ color, size = 20 }: IconProps) {
   )
 }
 
+// House for Home navigation.
 export function HomeIcon({ color, size = 20 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -245,6 +252,7 @@ export function HomeIcon({ color, size = 20 }: IconProps) {
   )
 }
 
+// Door with an outgoing arrow for sign out.
 export function SignOutIcon({ color, size = 20 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -264,11 +272,9 @@ export function SignOutIcon({ color, size = 20 }: IconProps) {
   )
 }
 
-// ── Batch 1 additions — replacing common emoji across the app with
-// the same thin-line-art convention as the icons above. Static (no
-// draw-in animation) since these are used inline with text in lists,
-// banners, and buttons rather than as page-entrance hero marks.
+// ── Static inline icons for lists, banners and buttons ─────────────
 
+// Notification bell.
 export function BellIcon({ color, size = 16 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -278,6 +284,7 @@ export function BellIcon({ color, size = 16 }: IconProps) {
   )
 }
 
+// Trash can for delete actions.
 export function TrashIcon({ color, size = 16 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -289,6 +296,7 @@ export function TrashIcon({ color, size = 16 }: IconProps) {
   )
 }
 
+// Stopwatch-style clock.
 export function ClockIcon({ color, size = 16 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -299,6 +307,7 @@ export function ClockIcon({ color, size = 16 }: IconProps) {
   )
 }
 
+// Warning triangle.
 export function WarningIcon({ color, size = 16 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -309,6 +318,7 @@ export function WarningIcon({ color, size = 16 }: IconProps) {
   )
 }
 
+// Party popper for celebrations.
 export function CelebrationIcon({ color, size = 16 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -319,6 +329,7 @@ export function CelebrationIcon({ color, size = 16 }: IconProps) {
   )
 }
 
+// Calendar with a marked day.
 export function CalendarDotIcon({ color, size = 16 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -330,6 +341,7 @@ export function CalendarDotIcon({ color, size = 16 }: IconProps) {
   )
 }
 
+// Static concentric target.
 export function TargetIcon({ color, size = 20 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -340,6 +352,7 @@ export function TargetIcon({ color, size = 20 }: IconProps) {
   )
 }
 
+// Open book.
 export function BookIcon({ color, size = 16 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -349,6 +362,7 @@ export function BookIcon({ color, size = 16 }: IconProps) {
   )
 }
 
+// Lightbulb for tips.
 export function LightbulbIcon({ color, size = 16 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -358,6 +372,7 @@ export function LightbulbIcon({ color, size = 16 }: IconProps) {
   )
 }
 
+// Robot head.
 export function RobotIcon({ color, size = 14 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -371,6 +386,7 @@ export function RobotIcon({ color, size = 14 }: IconProps) {
   )
 }
 
+// Graduation cap.
 export function GraduationCapIcon({ color, size = 14 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -381,6 +397,7 @@ export function GraduationCapIcon({ color, size = 14 }: IconProps) {
   )
 }
 
+// Magnifying glass.
 export function SearchIcon2({ color, size = 16 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -390,6 +407,7 @@ export function SearchIcon2({ color, size = 16 }: IconProps) {
   )
 }
 
+// Filled offline indicator.
 export function OfflineIcon({ color, size = 14 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 48 48" fill={color}>
@@ -405,6 +423,7 @@ export function OfflineIcon({ color, size = 14 }: IconProps) {
   )
 }
 
+// Pause control.
 export function PauseIcon({ color, size = 14 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -414,6 +433,7 @@ export function PauseIcon({ color, size = 14 }: IconProps) {
   )
 }
 
+// Play control.
 export function PlayIcon({ color, size = 14 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -422,6 +442,7 @@ export function PlayIcon({ color, size = 14 }: IconProps) {
   )
 }
 
+// Open box for empty states.
 export function EmptyBoxIcon({ color, size = 20 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -432,6 +453,7 @@ export function EmptyBoxIcon({ color, size = 20 }: IconProps) {
   )
 }
 
+// Flag with a filled banner.
 export function FlagIcon({ color, size = 14 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -441,11 +463,9 @@ export function FlagIcon({ color, size = 14 }: IconProps) {
   )
 }
 
-// ── Batch 2 additions — file-type / document icons, replacing 📖 ❓
-// 🎥 🎵 📄 📁 🔄 across ModulePage/StagePage/FilesPage/ErrorBoundary.
-// Same thin-line-art convention as everything above, static (no
-// draw-in), since these sit inline in file lists and small buttons.
+// ── File-type and action icons (static) ────────────────────────────
 
+// Question mark.
 export function QuestionMarkIcon({ color, size = 16 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -455,6 +475,7 @@ export function QuestionMarkIcon({ color, size = 16 }: IconProps) {
   )
 }
 
+// Video camera for video files.
 export function VideoIcon({ color, size = 16 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -464,6 +485,7 @@ export function VideoIcon({ color, size = 16 }: IconProps) {
   )
 }
 
+// Music notes for audio files.
 export function AudioIcon({ color, size = 16 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -474,6 +496,7 @@ export function AudioIcon({ color, size = 16 }: IconProps) {
   )
 }
 
+// Text document.
 export function DocumentIcon({ color, size = 16 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -484,6 +507,7 @@ export function DocumentIcon({ color, size = 16 }: IconProps) {
   )
 }
 
+// Folder.
 export function FolderIcon({ color, size = 16 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -492,6 +516,7 @@ export function FolderIcon({ color, size = 16 }: IconProps) {
   )
 }
 
+// Circular arrows for refresh and retry.
 export function RefreshIcon({ color, size = 16 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -503,6 +528,7 @@ export function RefreshIcon({ color, size = 16 }: IconProps) {
   )
 }
 
+// Check mark in a circle.
 export function CheckCircleIcon({ color, size = 16 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -512,6 +538,7 @@ export function CheckCircleIcon({ color, size = 16 }: IconProps) {
   )
 }
 
+// Settings gear.
 export function GearIcon({ color, size = 16 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -521,6 +548,7 @@ export function GearIcon({ color, size = 16 }: IconProps) {
   )
 }
 
+// Pencil for edit actions.
 export function EditIcon({ color, size = 14 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -530,6 +558,7 @@ export function EditIcon({ color, size = 14 }: IconProps) {
   )
 }
 
+// Plus sign for add actions.
 export function PlusIcon({ color, size = 14 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -538,6 +567,7 @@ export function PlusIcon({ color, size = 14 }: IconProps) {
   )
 }
 
+// Cross in a circle.
 export function XCircleIcon({ color, size = 14 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -547,6 +577,7 @@ export function XCircleIcon({ color, size = 14 }: IconProps) {
   )
 }
 
+// Sealed package.
 export function PackageIcon({ color, size = 20 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -558,6 +589,7 @@ export function PackageIcon({ color, size = 20 }: IconProps) {
   )
 }
 
+// Bar chart.
 export function ChartBarIcon({ color, size = 20 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -566,6 +598,7 @@ export function ChartBarIcon({ color, size = 20 }: IconProps) {
   )
 }
 
+// Clipboard with text lines.
 export function ClipboardIcon({ color, size = 16 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -576,6 +609,7 @@ export function ClipboardIcon({ color, size = 16 }: IconProps) {
   )
 }
 
+// Two people.
 export function PeopleIcon({ color, size = 16 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -587,6 +621,7 @@ export function PeopleIcon({ color, size = 16 }: IconProps) {
   )
 }
 
+// Construction tool for work-in-progress states.
 export function ConstructionIcon({ color, size = 16 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -596,6 +631,7 @@ export function ConstructionIcon({ color, size = 16 }: IconProps) {
   )
 }
 
+// Solid status dot.
 export function DotIcon({ color, size = 10 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -604,6 +640,7 @@ export function DotIcon({ color, size = 10 }: IconProps) {
   )
 }
 
+// Paper plane for send actions.
 export function SendIcon({ color, size = 14 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -612,6 +649,7 @@ export function SendIcon({ color, size = 14 }: IconProps) {
   )
 }
 
+// Megaphone for announcements.
 export function MegaphoneIcon({ color, size = 16 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -621,6 +659,7 @@ export function MegaphoneIcon({ color, size = 16 }: IconProps) {
   )
 }
 
+// Bulleted list.
 export function ListIcon({ color, size = 16 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -632,6 +671,7 @@ export function ListIcon({ color, size = 16 }: IconProps) {
   )
 }
 
+// Chain link.
 export function LinkIcon({ color, size = 16 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -642,11 +682,9 @@ export function LinkIcon({ color, size = 16 }: IconProps) {
   )
 }
 
-// ── Batch 3 additions — replacing remaining raw emoji across
-// user-facing pages (NotFound's 🧭, the 4 built-in exam-stage badges'
-// 👥📘🧪🏁 and their 📌 fallback, empty-state 🚧) with the same
-// thin-line-art convention as everything above.
+// ── Page, exam stage and account icons ─────────────────────────────
 
+// Compass, for the not-found page.
 export function CompassIcon({ color, size = 20 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -656,6 +694,7 @@ export function CompassIcon({ color, size = 20 }: IconProps) {
   )
 }
 
+// Lab flask.
 export function FlaskIcon({ color, size = 20 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -666,6 +705,7 @@ export function FlaskIcon({ color, size = 20 }: IconProps) {
   )
 }
 
+// Checkered finish flag.
 export function FlagCheckeredIcon({ color, size = 20 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -676,6 +716,7 @@ export function FlagCheckeredIcon({ color, size = 20 }: IconProps) {
   )
 }
 
+// Map pin.
 export function PinIcon({ color, size = 20 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -685,6 +726,7 @@ export function PinIcon({ color, size = 20 }: IconProps) {
   )
 }
 
+// Lightning bolt.
 export function LightningIcon({ color, size = 16 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -693,6 +735,7 @@ export function LightningIcon({ color, size = 16 }: IconProps) {
   )
 }
 
+// Archive box.
 export function ArchiveBoxIcon({ color, size = 16 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -703,6 +746,7 @@ export function ArchiveBoxIcon({ color, size = 16 }: IconProps) {
   )
 }
 
+// WhatsApp logo mark.
 export function WhatsAppIcon({ color, size = 16 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -720,6 +764,7 @@ export function WhatsAppIcon({ color, size = 16 }: IconProps) {
   )
 }
 
+// User avatar outline.
 export function UserIcon({ color, size = 16 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -729,7 +774,7 @@ export function UserIcon({ color, size = 16 }: IconProps) {
   )
 }
 
-// Solid star; the outlined "Star / Featured" icon lives in medicalIcons.tsx as StarIcon.
+// Solid star; the outlined StarIcon lives in medicalIcons.tsx.
 export function StarFilledIcon({ color, size = 16 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -744,6 +789,7 @@ export function StarFilledIcon({ color, size = 16 }: IconProps) {
   )
 }
 
+// Upward arrow over a tray.
 export function UploadIcon({ color, size = 16 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -754,8 +800,9 @@ export function UploadIcon({ color, size = 16 }: IconProps) {
   )
 }
 
-// ── Weekly Report card icons (moved from Home.tsx for reuse) ───────
+// ── Weekly Report card icons ───────────────────────────────────────
 
+// Bars with a trend line.
 export function WeeklyReportIcon({ color, size = 18 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -775,6 +822,7 @@ export function WeeklyReportIcon({ color, size = 18 }: IconProps) {
   )
 }
 
+// Static two-tone flame for the day streak.
 export function StreakFlameIcon({ size = 16 }: { size?: number }) {
   const gradientId = useId()
   const height = (size * 511.4) / 384
@@ -788,37 +836,14 @@ export function StreakFlameIcon({ size = 16 }: { size?: number }) {
         </linearGradient>
       </defs>
 
-      {/* One-time entrance — same draw-in curve/duration ScheduleIcon
-          uses for its checkmark (drawTransition), adapted to a
-          scale+fade reveal since this is a filled shape rather than a
-          stroked path. */}
-      <motion.g
-        style={{ transformOrigin: '50% 100%' }}
-        initial={{ opacity: 0, scale: 0.4 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ ...drawTransition, delay: 0.15 }}
-      >
-        {/* Continuous flicker — same idea as the previous flame icon's
-            own animation, just wrapping the new artwork. */}
-        <motion.g
-          style={{ transformOrigin: '50% 100%' }}
-          animate={{
-            scaleY: [1, 1.06, 0.96, 1.04, 1],
-            scaleX: [1, 0.97, 1.03, 0.98, 1],
-            rotate: [0, -1.5, 1.5, -1, 0],
-          }}
-          transition={{ duration: 2.6, repeat: Infinity, ease: 'easeInOut' }}
-        >
-          <path
-            fill="#E20919"
-            d="M77.46 228.43C65.33 119.85 128.78 43.48 247.72 0c-72.85 94.5 62.09 196.88 69.53 295.03 17.44-29.75 27.34-69.48 29.3-122.55 89.18 139.92 15.25 368.59-181.02 335.73-18.02-3.01-35.38-8.7-51.21-17.17C42.76 452.8 0 369.53 0 290c0-50.69 21.68-95.95 49.74-131.91 3.75 35.23 11.73 61.51 27.72 70.34z"
-          />
-          <path
-            fill={`url(#${gradientId})`}
-            d="M139.16 372.49c-21.83-57.66-18.81-150.75 42.33-183.41.43 107.03 103.57 120.64 84.44 234.9 17.64-20.39 26.51-53.02 28.1-78.75 27.96 65.38 6.04 117.72-33.81 144.37-121.15 81-225.48-83.23-156.11-173.26 2.08 20.07 26.14 51.12 35.05 56.15z"
-          />
-        </motion.g>
-      </motion.g>
+      <path
+        fill="#E20919"
+        d="M77.46 228.43C65.33 119.85 128.78 43.48 247.72 0c-72.85 94.5 62.09 196.88 69.53 295.03 17.44-29.75 27.34-69.48 29.3-122.55 89.18 139.92 15.25 368.59-181.02 335.73-18.02-3.01-35.38-8.7-51.21-17.17C42.76 452.8 0 369.53 0 290c0-50.69 21.68-95.95 49.74-131.91 3.75 35.23 11.73 61.51 27.72 70.34z"
+      />
+      <path
+        fill={`url(#${gradientId})`}
+        d="M139.16 372.49c-21.83-57.66-18.81-150.75 42.33-183.41.43 107.03 103.57 120.64 84.44 234.9 17.64-20.39 26.51-53.02 28.1-78.75 27.96 65.38 6.04 117.72-33.81 144.37-121.15 81-225.48-83.23-156.11-173.26 2.08 20.07 26.14 51.12 35.05 56.15z"
+      />
     </svg>
   )
 }
