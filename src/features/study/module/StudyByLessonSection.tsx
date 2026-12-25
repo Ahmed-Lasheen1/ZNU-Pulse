@@ -130,8 +130,41 @@ export default function StudyByLessonSection({
 
   if (bySubject.length === 0 && moduleSummaries.length === 0) return null
 
-  // The section heading is only shown when there are lessons.
+  // With lessons, summaries match the accordions; without, they stay large cards.
   const hasLessons = bySubject.some(g => g.lessonsForSub.length > 0)
+
+  // Draws one standalone summary in the size that fits the stage.
+  function renderSummary(summary: AccordionSummary, name: string, icon: string | null, color: string) {
+    const open = () => onOpenSummary(summary)
+    if (!hasLessons) {
+      return (
+        <StageSummaryCard
+          key={summary.id} dark={dark} name={name} title={summary.title}
+          icon={icon} color={color} onOpen={open}
+        />
+      )
+    }
+    return (
+      <SubjectAccordion
+        key={summary.id}
+        dark={dark}
+        id={`summary-card-${summary.id}`}
+        label={summary.title}
+        icon={<ModuleIcon value={icon} size={20} color={adaptColor(color, dark)} />}
+        title={summary.title}
+        subtitle={name}
+        action={
+          <Button dark={dark} variant="solid" size="sm" color={color} onClick={open} style={{ flexShrink: 0 }}>
+            Open
+          </Button>
+        }
+        expanded={false}
+        onToggle={open}
+      >
+        {null}
+      </SubjectAccordion>
+    )
+  }
 
   // Opens practice questions for one lesson.
   function practiceLesson(lessonId: string) {
@@ -169,12 +202,7 @@ export default function StudyByLessonSection({
       {hasLessons && <SectionHeader Icon={StudyByLessonIcon}>Study by Lesson</SectionHeader>}
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        {moduleSummaries.map(s => (
-          <StageSummaryCard
-            key={s.id} dark={dark} name="General" title={s.title}
-            icon={fallbackIcon} color={fallbackColor} onOpen={() => onOpenSummary(s)}
-          />
-        ))}
+        {moduleSummaries.map(s => renderSummary(s, 'General', fallbackIcon, fallbackColor))}
 
         {bySubject.map(({ sub, lessonsForSub, summariesForSub }) => {
           const open = openSubjectId === sub.id
@@ -278,12 +306,7 @@ export default function StudyByLessonSection({
                 </SubjectAccordion>
               )}
 
-              {summariesForSub.map(s => (
-                <StageSummaryCard
-                  key={s.id} dark={dark} name={sub.name} title={s.title}
-                  icon={sub.icon || fallbackIcon} color={sub.color || fallbackColor} onOpen={() => onOpenSummary(s)}
-                />
-              ))}
+              {summariesForSub.map(s => renderSummary(s, sub.name, sub.icon || fallbackIcon, sub.color || fallbackColor))}
             </div>
           )
         })}
