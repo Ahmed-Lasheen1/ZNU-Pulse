@@ -251,8 +251,6 @@ export default function TabRow({
   // Measures the selected tab and updates the highlight target.
   function measure(jump: boolean) {
     const track = trackRef.current
-    if (track) setOverflowing(track.scrollWidth > track.clientWidth + 1)
-
     const button = active ? buttons.current[active] : null
     const item = items.find(i => i.value === active)
     if (!button || !item) return
@@ -310,6 +308,26 @@ export default function TabRow({
     boxRef.current = next
     setBox(next)
   }
+
+  // Tracks whether the row is wider than its space, with or without a selected tab.
+  useLayoutEffect(() => {
+    const track = trackRef.current
+    if (!track) return
+
+    // Compares the content width with the visible width.
+    function checkOverflow() {
+      const el = trackRef.current
+      if (el) setOverflowing(el.scrollWidth > el.clientWidth + 1)
+    }
+
+    checkOverflow()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(checkOverflow)
+    observer.observe(track)
+    items.forEach(item => { const el = buttons.current[item.value]; if (el) observer.observe(el) })
+    return () => observer.disconnect()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [itemsKey, size])
 
   // Re-measures when the selection, tabs or sizes change.
   useLayoutEffect(() => {
@@ -638,7 +656,7 @@ export default function TabRow({
     <div style={outerBase}>
       <style>{`
         .tab-row-track {
-          position: relative; display: flex; gap: 4px; padding: 5px; overflow-x: auto;
+          position: relative; display: flex; gap: 4px; padding: 5px; overflow-x: auto; overflow-y: hidden;
           scrollbar-width: none;
           scroll-snap-type: x proximity;
           user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
