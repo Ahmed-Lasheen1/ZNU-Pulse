@@ -155,14 +155,13 @@ export default function StudyByLessonSection({
         subtitle={name}
         action={
           <Button dark={dark} variant="solid" size="sm" color={color} onClick={open} style={{ flexShrink: 0 }}>
-            Open
+            Open →
           </Button>
         }
         expanded={false}
         onToggle={open}
-      >
-        {null}
-      </SubjectAccordion>
+        pressOnly
+      />
     )
   }
 

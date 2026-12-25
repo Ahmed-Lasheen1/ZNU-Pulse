@@ -26,24 +26,28 @@ interface SubjectAccordionProps {
   onToggle: () => void
   // False when there is nothing to expand, so no panel is rendered at all.
   hasPanel?: boolean
+  // True when pressing the header only runs onToggle: no arrow and no panel.
+  pressOnly?: boolean
   // Rows shown inside the panel.
   children?: ReactNode
 }
 
-// Finds the whole accordion card that a press on its header toggle should stretch.
+// Finds the whole accordion card that a press on its header should stretch.
 function findAccordionSurface(handler: HTMLElement) {
   return handler.closest<HTMLElement>('.accordion-press')
 }
 
-// Subject card whose header expands in place to a list of lesson rows (shared by MCQ, Flashcards and Study by Lesson).
-// Pressing the header toggle presses and stretches the whole card (liquid press); the action button keeps its own press.
+// Card with a pressable header that expands to rows, or with pressOnly simply opens something.
 export default function SubjectAccordion({
-  dark, id, label, delay = 0, icon, title, subtitle, action, expanded, forceOpen = false, onToggle, hasPanel = true, children,
+  dark, id, label, delay = 0, icon, title, subtitle, action, expanded, forceOpen = false, onToggle, hasPanel = true,
+  pressOnly = false, children,
 }: SubjectAccordionProps) {
   const pt = getPulseTheme(dark)
-  const expandable = hasPanel && !forceOpen
-  const open = hasPanel && (forceOpen || expanded)
-  const press = useLiquidPress({ disabled: !expandable, touchDelayMs: PRESS_TOUCH_DELAY_MS, target: findAccordionSurface })
+  const showPanel = hasPanel && !pressOnly
+  const expandable = showPanel && !forceOpen
+  const pressable = expandable || pressOnly
+  const open = showPanel && (forceOpen || expanded)
+  const press = useLiquidPress({ disabled: !pressable, touchDelayMs: PRESS_TOUCH_DELAY_MS, target: findAccordionSurface })
 
   return (
     <div
@@ -56,21 +60,21 @@ export default function SubjectAccordion({
           <button
             type="button"
             {...press.handlers}
-            onClick={expandable ? onToggle : undefined}
+            onClick={pressable ? onToggle : undefined}
             aria-expanded={expandable ? open : undefined}
             aria-controls={expandable ? id : undefined}
-            disabled={!expandable}
+            disabled={!pressable}
             className="glass-focus-ring"
             style={{
               flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 10,
               background: 'transparent', border: 'none', padding: 0, textAlign: 'left',
-              cursor: expandable ? 'pointer' : 'default', font: 'inherit', color: 'inherit',
+              cursor: pressable ? 'pointer' : 'default', font: 'inherit', color: 'inherit',
               borderRadius: 10, userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none',
             }}
           >
             {icon}
             <span style={{ minWidth: 0, flex: 1 }}>
-              <div style={{ color: pt.textPrimary, fontWeight: 700, fontSize: 14, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{title}</div>
+              <div dir="auto" style={{ color: pt.textPrimary, fontWeight: 700, fontSize: 14, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{title}</div>
               {subtitle && <div style={{ color: pt.textMuted, fontSize: 11.5, marginTop: 1 }}>{subtitle}</div>}
             </span>
             {expandable && (
@@ -82,7 +86,7 @@ export default function SubjectAccordion({
           {action}
         </div>
 
-        {hasPanel && (
+        {showPanel && (
           <Collapse
             open={open} id={id} label={label}
             panelStyle={{ padding: '0 12px 12px', display: 'flex', flexDirection: 'column', gap: 6 }}
