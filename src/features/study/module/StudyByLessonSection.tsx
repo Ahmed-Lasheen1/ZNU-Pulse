@@ -14,8 +14,10 @@ import { MCQ_ACCENT, FLASHCARD_ACCENT } from '@/shared/theme/accents'
 import { accuracyColor } from '@/shared/utils/accuracy'
 import { getPreviewUrl } from '@/shared/utils/embedUrl'
 import { useDoneState } from '@/shared/hooks/useDoneState'
+import { useModules } from '@/core/contexts'
 import { useWeakSpots } from '@/features/practice'
 import { prefetchSummaries } from '@/features/study/summaries'
+import StageSummaryCard from '@/features/study/module/StageSummaryCard'
 import { useLessonCompletion } from '@/features/study/module/useLessonCompletion'
 import { fetchModuleQuestions } from '@/services/content/moduleContent'
 import { modulePagePath } from '@/services/content/modules'
@@ -53,7 +55,7 @@ interface StudyByLessonSectionProps {
   lessonQuestionIds: Set<string>
   lessonFlashcardIds: Set<string>
   lessonSummaries: Record<string, AccordionSummary[]>
-  // Stage summaries tied to no lesson: module-wide, or belonging to one subject.
+  // Summaries shown as standalone cards: module-wide, or belonging to one subject.
   looseSummaries: AccordionSummary[]
   onOpenSummary: (summary: AccordionSummary) => void
 }
@@ -61,35 +63,14 @@ interface StudyByLessonSectionProps {
 // Builds the storage key of a module's ticked lessons.
 const doneKey = (moduleId: string) => `module_lessons_done_${moduleId}`
 
-// Row for a summary that belongs to no lesson.
-function SummaryRow({ dark, summary, onOpen }: { dark: boolean; summary: AccordionSummary; onOpen: () => void }) {
-  const pt = getPulseTheme(dark)
-  return (
-    <PulseGlassRow dark={dark} radius={12}>
-      <div className="study-lesson-row">
-        <div className="study-lesson-main">
-          <NotesIcon color={pt.success} size={16} />
-          <span dir="auto" className="study-lesson-title" style={{ color: pt.textPrimary, fontSize: 13, fontWeight: 600 }}>
-            {summary.title}
-          </span>
-        </div>
-        <div className="study-lesson-actions">
-          <Button dark={dark} variant="tinted" size="xs" color={pt.success} onClick={onOpen} style={{ gap: 5 }}>
-            <NotesIcon color={pt.success} size={12} /> Summary
-          </Button>
-        </div>
-      </div>
-    </PulseGlassRow>
-  )
-}
-
-// Module summaries followed by a subject accordion of lesson rows with a done checkbox and study actions.
+// Module summary cards, then each subject's lesson accordion and summary cards.
 export default function StudyByLessonSection({
   dark, moduleId, moduleKey, stage, subjects, lessons, lessonQuestionIds, lessonFlashcardIds, lessonSummaries,
   looseSummaries, onOpenSummary
 }: StudyByLessonSectionProps) {
   const pt = getPulseTheme(dark)
   const navigate = useNavigate()
+  const { modules } = useModules() as { modules: { id: string; icon?: string | null; color: string }[] }
   const [openSubjectId, setOpenSubjectId] = useState<string | null>(null)
   const [openPickerLessonId, setOpenPickerLessonId] = useState<string | null>(null)
   const [moduleQuestions, setModuleQuestions] = useState<any[]>([])
@@ -100,6 +81,12 @@ export default function StudyByLessonSection({
   const mcqText = adaptColor(MCQ_ACCENT, dark)
   const flashcardText = adaptColor(FLASHCARD_ACCENT, dark)
   const onDone = dark ? '#08300f' : '#FFFFFF'
+  const looseKey = looseSummaries.map(s => s.id).join('|')
+
+  // Module look for summary cards without their own icon or color.
+  const module = modules.find(m => m.id === moduleId)
+  const fallbackIcon = module?.icon || null
+  const fallbackColor = module?.color || pt.cobalt
 
   // Loads the module's questions (shared cache) so answers can be matched to lessons.
   useEffect(() => {
@@ -108,21 +95,29 @@ export default function StudyByLessonSection({
     return () => { ignore = true }
   }, [moduleId])
 
-  // Saves the summaries of the expanded subject for offline use (bounded, one at a time).
+  // Saves the visible summary cards for offline use.
+  useEffect(() => {
+    if (!looseKey) return
+    prefetchSummaries(looseSummaries.map(s => getPreviewUrl(s.url)))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [looseKey])
+
+  // Saves the summaries of the expanded subject's lessons for offline use (bounded, one at a time).
   useEffect(() => {
     if (!openSubjectId) return
-    const ownSummaries = looseSummaries.filter(s => s.subject_id === openSubjectId)
-    const lessonOnes = lessons
+    const urls = lessons
       .filter(l => l.subject_id === openSubjectId)
-      .flatMap(l => lessonSummaries[l.id] || [])
-    prefetchSummaries([...ownSummaries, ...lessonOnes].map(s => getPreviewUrl(s.url)))
+      .flatMap(l => (lessonSummaries[l.id] || []).map(s => getPreviewUrl(s.url)))
+    prefetchSummaries(urls)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openSubjectId])
 
   // Returns the lesson's name for the active stage.
   const lessonName = (lesson: AccordionLesson) => stageLessonTitle(lesson, stage ?? 'all', stageTitles)
 
-  const moduleSummaries = looseSummaries.filter(s => !s.subject_id)
+  // Summaries without a known subject count as module-wide.
+  const knownSubjects = new Set(subjects.map(s => s.id))
+  const moduleSummaries = looseSummaries.filter(s => !s.subject_id || !knownSubjects.has(s.subject_id))
 
   // Subjects that have lessons or their own summaries.
   const bySubject = subjects
@@ -134,6 +129,9 @@ export default function StudyByLessonSection({
     .filter(g => g.lessonsForSub.length > 0 || g.summariesForSub.length > 0)
 
   if (bySubject.length === 0 && moduleSummaries.length === 0) return null
+
+  // The section heading is only shown when there are lessons.
+  const hasLessons = bySubject.some(g => g.lessonsForSub.length > 0)
 
   // Opens practice questions for one lesson.
   function practiceLesson(lessonId: string) {
@@ -168,118 +166,125 @@ export default function StudyByLessonSection({
         }
       `}</style>
 
-      <SectionHeader Icon={StudyByLessonIcon}>Study by Lesson</SectionHeader>
+      {hasLessons && <SectionHeader Icon={StudyByLessonIcon}>Study by Lesson</SectionHeader>}
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {moduleSummaries.map(s => (
-          <SummaryRow key={s.id} dark={dark} summary={s} onOpen={() => onOpenSummary(s)} />
+          <StageSummaryCard
+            key={s.id} dark={dark} name="General" title={s.title}
+            icon={fallbackIcon} color={fallbackColor} onOpen={() => onOpenSummary(s)}
+          />
         ))}
 
         {bySubject.map(({ sub, lessonsForSub, summariesForSub }) => {
           const open = openSubjectId === sub.id
           const subColor = adaptColor(sub.color || '#34d399', dark)
-          const count = lessonsForSub.length || summariesForSub.length
-          const noun = lessonsForSub.length ? 'lesson' : 'summary'
-          const plural = lessonsForSub.length ? 'lessons' : 'summaries'
           return (
-            <SubjectAccordion
-              key={sub.id}
-              dark={dark}
-              id={`subject-lessons-${sub.id}`}
-              label={`${sub.name} lessons`}
-              icon={sub.icon
-                ? <ModuleIcon value={sub.icon} size={20} color={subColor} />
-                : <BookIcon color={subColor} size={20} />}
-              title={sub.name}
-              subtitle={`${count} ${count === 1 ? noun : plural}`}
-              action={lessonsForSub.length > 0 ? (
-                <Button dark={dark} variant="solid" size="sm" color={MCQ_ACCENT} onClick={() => practiceSubject(sub.id)} style={{ flexShrink: 0 }}>
-                  Practice All
-                </Button>
-              ) : null}
-              expanded={open}
-              onToggle={() => setOpenSubjectId(open ? null : sub.id)}
-            >
+            <div key={sub.id} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              {lessonsForSub.length > 0 && (
+                <SubjectAccordion
+                  dark={dark}
+                  id={`subject-lessons-${sub.id}`}
+                  label={`${sub.name} lessons`}
+                  icon={sub.icon
+                    ? <ModuleIcon value={sub.icon} size={20} color={subColor} />
+                    : <BookIcon color={subColor} size={20} />}
+                  title={sub.name}
+                  subtitle={`${lessonsForSub.length} lesson${lessonsForSub.length === 1 ? '' : 's'}`}
+                  action={
+                    <Button dark={dark} variant="solid" size="sm" color={MCQ_ACCENT} onClick={() => practiceSubject(sub.id)} style={{ flexShrink: 0 }}>
+                      Practice All
+                    </Button>
+                  }
+                  expanded={open}
+                  onToggle={() => setOpenSubjectId(open ? null : sub.id)}
+                >
+                  {lessonsForSub.map(lesson => {
+                    const summaries = lessonSummaries[lesson.id] || []
+                    const hasQuestions = lessonQuestionIds.has(lesson.id)
+                    const hasFlashcards = lessonFlashcardIds.has(lesson.id)
+                    const pickerOpen = openPickerLessonId === lesson.id
+                    const stat = lessonAccuracy[lesson.id]
+                    const weak = hasQuestions && !!stat && stat.accuracy < WEAK_BELOW
+                    const weakColor = stat ? accuracyColor(stat.accuracy, pt) : pt.textMuted
+                    const isDone = isLessonDone(lesson.id)
+                    const name = lessonName(lesson)
+                    return (
+                      <div key={lesson.id}>
+                        <PulseGlassRow dark={dark} radius={12}>
+                          <div className="study-lesson-row">
+                            <div className="study-lesson-main">
+                              <Checkbox
+                                dark={dark}
+                                checked={isDone}
+                                onChange={() => toggleDone(lesson.id)}
+                                label={`Mark ${name} as done`}
+                                color={pt.success}
+                                checkColor={onDone}
+                                tabIndex={open ? 0 : -1}
+                                className="study-lesson-check glass-focus-ring"
+                              />
+                              {lesson.icon
+                                ? <ModuleIcon value={lesson.icon} size={16} color={pt.success} />
+                                : <NotesIcon color={pt.success} size={16} />}
+                              <span className="study-lesson-title" style={{
+                                color: isDone ? pt.textMuted : pt.textPrimary, fontSize: 13, fontWeight: 600,
+                                textDecoration: isDone ? 'line-through' : 'none',
+                              }}>{name}</span>
+                              {weak && (
+                                <span
+                                  className="study-lesson-badge"
+                                  title="Your recent accuracy in this lesson"
+                                  aria-label={`Accuracy ${stat.accuracy} percent, needs practice`}
+                                  style={{ color: weakColor, background: `${weakColor}22`, border: `1px solid ${weakColor}44` }}
+                                >{stat.accuracy}%</span>
+                              )}
+                            </div>
+                            <div className="study-lesson-actions">
+                              {summaries.length > 0 && (
+                                <Button dark={dark} variant="tinted" size="xs" color={pt.success} onClick={() => handleSummary(lesson.id, summaries)} style={{ gap: 5 }}>
+                                  <NotesIcon color={pt.success} size={12} /> Summary
+                                </Button>
+                              )}
+                              {hasFlashcards && (
+                                <Button dark={dark} variant="tinted" size="xs" color={flashcardText} onClick={() => studyFlashcards(lesson.id)} style={{ gap: 5 }}>
+                                  <FlashcardIcon color={flashcardText} size={12} /> Flashcards
+                                </Button>
+                              )}
+                              {hasQuestions && (
+                                <Button dark={dark} variant="tinted" size="xs" color={mcqText} onClick={() => practiceLesson(lesson.id)} style={{ gap: 5 }}>
+                                  <ExamIcon color={mcqText} size={12} /> Practice
+                                </Button>
+                              )}
+                              {!hasQuestions && !hasFlashcards && summaries.length === 0 && (
+                                <span style={{ color: pt.faint, fontSize: 11 }}>No content yet</span>
+                              )}
+                            </div>
+                          </div>
+                        </PulseGlassRow>
+                        {pickerOpen && summaries.length > 1 && (
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: 4, padding: '4px 4px 0 34px' }}>
+                            {summaries.map(s => (
+                              <button key={s.id} onClick={() => onOpenSummary(s)} style={{
+                                background: 'transparent', border: 'none', textAlign: 'left', cursor: 'pointer',
+                                color: pt.sub, fontSize: 12, fontWeight: 600, padding: '4px 0', fontFamily: 'inherit'
+                              }}>• {s.title}</button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )
+                  })}
+                </SubjectAccordion>
+              )}
+
               {summariesForSub.map(s => (
-                <SummaryRow key={s.id} dark={dark} summary={s} onOpen={() => onOpenSummary(s)} />
+                <StageSummaryCard
+                  key={s.id} dark={dark} name={sub.name} title={s.title}
+                  icon={sub.icon || fallbackIcon} color={sub.color || fallbackColor} onOpen={() => onOpenSummary(s)}
+                />
               ))}
-              {lessonsForSub.map(lesson => {
-                const summaries = lessonSummaries[lesson.id] || []
-                const hasQuestions = lessonQuestionIds.has(lesson.id)
-                const hasFlashcards = lessonFlashcardIds.has(lesson.id)
-                const pickerOpen = openPickerLessonId === lesson.id
-                const stat = lessonAccuracy[lesson.id]
-                const weak = hasQuestions && !!stat && stat.accuracy < WEAK_BELOW
-                const weakColor = stat ? accuracyColor(stat.accuracy, pt) : pt.textMuted
-                const isDone = isLessonDone(lesson.id)
-                const name = lessonName(lesson)
-                return (
-                  <div key={lesson.id}>
-                    <PulseGlassRow dark={dark} radius={12}>
-                      <div className="study-lesson-row">
-                        <div className="study-lesson-main">
-                          <Checkbox
-                            dark={dark}
-                            checked={isDone}
-                            onChange={() => toggleDone(lesson.id)}
-                            label={`Mark ${name} as done`}
-                            color={pt.success}
-                            checkColor={onDone}
-                            tabIndex={open ? 0 : -1}
-                            className="study-lesson-check glass-focus-ring"
-                          />
-                          {lesson.icon
-                            ? <ModuleIcon value={lesson.icon} size={16} color={pt.success} />
-                            : <NotesIcon color={pt.success} size={16} />}
-                          <span className="study-lesson-title" style={{
-                            color: isDone ? pt.textMuted : pt.textPrimary, fontSize: 13, fontWeight: 600,
-                            textDecoration: isDone ? 'line-through' : 'none',
-                          }}>{name}</span>
-                          {weak && (
-                            <span
-                              className="study-lesson-badge"
-                              title="Your recent accuracy in this lesson"
-                              aria-label={`Accuracy ${stat.accuracy} percent, needs practice`}
-                              style={{ color: weakColor, background: `${weakColor}22`, border: `1px solid ${weakColor}44` }}
-                            >{stat.accuracy}%</span>
-                          )}
-                        </div>
-                        <div className="study-lesson-actions">
-                          {summaries.length > 0 && (
-                            <Button dark={dark} variant="tinted" size="xs" color={pt.success} onClick={() => handleSummary(lesson.id, summaries)} style={{ gap: 5 }}>
-                              <NotesIcon color={pt.success} size={12} /> Summary
-                            </Button>
-                          )}
-                          {hasFlashcards && (
-                            <Button dark={dark} variant="tinted" size="xs" color={flashcardText} onClick={() => studyFlashcards(lesson.id)} style={{ gap: 5 }}>
-                              <FlashcardIcon color={flashcardText} size={12} /> Flashcards
-                            </Button>
-                          )}
-                          {hasQuestions && (
-                            <Button dark={dark} variant="tinted" size="xs" color={mcqText} onClick={() => practiceLesson(lesson.id)} style={{ gap: 5 }}>
-                              <ExamIcon color={mcqText} size={12} /> Practice
-                            </Button>
-                          )}
-                          {!hasQuestions && !hasFlashcards && summaries.length === 0 && (
-                            <span style={{ color: pt.faint, fontSize: 11 }}>No content yet</span>
-                          )}
-                        </div>
-                      </div>
-                    </PulseGlassRow>
-                    {pickerOpen && summaries.length > 1 && (
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: 4, padding: '4px 4px 0 34px' }}>
-                        {summaries.map(s => (
-                          <button key={s.id} onClick={() => onOpenSummary(s)} style={{
-                            background: 'transparent', border: 'none', textAlign: 'left', cursor: 'pointer',
-                            color: pt.sub, fontSize: 12, fontWeight: 600, padding: '4px 0', fontFamily: 'inherit'
-                          }}>• {s.title}</button>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                )
-              })}
-            </SubjectAccordion>
+            </div>
           )
         })}
       </div>

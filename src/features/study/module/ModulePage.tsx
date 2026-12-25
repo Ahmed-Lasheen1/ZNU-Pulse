@@ -8,7 +8,6 @@ import SectionHeader from '@/shared/ui/layout/SectionHeader'
 import ModuleNotFoundState from '@/features/study/module/ModuleNotFoundState'
 import StudyMaterialsSection from '@/features/study/module/StudyMaterialsSection'
 import StudyByLessonSection from '@/features/study/module/StudyByLessonSection'
-import StageSubjectSummaries from '@/features/study/module/StageSubjectSummaries'
 import { useModuleOfflineStatus } from '@/features/study/module/useModuleOfflineStatus'
 import TabRow from '@/shared/ui/controls/TabRow'
 import { PageSectionsSkeleton } from '@/shared/ui/feedback/Skeletons'
@@ -202,8 +201,6 @@ export default function ModulePage({ dark }: { dark: boolean }) {
   const here = (row: any) => inStage(row, activeStage, stageMap)
   const stageFacets = facets.filter(here)
   const stageSummaries = summaries.filter(here)
-  // Summaries tied to no lesson are listed in Study by Lesson only inside a stage.
-  const looseSummaries = stageActive ? stageSummaries.filter(s => !s.lesson_id) : []
 
   const presentFileTypes = new Set(stageFacets.filter(r => r.kind === 'file').map(r => r.item_type as string))
   const hasQuestions = stageFacets.some(r => r.kind === 'question')
@@ -222,10 +219,13 @@ export default function ModulePage({ dark }: { dark: boolean }) {
   stageFacets.forEach(r => { if (r.lesson_id) stageLessonIds.add(r.lesson_id) })
   const visibleLessons = stageActive ? lessons.filter(l => stageLessonIds.has(l.id)) : lessons
 
-  // A stage with only summaries shows just its summaries, grouped by subject.
+  // A stage with only summaries shows just its summaries as cards.
   const summariesOnly = stageActive && contentLoaded && hasSummaries
     && !hasQuestions && !hasFlashcards && presentFileTypes.size === 0
   const showActions = contentLoaded && !summariesOnly && (hasSummaries || hasFlashcards || hasQuestions)
+  // Cards in the lesson section: every summary of a summaries-only stage, else the stage's lesson-less ones.
+  const looseSummaries = summariesOnly ? stageSummaries
+    : stageActive ? stageSummaries.filter(s => !s.lesson_id) : []
 
   const meta = stageActive ? stageMetaFrom(examStages, activeStage) : null
   const stageName = meta ? meta.title : 'this module'
@@ -300,18 +300,7 @@ export default function ModulePage({ dark }: { dark: boolean }) {
         </div>
       )}
 
-      {contentLoaded && summariesOnly && (
-        <StageSubjectSummaries
-          dark={dark}
-          subjects={subjects}
-          summaries={stageSummaries}
-          fallbackIcon={module.icon}
-          fallbackColor={module.color}
-          onOpenSummary={setSelectedSummary}
-        />
-      )}
-
-      {contentLoaded && !summariesOnly && (
+      {contentLoaded && (
         <>
           <StudyByLessonSection
             dark={dark}
@@ -319,7 +308,7 @@ export default function ModulePage({ dark }: { dark: boolean }) {
             moduleKey={linkKey}
             stage={linkStage}
             subjects={subjects}
-            lessons={visibleLessons}
+            lessons={summariesOnly ? [] : visibleLessons}
             lessonQuestionIds={lessonQuestionIds}
             lessonFlashcardIds={lessonFlashcardIds}
             lessonSummaries={lessonSummaries}
@@ -327,7 +316,9 @@ export default function ModulePage({ dark }: { dark: boolean }) {
             onOpenSummary={setSelectedSummary}
           />
 
-          <StudyMaterialsSection dark={dark} moduleKey={linkKey} presentFileTypes={presentFileTypes} driveUrl={driveUrl} />
+          {!summariesOnly && (
+            <StudyMaterialsSection dark={dark} moduleKey={linkKey} presentFileTypes={presentFileTypes} driveUrl={driveUrl} />
+          )}
         </>
       )}
 
