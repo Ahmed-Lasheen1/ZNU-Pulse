@@ -41,8 +41,7 @@ interface ExamStage { value: string; title: string; emoji?: string; Icon?: (p: {
 interface ContentFacet { kind: 'file' | 'question' | 'summary' | 'flashcard'; item_type: string | null; lesson_id: string | null }
 interface SimulatorRow { stage: string; subject_id: string; question_count: number }
 
-// Module page: stage tabs, study by lesson, materials, simulator, and the summaries, flashcards and practice cards (each only when it has content).
-// Its address is "/slug" or "/slug/stage"; older "/module/id?stage=" links are rewritten to that form.
+// Module page at "/slug" or "/slug/stage": stage tabs, lessons, materials, simulator and study cards.
 export default function ModulePage({ dark }: { dark: boolean }) {
   const pt = getPulseTheme(dark)
   const { moduleKey: moduleParam, stage: stagePathParam } = useParams()
@@ -72,11 +71,12 @@ export default function ModulePage({ dark }: { dark: boolean }) {
   const [selectedSummary, setSelectedSummary] = useState<ModuleSummary | null>(null)
   const [contentLoaded, setContentLoaded] = useState(false)
 
+  // Lets the back button close the open summary.
   useHistoryOverlay(!!selectedSummary, () => setSelectedSummary(null))
 
   const offlineStatus = useModuleOfflineStatus(moduleId ?? '')
 
-  // Memoized so the stage tabs keep a stable identity between renders.
+  // Stages that have content; memoized so the tabs keep a stable identity.
   const visibleExamStages = useMemo(() => {
     const withContent = new Set<string>()
     facets.forEach(row => { stagesOf(row, stageMap).forEach((s: string) => withContent.add(s)) })
@@ -104,7 +104,7 @@ export default function ModulePage({ dark }: { dark: boolean }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [module?.slug, moduleParam, searchParams])
 
-  // Shows the module's name in the browser tab (the route-level title is generic for module addresses).
+  // Shows the module's name in the browser tab.
   useEffect(() => {
     if (module?.name) document.title = `${module.name} | ZNU Pulse`
   }, [module?.name, location.pathname])
@@ -202,6 +202,8 @@ export default function ModulePage({ dark }: { dark: boolean }) {
   const here = (row: any) => inStage(row, activeStage, stageMap)
   const stageFacets = facets.filter(here)
   const stageSummaries = summaries.filter(here)
+  // Summaries tied to no lesson are listed in Study by Lesson only inside a stage.
+  const looseSummaries = stageActive ? stageSummaries.filter(s => !s.lesson_id) : []
 
   const presentFileTypes = new Set(stageFacets.filter(r => r.kind === 'file').map(r => r.item_type as string))
   const hasQuestions = stageFacets.some(r => r.kind === 'question')
@@ -228,7 +230,7 @@ export default function ModulePage({ dark }: { dark: boolean }) {
   const meta = stageActive ? stageMetaFrom(examStages, activeStage) : null
   const stageName = meta ? meta.title : 'this module'
 
-  // Switches the exam stage by changing the address; the page stays mounted because the first path segment is unchanged.
+  // Switches the exam stage by changing the address; the page stays mounted.
   function selectStage(value: string | null) {
     navigate(modulePath(module as PageModule, value), { replace: true })
   }
@@ -321,6 +323,7 @@ export default function ModulePage({ dark }: { dark: boolean }) {
             lessonQuestionIds={lessonQuestionIds}
             lessonFlashcardIds={lessonFlashcardIds}
             lessonSummaries={lessonSummaries}
+            looseSummaries={looseSummaries}
             onOpenSummary={setSelectedSummary}
           />
 

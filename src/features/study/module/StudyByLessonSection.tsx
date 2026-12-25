@@ -39,6 +39,7 @@ interface AccordionSummary {
   id: string
   title: string
   url: string
+  subject_id?: string | null
 }
 
 interface StudyByLessonSectionProps {
@@ -52,16 +53,40 @@ interface StudyByLessonSectionProps {
   lessonQuestionIds: Set<string>
   lessonFlashcardIds: Set<string>
   lessonSummaries: Record<string, AccordionSummary[]>
+  // Stage summaries tied to no lesson: module-wide, or belonging to one subject.
+  looseSummaries: AccordionSummary[]
   onOpenSummary: (summary: AccordionSummary) => void
 }
 
+// Builds the storage key of a module's ticked lessons.
 const doneKey = (moduleId: string) => `module_lessons_done_${moduleId}`
 
-// Subject accordion that expands to lesson rows with a done checkbox and Summary/Flashcards/Practice actions.
-// Lessons tick themselves once studied (and can be unticked); struggling lessons carry an accuracy badge.
-// Inside an exam stage a lesson shows its stage-specific name when one was set.
+// Row for a summary that belongs to no lesson.
+function SummaryRow({ dark, summary, onOpen }: { dark: boolean; summary: AccordionSummary; onOpen: () => void }) {
+  const pt = getPulseTheme(dark)
+  return (
+    <PulseGlassRow dark={dark} radius={12}>
+      <div className="study-lesson-row">
+        <div className="study-lesson-main">
+          <NotesIcon color={pt.success} size={16} />
+          <span dir="auto" className="study-lesson-title" style={{ color: pt.textPrimary, fontSize: 13, fontWeight: 600 }}>
+            {summary.title}
+          </span>
+        </div>
+        <div className="study-lesson-actions">
+          <Button dark={dark} variant="tinted" size="xs" color={pt.success} onClick={onOpen} style={{ gap: 5 }}>
+            <NotesIcon color={pt.success} size={12} /> Summary
+          </Button>
+        </div>
+      </div>
+    </PulseGlassRow>
+  )
+}
+
+// Module summaries followed by a subject accordion of lesson rows with a done checkbox and study actions.
 export default function StudyByLessonSection({
-  dark, moduleId, moduleKey, stage, subjects, lessons, lessonQuestionIds, lessonFlashcardIds, lessonSummaries, onOpenSummary
+  dark, moduleId, moduleKey, stage, subjects, lessons, lessonQuestionIds, lessonFlashcardIds, lessonSummaries,
+  looseSummaries, onOpenSummary
 }: StudyByLessonSectionProps) {
   const pt = getPulseTheme(dark)
   const navigate = useNavigate()
@@ -86,20 +111,29 @@ export default function StudyByLessonSection({
   // Saves the summaries of the expanded subject for offline use (bounded, one at a time).
   useEffect(() => {
     if (!openSubjectId) return
-    const urls = lessons
+    const ownSummaries = looseSummaries.filter(s => s.subject_id === openSubjectId)
+    const lessonOnes = lessons
       .filter(l => l.subject_id === openSubjectId)
-      .flatMap(l => (lessonSummaries[l.id] || []).map(s => getPreviewUrl(s.url)))
-    prefetchSummaries(urls)
+      .flatMap(l => lessonSummaries[l.id] || [])
+    prefetchSummaries([...ownSummaries, ...lessonOnes].map(s => getPreviewUrl(s.url)))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openSubjectId])
 
+  // Returns the lesson's name for the active stage.
   const lessonName = (lesson: AccordionLesson) => stageLessonTitle(lesson, stage ?? 'all', stageTitles)
 
-  const bySubject = subjects
-    .map(sub => ({ sub, lessonsForSub: lessons.filter(l => l.subject_id === sub.id) }))
-    .filter(g => g.lessonsForSub.length > 0)
+  const moduleSummaries = looseSummaries.filter(s => !s.subject_id)
 
-  if (bySubject.length === 0) return null
+  // Subjects that have lessons or their own summaries.
+  const bySubject = subjects
+    .map(sub => ({
+      sub,
+      lessonsForSub: lessons.filter(l => l.subject_id === sub.id),
+      summariesForSub: looseSummaries.filter(s => s.subject_id === sub.id),
+    }))
+    .filter(g => g.lessonsForSub.length > 0 || g.summariesForSub.length > 0)
+
+  if (bySubject.length === 0 && moduleSummaries.length === 0) return null
 
   // Opens practice questions for one lesson.
   function practiceLesson(lessonId: string) {
@@ -137,9 +171,16 @@ export default function StudyByLessonSection({
       <SectionHeader Icon={StudyByLessonIcon}>Study by Lesson</SectionHeader>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        {bySubject.map(({ sub, lessonsForSub }) => {
+        {moduleSummaries.map(s => (
+          <SummaryRow key={s.id} dark={dark} summary={s} onOpen={() => onOpenSummary(s)} />
+        ))}
+
+        {bySubject.map(({ sub, lessonsForSub, summariesForSub }) => {
           const open = openSubjectId === sub.id
           const subColor = adaptColor(sub.color || '#34d399', dark)
+          const count = lessonsForSub.length || summariesForSub.length
+          const noun = lessonsForSub.length ? 'lesson' : 'summary'
+          const plural = lessonsForSub.length ? 'lessons' : 'summaries'
           return (
             <SubjectAccordion
               key={sub.id}
@@ -150,15 +191,18 @@ export default function StudyByLessonSection({
                 ? <ModuleIcon value={sub.icon} size={20} color={subColor} />
                 : <BookIcon color={subColor} size={20} />}
               title={sub.name}
-              subtitle={`${lessonsForSub.length} lesson${lessonsForSub.length === 1 ? '' : 's'}`}
-              action={
+              subtitle={`${count} ${count === 1 ? noun : plural}`}
+              action={lessonsForSub.length > 0 ? (
                 <Button dark={dark} variant="solid" size="sm" color={MCQ_ACCENT} onClick={() => practiceSubject(sub.id)} style={{ flexShrink: 0 }}>
                   Practice All
                 </Button>
-              }
+              ) : null}
               expanded={open}
               onToggle={() => setOpenSubjectId(open ? null : sub.id)}
             >
+              {summariesForSub.map(s => (
+                <SummaryRow key={s.id} dark={dark} summary={s} onOpen={() => onOpenSummary(s)} />
+              ))}
               {lessonsForSub.map(lesson => {
                 const summaries = lessonSummaries[lesson.id] || []
                 const hasQuestions = lessonQuestionIds.has(lesson.id)

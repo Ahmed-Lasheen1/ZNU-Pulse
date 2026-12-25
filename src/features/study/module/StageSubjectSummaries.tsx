@@ -2,7 +2,6 @@ import { getPulseTheme, pulseType } from '@/shared/theme/premiumTheme'
 import { adaptColor } from '@/shared/theme/adaptColor'
 import { ON_ACCENT } from '@/shared/theme/tokens'
 import LiquidGlassCard from '@/shared/ui/glass/liquid-glass-card'
-import SectionHeader from '@/shared/ui/layout/SectionHeader'
 import { ModuleIcon } from '@/shared/icons/medicalIcons'
 import { wrapText } from '@/shared/utils/textStyles'
 
@@ -38,7 +37,7 @@ interface StageSubjectSummariesProps<T extends StageSummary> {
   onOpenSummary: (summary: T) => void
 }
 
-// Pairs each summary with its subject in the module's subject order; summaries without a known subject go last under "General".
+// Pairs each summary with its subject in subject order; summaries without a known subject go last under "General".
 function entriesBySubject<T extends StageSummary>(
   subjects: StageSubject[],
   summaries: T[],
@@ -57,7 +56,7 @@ function entriesBySubject<T extends StageSummary>(
   return entries
 }
 
-// Summaries of a summaries-only exam stage: one large card per summary, titled with its subject, tap to open.
+// Large summary cards for a summaries-only exam stage, titled with their subject.
 export default function StageSubjectSummaries<T extends StageSummary>({
   dark, subjects, summaries, fallbackIcon = null, fallbackColor, onOpenSummary,
 }: StageSubjectSummariesProps<T>) {
@@ -67,43 +66,39 @@ export default function StageSubjectSummaries<T extends StageSummary>({
   if (entries.length === 0) return null
 
   return (
-    <div style={{ marginBottom: 32 }}>
-      <SectionHeader>Summaries</SectionHeader>
+    <div style={{ marginBottom: 32, display: 'flex', flexDirection: 'column', gap: 12 }}>
+      {entries.map(({ summary, name, icon, color }) => {
+        // Icon color adjusted to stay readable on the card; fills keep the original color.
+        const iconColor = adaptColor(color, dark)
+        return (
+          <LiquidGlassCard
+            key={summary.id} dark={dark} delay={0}
+            onClick={() => onOpenSummary(summary)}
+            style={{
+              padding: 'clamp(16px, 3vw, 20px) clamp(16px, 3vw, 24px)',
+              display: 'flex', alignItems: 'center', gap: 14,
+            }}
+          >
+            <div style={{
+              width: 48, height: 48, borderRadius: 14, flexShrink: 0,
+              background: `${color}20`, border: `1px solid ${color}40`,
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+            }}>
+              <ModuleIcon value={icon} size={24} color={iconColor} />
+            </div>
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-        {entries.map(({ summary, name, icon, color }) => {
-          // Icon color adjusted to stay readable on the card; fills keep the original color.
-          const iconColor = adaptColor(color, dark)
-          return (
-            <LiquidGlassCard
-              key={summary.id} dark={dark} delay={0}
-              onClick={() => onOpenSummary(summary)}
-              style={{
-                padding: 'clamp(16px, 3vw, 20px) clamp(16px, 3vw, 24px)',
-                display: 'flex', alignItems: 'center', gap: 14,
-              }}
-            >
-              <div style={{
-                width: 48, height: 48, borderRadius: 14, flexShrink: 0,
-                background: `${color}20`, border: `1px solid ${color}40`,
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-              }}>
-                <ModuleIcon value={icon} size={24} color={iconColor} />
-              </div>
+            <div style={{ minWidth: 0, flex: 1 }}>
+              <div style={{ ...pulseType.cardTitle, fontSize: 16, color: pt.textPrimary, ...wrapText }}>{name}</div>
+              <div dir="auto" style={{ ...pulseType.small, color: pt.textMuted, marginTop: 3, ...wrapText }}>{summary.title}</div>
+            </div>
 
-              <div style={{ minWidth: 0, flex: 1 }}>
-                <div style={{ ...pulseType.cardTitle, fontSize: 16, color: pt.textPrimary, ...wrapText }}>{name}</div>
-                <div dir="auto" style={{ ...pulseType.small, color: pt.textMuted, marginTop: 3, ...wrapText }}>{summary.title}</div>
-              </div>
-
-              <div style={{
-                background: color, color: ON_ACCENT, borderRadius: 999,
-                padding: '7px 16px', fontSize: 12, fontWeight: 700, flexShrink: 0, whiteSpace: 'nowrap',
-              }}>Open →</div>
-            </LiquidGlassCard>
-          )
-        })}
-      </div>
+            <div style={{
+              background: color, color: ON_ACCENT, borderRadius: 999,
+              padding: '7px 16px', fontSize: 12, fontWeight: 700, flexShrink: 0, whiteSpace: 'nowrap',
+            }}>Open →</div>
+          </LiquidGlassCard>
+        )
+      })}
     </div>
   )
 }
