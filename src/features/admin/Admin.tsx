@@ -22,6 +22,7 @@ import SchedulesTab from '@/features/admin/content/SchedulesTab'
 import StructureTab from '@/features/admin/structure/StructureTab'
 import AnalyticsTab from '@/features/admin/analytics/AnalyticsTab'
 import SettingsTab from '@/features/admin/settings/SettingsTab'
+import PublishContentCard from '@/features/admin/settings/PublishContentCard'
 import AdminContextBar from '@/features/admin/common/AdminContextBar'
 import { useAdminContext } from '@/features/admin/common/useAdminContext'
 import type { AdminModule, AdminSubject, AdminLesson } from '@/features/admin/common/adminTypes'
@@ -153,7 +154,12 @@ export default function Admin({ dark }: { dark: boolean }) {
         />
       )}
       {activeTab === 'analytics' && <AnalyticsTab dark={dark} modules={modules} />}
-      {activeTab === 'settings' && <SettingsTab dark={dark} />}
+      {activeTab === 'settings' && (
+        <>
+          <PublishContentCard dark={dark} />
+          <SettingsTab dark={dark} />
+        </>
+      )}
     </PageShell>
   )
 }

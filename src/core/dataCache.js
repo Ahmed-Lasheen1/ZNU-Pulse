@@ -1,4 +1,5 @@
 import { idbGet, idbSet, idbDelete, idbKeys } from '@/core/idb'
+import { readPublished, forgetPublished } from '@/services/content/publishedContent'
 
 export const MINUTE = 60 * 1000
 export const REFERENCE_TTL = 10 * MINUTE
@@ -8,6 +9,8 @@ const USER_PREFIX = 'user:'
 const VALIDATION_WINDOW = 30 * MINUTE
 const MAX_VALIDATED_AGE = 24 * 60 * MINUTE
 const VALIDATION_GRACE_MS = 3000
+// Longest a database request may take before the page shows an error instead of loading forever.
+const FETCH_TIMEOUT_MS = 20000
 
 const memory = new Map()
 const inFlight = new Map()
@@ -37,6 +40,7 @@ export function invalidateCache(key) {
   generations.set(key, generationOf(key) + 1)
   memory.delete(key)
   inFlight.delete(key)
+  forgetPublished()
   idbDelete(key)
 }
 
@@ -51,13 +55,22 @@ async function readEntry(key) {
   return memory.get(key)
 }
 
-// Runs the fetcher once per key at a time and stores a successful result.
+// Fails a request that takes longer than the fetch timeout.
+function withTimeout(request) {
+  let timer
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error('Request timed out')), FETCH_TIMEOUT_MS)
+  })
+  return Promise.race([request, timeout]).finally(() => clearTimeout(timer))
+}
+
+// Runs one load per key at a time (published file first, then the fetcher) and stores a successful result.
 function refresh(key, fetcher) {
   const running = inFlight.get(key)
   if (running) return running
   const generation = generationOf(key)
   const promise = Promise.resolve()
-    .then(fetcher)
+    .then(async () => (await readPublished(key)) ?? withTimeout(fetcher()))
     .catch(error => ({ data: null, error }))
     .then(({ data, error }) => {
       if (inFlight.get(key) === promise) inFlight.delete(key)
@@ -122,7 +135,7 @@ export function saveCached(key, data) {
 export async function networkFirst(key, fetcher) {
   const epoch = userEpoch
   if (navigator.onLine) {
-    const result = await Promise.resolve().then(fetcher).catch(error => ({ data: null, error }))
+    const result = await Promise.resolve().then(() => withTimeout(fetcher())).catch(error => ({ data: null, error }))
     if (!result.error) {
       if (epoch === userEpoch) saveCached(key, result.data)
       return { data: result.data, error: null, fromCache: false }
