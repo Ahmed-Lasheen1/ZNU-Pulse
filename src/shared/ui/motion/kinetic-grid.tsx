@@ -20,8 +20,8 @@ const MAX_WARP = 24;
 const LERP_SPEED = 0.08;
 const SNAP_DISTANCE = 0.05;
 
-// Above the nav menu (1999-2000).
-const GRID_Z_INDEX = 2001;
+// Behind all page content, above the page color set on the html element.
+const GRID_Z_INDEX = -1;
 
 // Keeps the whole grid faint.
 const OVERLAY_SCALE = 0.55;
@@ -74,9 +74,11 @@ function lerpColor(
 // Tracks the reduced-motion setting without re-rendering.
 function usePrefersReducedMotion() {
   const ref = useRef(false);
+  // Reads the setting and follows later changes.
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
     ref.current = mq.matches;
+    // Stores the new setting.
     const handler = (e: MediaQueryListEvent) => { ref.current = e.matches; };
     mq.addEventListener?.("change", handler);
     return () => mq.removeEventListener?.("change", handler);
@@ -308,6 +310,7 @@ export default function KineticGrid({
     const canvas = canvasRef.current;
     if (!canvas) return;
 
+    // Matches the canvas to the window.
     const setSize = () => {
       const w = window.innerWidth;
       const h = window.innerHeight;
@@ -318,6 +321,7 @@ export default function KineticGrid({
     };
 
     let resizeTimeout: ReturnType<typeof setTimeout> | undefined;
+    // Resizes once the window stops changing.
     const debouncedSetSize = () => {
       clearTimeout(resizeTimeout);
       resizeTimeout = setTimeout(setSize, 150);
@@ -335,12 +339,15 @@ export default function KineticGrid({
       };
     }
 
+    // Follows the pointer.
     const onPointerMove = (e: PointerEvent) => {
       targetMouseRef.current = { x: e.clientX, y: e.clientY };
     };
+    // Starts a ripple where pressed.
     const onPointerDown = (e: PointerEvent) => {
       ripplesRef.current.push({ x: e.clientX, y: e.clientY, radius: 0, opacity: 1, born: performance.now() });
     };
+    // Clears the highlight when a touch ends.
     const onPointerEnd = (e: PointerEvent) => {
       if (e.pointerType === "touch") {
         targetMouseRef.current = { x: -9999, y: -9999 };
