@@ -1,9 +1,11 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
+import { animate, motion, useMotionValue, useTransform, type MotionValue } from 'framer-motion'
 import { getPulseTheme, pulseType } from '@/shared/theme/premiumTheme'
 import { adaptColor } from '@/shared/theme/adaptColor'
 import LiquidGlassCard from '@/shared/ui/glass/liquid-glass-card'
 import { ModuleIcon } from '@/shared/icons/medicalIcons'
 import { BookIcon } from '@/shared/icons/tool-icons'
+import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion'
 
 export interface DeckSubject {
   id: string
@@ -18,109 +20,310 @@ export interface DeckSubject {
 interface SubjectDeckProps {
   dark: boolean
   subjects: DeckSubject[]
-  activeId: string
-  onSelect: (id: string) => void
+  // Null when no subject is chosen.
+  activeId: string | null
+  onSelect: (id: string | null) => void
+  // Lets a tap on the chosen sphere unchoose it.
+  allowDeselect?: boolean
   // Button shown at the top of the sheet (for example "Practice All").
   action?: ReactNode
-  // Lesson cards of the selected subject.
+  // Lesson cards of the chosen subject.
   children: ReactNode
 }
 
+// Angle between neighbouring spheres on the orbit, in radians.
+const STEP = 0.72
+// How far the sides of the orbit rise above the front.
+const DEPTH = 46
 // Circumference of the progress ring (radius 38).
 const RING = 2 * Math.PI * 38
+// Fewest subjects for which the orbit turns endlessly.
+const LOOP_FROM = 5
 
-// Row of subject spheres with a sheet of the selected subject's lessons underneath.
-export default function SubjectDeck({ dark, subjects, activeId, onSelect, action, children }: SubjectDeckProps) {
+// Shortest signed distance on a looping orbit; unchanged on a straight one.
+function wrap(distance: number, count: number) {
+  return count >= LOOP_FROM ? distance - count * Math.round(distance / count) : distance
+}
+
+interface OrbProps {
+  dark: boolean
+  subject: DeckSubject
+  index: number
+  count: number
+  selected: boolean
+  position: MotionValue<number>
+  radius: MotionValue<number>
+  onPick: () => void
+}
+
+// One glass sphere placed on the orbit according to its distance from the center.
+function Orb({ dark, subject, index, count, selected, position, radius, onPick }: OrbProps) {
   const pt = getPulseTheme(dark)
-  const trackRef = useRef<HTMLDivElement>(null)
-  const active = subjects.find(s => s.id === activeId) ?? subjects[0]
+  const color = subject.color
+  const share = subject.total > 0 ? subject.done / subject.total : 0
 
-  // Centers the selected sphere by scrolling the row only, never the page.
+  // Angle of this sphere; 0 is the front.
+  const angle = useTransform(position, p => Math.max(-Math.PI, Math.min(Math.PI, wrap(index - p, count) * STEP)))
+  const x = useTransform([angle, radius], ([a, r]: number[]) => Math.sin(a) * r)
+  const y = useTransform(angle, a => -(1 - Math.cos(a)) * DEPTH)
+  const scale = useTransform(angle, a => Math.max(0.35, 0.35 + 0.65 * Math.cos(a)))
+  const opacity = useTransform(angle, a => Math.max(0, Math.min(1, Math.cos(a) * 1.1 + 0.25)))
+  const zIndex = useTransform(angle, a => Math.round(Math.cos(a) * 100) + 100)
+  const pointerEvents = useTransform(opacity, o => (o < 0.2 ? 'none' : 'auto'))
+
+  return (
+    <motion.button
+      type="button"
+      className="deck-item glass-focus-ring"
+      aria-pressed={selected}
+      aria-label={subject.total > 0 ? `${subject.name}, ${subject.done} of ${subject.total} done` : subject.name}
+      onClick={onPick}
+      style={{ x, y, scale, opacity, zIndex, pointerEvents }}
+    >
+      <span className="deck-orb">
+        {/* Glowing base under the sphere. */}
+        <span aria-hidden style={{
+          position: 'absolute', left: 12, right: 12, bottom: -4, height: 12, borderRadius: '50%',
+          background: `radial-gradient(ellipse, ${color}${selected ? 'cc' : '55'}, transparent 70%)`,
+        }} />
+        {selected && <span aria-hidden className="deck-pulse" style={{ border: `2px solid ${color}` }} />}
+
+        <span style={{
+          position: 'absolute', inset: 9, borderRadius: '50%', overflow: 'hidden',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          background: `radial-gradient(circle at 50% 110%, ${color}cc, transparent 60%), radial-gradient(circle at 35% 30%, ${color}55, ${color}1f 55%, ${color}55), ${pt.surface}`,
+          border: '1px solid rgba(255,255,255,0.35)',
+          boxShadow: `inset 0 -8px 16px ${color}88, inset 0 5px 12px rgba(255,255,255,0.35)${selected ? `, 0 0 30px ${color}aa` : ''}`,
+        }}>
+          {subject.icon
+            ? <ModuleIcon value={subject.icon} size={32} color={adaptColor(color, dark)} />
+            : <BookIcon size={32} color={adaptColor(color, dark)} />}
+          {/* Top reflection and glint that make the sphere read as glass. */}
+          <span aria-hidden style={{
+            position: 'absolute', top: 3, left: '16%', right: '16%', height: '38%', borderRadius: '50%',
+            background: 'linear-gradient(180deg, rgba(255,255,255,0.75), rgba(255,255,255,0.04))', opacity: 0.6,
+          }} />
+          <span aria-hidden style={{
+            position: 'absolute', bottom: 8, right: 12, width: 7, height: 5, borderRadius: '50%',
+            background: 'rgba(255,255,255,0.75)',
+          }} />
+          {selected && <span aria-hidden className="deck-sheen" />}
+        </span>
+
+        <svg viewBox="0 0 84 84" aria-hidden style={{ position: 'absolute', inset: 0, transform: 'rotate(-90deg)' }}>
+          <circle cx="42" cy="42" r="38" fill="none" stroke={`${color}33`} strokeWidth="3" />
+          {share > 0 && (
+            <circle cx="42" cy="42" r="38" fill="none" stroke={color} strokeWidth="3" strokeLinecap="round" strokeDasharray={`${RING * share} ${RING}`} />
+          )}
+        </svg>
+      </span>
+      <span style={{
+        color: selected ? pt.textPrimary : pt.textMuted, fontWeight: 800,
+        fontSize: selected ? 15 : 12.5, lineHeight: 1.2, overflowWrap: 'anywhere',
+      }}>{subject.name}</span>
+    </motion.button>
+  )
+}
+
+// Subjects on a draggable orbit, with a sheet of the chosen subject's lessons underneath.
+export default function SubjectDeck({ dark, subjects, activeId, onSelect, allowDeselect = false, action, children }: SubjectDeckProps) {
+  const pt = getPulseTheme(dark)
+  const reduced = usePrefersReducedMotion()
+  const count = subjects.length
+  const activeIndex = subjects.findIndex(s => s.id === activeId)
+  const active = activeIndex >= 0 ? subjects[activeIndex] : null
+
+  const stageRef = useRef<HTMLDivElement>(null)
+  const controls = useRef<ReturnType<typeof animate> | null>(null)
+  const drag = useRef<{ id: number; startX: number; startY: number; from: number; moved: boolean; lastX: number; lastTime: number; speed: number } | null>(null)
+  const suppressClick = useRef(false)
+  const opened = useRef(false)
+  // Which sphere is at the front; fractions are positions between two spheres.
+  const position = useMotionValue(Math.max(0, activeIndex))
+  const radius = useMotionValue(160)
+  const ringWidth = useTransform(radius, r => r * 2)
+  const ringShift = useTransform(radius, r => -r)
+
+  // Glides the orbit to a position.
+  function settle(target: number) {
+    controls.current?.stop()
+    if (reduced) { position.set(target); return }
+    controls.current = animate(position, target, { type: 'spring', stiffness: 170, damping: 21 })
+  }
+
+  // Turns the orbit the shortest way to a sphere.
+  function turnTo(index: number) {
+    settle(position.get() + wrap(index - position.get(), count))
+  }
+
+  // Fits the orbit to the available width.
+  useLayoutEffect(() => {
+    const el = stageRef.current
+    if (!el) return
+    // Sets the orbit's radius from the current width.
+    const fit = () => radius.set(Math.max(110, Math.min(330, el.clientWidth / 2 - 36)))
+    fit()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(fit)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [radius, count])
+
+  // Keeps the chosen subject centered, with a short spin the first time.
   useEffect(() => {
-    const track = trackRef.current
-    const button = track?.querySelector<HTMLElement>('[aria-pressed="true"]')
-    if (!track || !button) return
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    track.scrollTo({ left: button.offsetLeft - (track.clientWidth - button.offsetWidth) / 2, behavior: reduced ? 'auto' : 'smooth' })
-  }, [activeId, subjects.length])
+    if (activeIndex < 0) return
+    if (!opened.current && !reduced) position.set(activeIndex - 1.2)
+    opened.current = true
+    turnTo(activeIndex)
+    return () => controls.current?.stop()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeIndex, count, reduced])
 
-  if (!active) return null
+  // Starts a possible drag.
+  function handlePointerDown(e: ReactPointerEvent<HTMLDivElement>) {
+    if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return
+    controls.current?.stop()
+    drag.current = {
+      id: e.pointerId, startX: e.clientX, startY: e.clientY, from: position.get(),
+      moved: false, lastX: e.clientX, lastTime: e.timeStamp, speed: 0,
+    }
+  }
+
+  // Turns the orbit with the pointer.
+  function handlePointerMove(e: ReactPointerEvent<HTMLDivElement>) {
+    const d = drag.current
+    if (!d || d.id !== e.pointerId) return
+    // Ends a mouse drag that was released outside the orbit.
+    if (e.pointerType === 'mouse' && (e.buttons & 1) === 0) { finishDrag(e); return }
+    const dx = e.clientX - d.startX
+    if (!d.moved) {
+      if (Math.abs(dx) < 6) return
+      // A mostly vertical finger movement is a page scroll.
+      if (e.pointerType === 'touch' && Math.abs(e.clientY - d.startY) > Math.abs(dx)) { drag.current = null; return }
+      d.moved = true
+      if (e.pointerType !== 'touch') e.currentTarget.setPointerCapture(e.pointerId)
+    }
+    let next = d.from - dx / (radius.get() * Math.sin(STEP))
+    // A short orbit resists being pulled past its ends.
+    if (count < LOOP_FROM) {
+      if (next < 0) next *= 0.3
+      if (next > count - 1) next = count - 1 + (next - count + 1) * 0.3
+    }
+    position.set(next)
+    d.speed = (e.clientX - d.lastX) / Math.max(1, e.timeStamp - d.lastTime)
+    d.lastX = e.clientX
+    d.lastTime = e.timeStamp
+  }
+
+  // Snaps to the nearest sphere (a flick carries further) and chooses it.
+  function finishDrag(e: ReactPointerEvent<HTMLDivElement>) {
+    const d = drag.current
+    if (!d || d.id !== e.pointerId) return
+    drag.current = null
+    if (!d.moved) {
+      if (activeIndex >= 0) turnTo(activeIndex)
+      else settle(Math.round(position.get()))
+      return
+    }
+    const flick = Math.max(-2, Math.min(2, (d.speed * 160) / (radius.get() * Math.sin(STEP))))
+    let target = Math.round(position.get() - flick)
+    if (count < LOOP_FROM) target = Math.max(0, Math.min(count - 1, target))
+    settle(target)
+    suppressClick.current = true
+    setTimeout(() => { suppressClick.current = false }, 0)
+    const id = subjects[((target % count) + count) % count].id
+    if (id !== activeId) onSelect(id)
+  }
+
+  // Chooses a tapped sphere, or unchooses the chosen one.
+  function pick(index: number) {
+    if (suppressClick.current) return
+    if (index === activeIndex) {
+      if (allowDeselect) onSelect(null)
+      return
+    }
+    turnTo(index)
+    onSelect(subjects[index].id)
+  }
+
+  // Arrow keys step around the orbit.
+  function handleKeyDown(e: KeyboardEvent) {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
+    e.preventDefault()
+    const from = activeIndex >= 0 ? activeIndex : Math.round(position.get())
+    let next = from + (e.key === 'ArrowRight' ? 1 : -1)
+    next = count >= LOOP_FROM ? (next + count) % count : Math.max(0, Math.min(count - 1, next))
+    turnTo(next)
+    onSelect(subjects[next].id)
+  }
+
+  if (count === 0) return null
 
   return (
     <div>
       <style>{`
-        .deck-track { position: relative; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
-        .deck-track::-webkit-scrollbar { display: none; }
-        .deck-row { display: flex; align-items: flex-start; gap: 6px; width: max-content; margin: 0 auto; padding: 14px 8px 10px; }
-        .deck-item { width: 96px; flex-shrink: 0; background: none; border: none; padding: 0; cursor: pointer; font: inherit; border-radius: 16px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
-        .deck-orb { position: relative; width: 72px; height: 72px; transform: translateY(8px) scale(0.9); transition: transform 0.3s cubic-bezier(0.34, 1.4, 0.64, 1); }
-        .deck-item[aria-pressed="true"] .deck-orb { transform: scale(1.14); }
-        .deck-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; align-items: start; }
-        @media (min-width: 720px) { .deck-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-        @keyframes deck-in { from { opacity: 0; transform: translateY(8px); } }
+        .deck-stage { position: relative; height: 184px; overflow: hidden; touch-action: pan-y pinch-zoom; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+        .deck-stage:active { cursor: grabbing; }
+        .deck-item { position: absolute; top: 46px; left: calc(50% - 50px); width: 100px; padding: 0; border: none; background: none; cursor: pointer; font: inherit; border-radius: 16px; display: flex; flex-direction: column; align-items: center; gap: 8px; -webkit-tap-highlight-color: transparent; }
+        .deck-orb { position: relative; display: block; width: 90px; height: 90px; }
+        .deck-item[aria-pressed="true"] .deck-orb { animation: deck-float 1.8s ease-in-out 2; }
+        .deck-pulse { position: absolute; inset: 6px; border-radius: 50%; opacity: 0; animation: deck-pulse 0.9s ease-out; }
+        .deck-sheen { position: absolute; inset: 0; background: linear-gradient(110deg, transparent 35%, rgba(255,255,255,0.65) 50%, transparent 65%); transform: translateX(-120%); animation: deck-sheen 1s 0.15s ease-out; }
+        .deck-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); gap: 8px; align-items: start; }
+        .deck-grid > .deck-wide { grid-column: 1 / -1; }
+        @keyframes deck-float { 50% { transform: translateY(-6px); } }
+        @keyframes deck-pulse { from { opacity: 0.8; } to { opacity: 0; transform: scale(1.5); } }
+        @keyframes deck-sheen { to { transform: translateX(120%); } }
+        @keyframes deck-in { from { opacity: 0; transform: translateY(10px); } }
         .deck-grid > * { animation: deck-in 0.22s ease-out backwards; }
         ${Array.from({ length: 8 }, (_, i) => `.deck-grid > :nth-child(${i + 2}) { animation-delay: ${(i + 1) * 0.035}s; }`).join('\n')}
         .deck-grid > :nth-child(n + 10) { animation-delay: 0.3s; }
         @media (prefers-reduced-motion: reduce) {
-          .deck-orb { transition: none; }
-          .deck-grid > * { animation: none; }
+          .deck-item[aria-pressed="true"] .deck-orb, .deck-pulse, .deck-sheen, .deck-grid > * { animation: none; }
         }
       `}</style>
 
-      <div ref={trackRef} className="deck-track" role="group" aria-label="Subjects">
-        <div className="deck-row">
-          {subjects.map(subject => {
-            const selected = subject.id === active.id
-            const iconColor = adaptColor(subject.color, dark)
-            const share = subject.total > 0 ? subject.done / subject.total : 0
-            return (
-              <button
-                key={subject.id}
-                type="button"
-                className="deck-item glass-focus-ring"
-                aria-pressed={selected}
-                aria-label={subject.total > 0 ? `${subject.name}, ${subject.done} of ${subject.total} done` : subject.name}
-                onClick={() => onSelect(subject.id)}
-              >
-                <span className="deck-orb">
-                  <span style={{
-                    position: 'absolute', inset: 8, borderRadius: '50%',
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    background: `radial-gradient(circle at 32% 28%, ${subject.color}88, ${subject.color}26 55%, ${subject.color}10), ${pt.surface}`,
-                    boxShadow: selected ? `0 0 28px ${subject.color}88` : 'none',
-                  }}>
-                    {subject.icon
-                      ? <ModuleIcon value={subject.icon} size={28} color={iconColor} />
-                      : <BookIcon size={28} color={iconColor} />}
-                  </span>
-                  <svg viewBox="0 0 84 84" aria-hidden style={{ position: 'absolute', inset: 0, transform: 'rotate(-90deg)' }}>
-                    <circle cx="42" cy="42" r="38" fill="none" stroke={`${subject.color}33`} strokeWidth="4" />
-                    {share > 0 && (
-                      <circle
-                        cx="42" cy="42" r="38" fill="none" stroke={subject.color} strokeWidth="4"
-                        strokeLinecap="round" strokeDasharray={`${RING * share} ${RING}`}
-                      />
-                    )}
-                  </svg>
-                </span>
-                <span style={{
-                  color: selected ? pt.textPrimary : pt.textMuted, fontWeight: 800,
-                  fontSize: selected ? 14 : 12, lineHeight: 1.25, overflowWrap: 'anywhere',
-                }}>{subject.name}</span>
-              </button>
-            )
-          })}
-        </div>
+      <div
+        ref={stageRef}
+        className="deck-stage"
+        role="group"
+        aria-label="Subjects"
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={finishDrag}
+        onPointerCancel={finishDrag}
+        onKeyDown={handleKeyDown}
+      >
+        {/* The orbit line behind the spheres. */}
+        <motion.div aria-hidden style={{
+          position: 'absolute', left: '50%', top: -1, height: DEPTH * 2, x: ringShift, width: ringWidth,
+          borderRadius: '50%', border: `1px solid ${active ? active.color : pt.cobalt}55`,
+        }} />
+        {subjects.map((subject, i) => (
+          <Orb
+            key={`${subject.id}-${count}`}
+            dark={dark}
+            subject={subject}
+            index={i}
+            count={count}
+            selected={i === activeIndex}
+            position={position}
+            radius={radius}
+            onPick={() => pick(i)}
+          />
+        ))}
       </div>
 
-      <LiquidGlassCard dark={dark} delay={0} style={{ padding: 12, borderTop: `2px solid ${active.color}` }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '2px 4px 12px' }}>
-          <h3 style={{ ...pulseType.cardTitle, fontSize: 17, color: pt.textPrimary, margin: 0, minWidth: 0 }}>{active.name}</h3>
-          {action}
-        </div>
-        {/* Keyed by subject so the entrance replays on every switch. */}
-        <div key={active.id} className="deck-grid">{children}</div>
-      </LiquidGlassCard>
+      {active && (
+        <LiquidGlassCard dark={dark} delay={0} style={{ padding: 12, borderTop: `2px solid ${active.color}` }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '2px 4px 12px' }}>
+            <h3 style={{ ...pulseType.cardTitle, fontSize: 17, color: pt.textPrimary, margin: 0, minWidth: 0 }}>{active.name}</h3>
+            {action}
+          </div>
+          {/* Keyed by subject so the entrance replays on every switch. */}
+          <div key={active.id} className="deck-grid">{children}</div>
+        </LiquidGlassCard>
+      )}
     </div>
   )
 }

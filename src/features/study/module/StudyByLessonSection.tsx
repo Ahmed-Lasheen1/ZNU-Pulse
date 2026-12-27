@@ -14,6 +14,7 @@ import { MCQ_ACCENT, FLASHCARD_ACCENT } from '@/shared/theme/accents'
 import { accuracyColor } from '@/shared/utils/accuracy'
 import { getPreviewUrl } from '@/shared/utils/embedUrl'
 import { useDoneState } from '@/shared/hooks/useDoneState'
+import { useRememberedChoice } from '@/shared/hooks/useRememberedChoice'
 import { useModules } from '@/core/contexts'
 import { useWeakSpots } from '@/features/practice'
 import { prefetchSummaries } from '@/features/study/summaries'
@@ -63,21 +64,26 @@ interface StudyByLessonSectionProps {
 // Builds the storage key of a module's ticked lessons.
 const doneKey = (moduleId: string) => `module_lessons_done_${moduleId}`
 
-// Compact row for a summary that belongs to no lesson.
+// Full-width accented row for a summary that belongs to no lesson.
 function SummaryRow({ dark, title, onOpen }: { dark: boolean; title: string; onOpen: () => void }) {
   const pt = getPulseTheme(dark)
   return (
-    <PulseGlassRow dark={dark} radius={12} onClick={onOpen}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '14px 16px' }}>
-        <NotesIcon color={pt.success} size={18} />
-        <span dir="auto" style={{ flex: 1, minWidth: 0, color: pt.textPrimary, fontSize: 14, fontWeight: 700, overflowWrap: 'anywhere' }}>{title}</span>
-        <span style={{ color: pt.success, fontSize: 12, fontWeight: 700, whiteSpace: 'nowrap' }}>Open →</span>
-      </div>
-    </PulseGlassRow>
+    <div className="deck-wide">
+      <PulseGlassRow dark={dark} radius={12} onClick={onOpen}>
+        <div style={{
+          display: 'flex', alignItems: 'center', gap: 10, padding: '14px 16px', borderRadius: 12,
+          background: `linear-gradient(90deg, ${pt.success}30, ${pt.success}08)`, borderLeft: `4px solid ${pt.success}`,
+        }}>
+          <NotesIcon color={pt.success} size={20} />
+          <span dir="auto" style={{ flex: 1, minWidth: 0, color: pt.textPrimary, fontSize: 14, fontWeight: 800, overflowWrap: 'anywhere' }}>{title}</span>
+          <span style={{ color: pt.success, fontSize: 12, fontWeight: 800, whiteSpace: 'nowrap' }}>Open →</span>
+        </div>
+      </PulseGlassRow>
+    </div>
   )
 }
 
-// Module summaries, then subject spheres with the selected subject's lessons.
+// Module summaries, then the subject orbit with the chosen subject's lessons.
 export default function StudyByLessonSection({
   dark, moduleId, moduleKey, stage, subjects, lessons, lessonQuestionIds, lessonFlashcardIds, lessonSummaries,
   looseSummaries, onOpenSummary
@@ -85,7 +91,7 @@ export default function StudyByLessonSection({
   const pt = getPulseTheme(dark)
   const navigate = useNavigate()
   const { modules } = useModules() as { modules: { id: string; icon?: string | null; color: string }[] }
-  const [selectedSubjectId, setSelectedSubjectId] = useState<string | null>(null)
+  const [savedSubjectId, chooseSubject] = useRememberedChoice(`study_subject_${moduleId}`)
   const [openPickerLessonId, setOpenPickerLessonId] = useState<string | null>(null)
   const [moduleQuestions, setModuleQuestions] = useState<any[]>([])
   const { titles: stageTitles } = useLessonStages()
@@ -115,10 +121,12 @@ export default function StudyByLessonSection({
     }))
     .filter(g => g.lessonsForSub.length > 0 || g.summariesForSub.length > 0)
 
-  // The chosen subject, or the first one with lessons.
-  const active = bySubject.find(g => g.sub.id === selectedSubjectId)
-    ?? bySubject.find(g => g.lessonsForSub.length > 0)
-    ?? bySubject[0]
+  // The remembered subject ('' means none); the first with lessons when there is no usable memory.
+  const active = savedSubjectId === ''
+    ? undefined
+    : bySubject.find(g => g.sub.id === savedSubjectId)
+      ?? bySubject.find(g => g.lessonsForSub.length > 0)
+      ?? bySubject[0]
   const activeId = active?.sub.id
   const activeLessonCount = active?.lessonsForSub.length ?? 0
 
@@ -149,9 +157,9 @@ export default function StudyByLessonSection({
   // Returns the lesson's name for the active stage.
   const lessonName = (lesson: AccordionLesson) => stageLessonTitle(lesson, stage ?? 'all', stageTitles)
 
-  if (!active && moduleSummaries.length === 0) return null
+  if (bySubject.length === 0 && moduleSummaries.length === 0) return null
 
-  // A summaries-only stage shows large cards instead of spheres.
+  // A summaries-only stage shows large cards instead of the orbit.
   const hasLessons = bySubject.some(g => g.lessonsForSub.length > 0)
 
   // Opens practice questions for one lesson.
@@ -172,7 +180,7 @@ export default function StudyByLessonSection({
     setOpenPickerLessonId(prev => prev === lessonId ? null : lessonId)
   }
 
-  // Draws one lesson with its done box and study buttons.
+  // Draws one lesson with its done box and a single line of study buttons.
   function renderLesson(lesson: AccordionLesson) {
     const summaries = lessonSummaries[lesson.id] || []
     const hasQuestions = lessonQuestionIds.has(lesson.id)
@@ -182,6 +190,7 @@ export default function StudyByLessonSection({
     const weakColor = stat ? accuracyColor(stat.accuracy, pt) : pt.textMuted
     const isDone = isLessonDone(lesson.id)
     const name = lessonName(lesson)
+    const buttonStyle = { flex: '1 1 auto', minWidth: 0, gap: 5, whiteSpace: 'nowrap' as const }
 
     return (
       <div key={lesson.id}>
@@ -212,19 +221,19 @@ export default function StudyByLessonSection({
                 >{stat.accuracy}%</span>
               )}
             </div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+            <div className="lesson-actions" style={{ display: 'flex', flexWrap: 'nowrap', gap: 6 }}>
               {summaries.length > 0 && (
-                <Button dark={dark} variant="tinted" size="xs" color={pt.success} onClick={() => handleSummary(lesson.id, summaries)} style={{ gap: 5 }}>
+                <Button dark={dark} variant="tinted" size="xs" color={pt.success} onClick={() => handleSummary(lesson.id, summaries)} style={buttonStyle}>
                   <NotesIcon color={pt.success} size={12} /> Summary
                 </Button>
               )}
               {hasFlashcards && (
-                <Button dark={dark} variant="tinted" size="xs" color={flashcardText} onClick={() => studyFlashcards(lesson.id)} style={{ gap: 5 }}>
+                <Button dark={dark} variant="tinted" size="xs" color={flashcardText} onClick={() => studyFlashcards(lesson.id)} style={buttonStyle}>
                   <FlashcardIcon color={flashcardText} size={12} /> Flashcards
                 </Button>
               )}
               {hasQuestions && (
-                <Button dark={dark} variant="tinted" size="xs" color={mcqText} onClick={() => practiceLesson(lesson.id)} style={{ gap: 5 }}>
+                <Button dark={dark} variant="tinted" size="xs" color={mcqText} onClick={() => practiceLesson(lesson.id)} style={buttonStyle}>
                   <ExamIcon color={mcqText} size={12} /> Practice
                 </Button>
               )}
@@ -250,7 +259,10 @@ export default function StudyByLessonSection({
 
   return (
     <div style={{ marginBottom: 32 }}>
-      {hasLessons && <SectionHeader Icon={StudyByLessonIcon}>Study by Lesson</SectionHeader>}
+      {/* Narrow phones drop the button icons so all three stay on one line. */}
+      <style>{`@media (max-width: 380px) { .lesson-actions svg { display: none; } }`}</style>
+
+      {hasLessons && <SectionHeader Icon={StudyByLessonIcon} center marginBottom={14}>Study by Lesson</SectionHeader>}
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {moduleSummaries.map(s => hasLessons
@@ -265,11 +277,12 @@ export default function StudyByLessonSection({
           />
         )))}
 
-        {hasLessons && active && (
+        {hasLessons && (
           <SubjectDeck
             dark={dark}
-            activeId={active.sub.id}
-            onSelect={setSelectedSubjectId}
+            activeId={activeId ?? null}
+            onSelect={chooseSubject}
+            allowDeselect
             subjects={bySubject.map(({ sub, lessonsForSub }) => ({
               id: sub.id,
               name: sub.name,
@@ -278,16 +291,16 @@ export default function StudyByLessonSection({
               done: lessonsForSub.filter(l => isLessonDone(l.id)).length,
               total: lessonsForSub.length,
             }))}
-            action={active.lessonsForSub.length > 0 ? (
+            action={active && active.lessonsForSub.length > 0 ? (
               <Button dark={dark} variant="solid" size="sm" color={MCQ_ACCENT} onClick={() => practiceSubject(active.sub.id)} style={{ flexShrink: 0 }}>
                 Practice All
               </Button>
             ) : null}
           >
-            {active.summariesForSub.map(s => (
+            {active?.summariesForSub.map(s => (
               <SummaryRow key={s.id} dark={dark} title={s.title} onOpen={() => onOpenSummary(s)} />
             ))}
-            {active.lessonsForSub.map(renderLesson)}
+            {active?.lessonsForSub.map(renderLesson)}
           </SubjectDeck>
         )}
       </div>
