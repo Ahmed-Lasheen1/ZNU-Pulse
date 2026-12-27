@@ -1,0 +1,425 @@
+import { useEffect, useRef, type ReactNode } from 'react'
+import { useNavigate, useLocation } from 'react-router-dom'
+import { getPulseTheme, pulseFonts, pulseType } from '@/shared/theme/premiumTheme'
+import { adaptColor } from '@/shared/theme/adaptColor'
+import ErrorBanner from '@/shared/ui/feedback/ErrorBanner'
+import OfflineNote from '@/shared/ui/feedback/OfflineNote'
+import EmptyState from '@/shared/ui/feedback/EmptyState'
+import DialogShell from '@/shared/ui/feedback/DialogShell'
+import Button from '@/shared/ui/controls/Button'
+import TabRow, { StageTabRow } from '@/shared/ui/controls/TabRow'
+import ActionCard from '@/shared/ui/layout/ActionCard'
+import SectionHeader from '@/shared/ui/layout/SectionHeader'
+import SubjectDeck, { DeckRow } from '@/shared/ui/layout/SubjectDeck'
+import LiquidGlassCard from '@/shared/ui/glass/liquid-glass-card'
+import PageShell from '@/shared/ui/layout/PageShell'
+import { ModuleHeader } from '@/shared/ui/layout/PageIntro'
+import PulseGlassRow from '@/shared/ui/glass/PulseGlassRow'
+import { CardRowsSkeleton, TabRowSkeleton, ModuleHeaderSkeleton, ActionCardSkeleton } from '@/shared/ui/feedback/Skeletons'
+import { ExamIcon } from '@/shared/icons/medicalIcons'
+import { BookIcon, PauseIcon, PlayIcon, EmptyBoxIcon, GraduationCapIcon } from '@/shared/icons/tool-icons'
+import { useWeakSpots } from '@/features/practice/mcq/useWeakSpots'
+import SimulatorCard from '@/features/practice/SimulatorCard'
+import { MCQ_ACCENT } from '@/shared/theme/accents'
+import { ON_ACCENT } from '@/shared/theme/tokens'
+import { stagesOf, inStage, stageLessonTitle } from '@/services/content/lessonStages'
+import { useLessonStages } from '@/services/content/useLessonStages'
+import { simulatorPool, simulatorTotal, QUIZ_MAX_QUESTIONS } from '@/services/exam/stageSimulator'
+import { WEAK_BELOW } from '@/services/history/weakSpots'
+import { quizName } from '@/features/practice/quizNames'
+import { glassHoverTint } from '@/shared/theme/liquidGlass'
+import { accuracyColor } from '@/shared/utils/accuracy'
+import { countLabel, plural } from '@/shared/utils/format'
+import { useRememberedChoice, useRememberedFilter } from '@/shared/hooks/useRememberedChoice'
+
+interface SimulatorRow {
+  stage: string
+  subject_id: string
+  question_count: number
+}
+
+interface SourceChoiceInfo {
+  allCount: number
+  doctorCount: number
+}
+
+interface MCQBrowseProps {
+  dark: boolean
+  modulesError: boolean
+  loadError: boolean
+  usingCache: boolean
+  resumeData: any
+  onResume: () => void
+  onDiscardResume: () => void
+  activeModuleObj: any
+  stages: any[]
+  activeStage: string
+  onSelectStage: (v: string) => void
+  moduleSubjects: any[]
+  activeSubject: string
+  onSelectSubject: (v: string) => void
+  loading: boolean
+  questions: any[]
+  lessons: any[]
+  lessonStageMap: Record<string, string[]>
+  simulatorRows: SimulatorRow[]
+  simulatorLoading: boolean
+  getFilteredQuestions: (type: string, sourceOnly?: string | null) => any[]
+  getPracticeQuestions: (subjectId: string | null, lessonId: string | null, sourceOnly?: string | null) => any[]
+  onStartQuiz: (type: 'mock' | 'practice', subjectId?: string | null, lessonId?: string | null) => void
+  onStartSimulator: (stage: string) => void
+  sourceChoice: SourceChoiceInfo | null
+  onChooseAll: () => void
+  onChooseDoctors: () => void
+  onCancelChoice: () => void
+}
+
+// Most weak lessons listed at once.
+const MAX_WEAK_SPOTS = 3
+
+// Small counter text shown under quiz cards.
+function CountText({ children, dark }: { children: ReactNode; dark: boolean }) {
+  const pt = getPulseTheme(dark)
+  return (
+    <span style={{
+      display: 'inline-block', color: pt.textSecondary, fontSize: 12, fontWeight: 600,
+      fontFamily: pulseFonts.body, whiteSpace: 'nowrap',
+    }}>{children}</span>
+  )
+}
+
+// Asks whether to practice with every question or only University Doctors' questions.
+function SourceChoiceDialog({
+  dark, open, allCount, doctorCount, onCancel, onChooseAll, onChooseDoctors
+}: {
+  dark: boolean
+  open: boolean
+  allCount: number
+  doctorCount: number
+  onCancel: () => void
+  onChooseAll: () => void
+  onChooseDoctors: () => void
+}) {
+  const pt = getPulseTheme(dark)
+  const cancelRef = useRef<HTMLButtonElement>(null)
+
+  return (
+    <DialogShell open={open} onClose={onCancel} labelledBy="source-choice-dialog-title" maxWidth={380} initialFocusRef={cancelRef}>
+      <LiquidGlassCard dark={dark} delay={0} instant style={{ padding: '26px 24px', textAlign: 'center' }}>
+        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 12 }}>
+          <GraduationCapIcon color={adaptColor(MCQ_ACCENT, dark)} size={30} />
+        </div>
+        <h3 id="source-choice-dialog-title" style={{ ...pulseType.sectionTitle, fontSize: 16, color: pt.textPrimary, marginBottom: 6, fontFamily: pulseFonts.display }}>
+          This selection has University Doctors' questions
+        </h3>
+        <p style={{ color: pt.sub, fontSize: 13, lineHeight: 1.5, marginBottom: 20, fontFamily: pulseFonts.body }}>
+          Include every question, or practice only the ones tagged by University Doctors?
+        </p>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <Button dark={dark} variant="solid" size="md" color={MCQ_ACCENT} fullWidth onClick={onChooseAll} style={{ padding: '12px', fontSize: 13 }}>
+            All Questions ({allCount})
+          </Button>
+          <Button
+            dark={dark} variant="outline" size="md" color={pt.cobalt} fullWidth onClick={onChooseDoctors}
+            style={{ padding: '12px', fontSize: 13, border: `1.5px solid ${pt.cobalt}` }}
+          >
+            <GraduationCapIcon color={pt.cobalt} size={14} /> University Doctors Only ({doctorCount})
+          </Button>
+          <button ref={cancelRef} onClick={onCancel} style={{
+            padding: '10px', background: 'transparent', border: 'none', cursor: 'pointer',
+            color: pt.sub, fontSize: 12, fontWeight: 700, fontFamily: pulseFonts.body
+          }}>Cancel</button>
+        </div>
+      </LiquidGlassCard>
+    </DialogShell>
+  )
+}
+
+// MCQ browse page: module header, resume card, stage tabs, subjects, mock exam or simulator, weak spots and review.
+export default function MCQBrowse({
+  dark, modulesError, loadError, usingCache, resumeData, onResume, onDiscardResume,
+  activeModuleObj, stages, activeStage, onSelectStage,
+  moduleSubjects, activeSubject, onSelectSubject,
+  loading, questions, lessons, lessonStageMap, simulatorRows, simulatorLoading,
+  getFilteredQuestions, getPracticeQuestions, onStartQuiz, onStartSimulator,
+  sourceChoice, onChooseAll, onChooseDoctors, onCancelChoice
+}: MCQBrowseProps) {
+  const pt = getPulseTheme(dark)
+  const navigate = useNavigate()
+  const hoverTint = glassHoverTint(dark)
+  const { search } = useLocation()
+  const [savedSubjectId, chooseDeckSubject] = useRememberedChoice(`study_subject_${activeModuleObj?.id}`)
+  const lessonAccuracy = useWeakSpots(questions)
+  const { titles: stageTitles } = useLessonStages()
+
+  // The accent as a text/icon color, adjusted to stay readable in the current mode (fills keep the original).
+  const mcqText = adaptColor(MCQ_ACCENT, dark)
+
+  const tabAccentColor = activeModuleObj?.color || pt.cobalt
+  const stageActive = activeStage !== 'all'
+
+  // A lesson's name for the selected stage (its normal title when none was set).
+  const lessonName = (lesson: { id: string; title: string }) => stageLessonTitle(lesson, activeStage, stageTitles)
+
+  const stagesWithQuestions = new Set(questions.flatMap(q => stagesOf(q, lessonStageMap)))
+  const visibleStages = stages.filter(s => stagesWithQuestions.has(s.value))
+
+  const mockBank = getFilteredQuestions('mock').length
+  const mockCount = Math.min(mockBank, QUIZ_MAX_QUESTIONS)
+
+  const stageSubjectIds = new Set(
+    questions.filter(q => inStage(q, activeStage, lessonStageMap)).map(q => q.subject_id)
+  )
+  const tabSubjects = stageActive ? moduleSubjects.filter(s => stageSubjectIds.has(s.id)) : moduleSubjects
+
+  const subjectRows = moduleSubjects
+    .map(sub => {
+      const lessonRows = lessons
+        .filter(l => l.subject_id === sub.id)
+        .map(lesson => ({ lesson, count: getPracticeQuestions(null, lesson.id).length }))
+        .filter(r => !stageActive || r.count > 0)
+      return { sub, count: getPracticeQuestions(sub.id, null).length, lessonRows }
+    })
+    .filter(r => !stageActive || r.count > 0 || r.lessonRows.length > 0)
+
+  // The remembered subject ('' means none), or the first one.
+  const activeRow = savedSubjectId === '' ? undefined : subjectRows.find(r => r.sub.id === savedSubjectId) ?? subjectRows[0]
+
+  // Remember the stage tab and the mock exam's subject tab.
+  const chooseStage = useRememberedFilter(
+    `stage_${activeModuleObj?.id}`, activeStage, loading ? [] : visibleStages.map(s => s.value), onSelectStage, !search,
+  )
+  const chooseMockSubject = useRememberedFilter(
+    `filter_subject_mcq_${activeModuleObj?.id}`, activeSubject, loading ? [] : tabSubjects.map(s => s.id), onSelectSubject, !search,
+  )
+
+  // Lessons of the current view that have practice questions and an accuracy below the weak-spot line, weakest first.
+  const weakSpots = subjectRows
+    .flatMap(({ sub, lessonRows }) => lessonRows
+      .filter(r => r.count > 0 && lessonAccuracy[r.lesson.id])
+      .map(r => ({ lesson: r.lesson, subject: sub, stat: lessonAccuracy[r.lesson.id] })))
+    .filter(r => r.stat.accuracy < WEAK_BELOW)
+    .sort((a, b) => a.stat.accuracy - b.stat.accuracy)
+    .slice(0, MAX_WEAK_SPOTS)
+
+  const moduleTotal = questions.filter(q => q.module_id === activeModuleObj?.id).length
+  const totalSummary = moduleTotal > 0
+    ? `${countLabel(moduleTotal)} · ${plural(moduleSubjects.length, 'subject')}`
+    : undefined
+
+  // Resets the subject filter when the chosen subject has no questions in the selected stage.
+  useEffect(() => {
+    if (loading || !stageActive || activeSubject === 'all') return
+    if (!tabSubjects.some(s => s.id === activeSubject)) onSelectSubject('all')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading, activeStage, activeSubject, questions])
+
+  const stageSimRows = stageActive ? simulatorRows.filter(r => r.stage === activeStage) : []
+  const simTotal = simulatorTotal(questions, stageSimRows, activeStage, lessonStageMap)
+  const simSubjectCount = stageSimRows.filter(
+    r => simulatorPool(questions, r.subject_id, activeStage, lessonStageMap).length > 0
+  ).length
+  const stageTitle = stages.find(s => s.value === activeStage)?.title || 'Stage'
+
+  const simulatorShown = stageActive && !loading && !simulatorLoading && simTotal > 0
+  const mockHidden = stageActive && (loading || simulatorLoading || simulatorShown)
+  // Inside a stage it is not yet known whether the mock or the simulator card will show.
+  const cardPending = stageActive && (loading || simulatorLoading)
+
+  const resumeStage = resumeData?.quizConfig?.stage || resumeData?.quizConfig?.simulatorStage
+  const resumeStageTitle = resumeStage && resumeData.activeModule === activeModuleObj?.id
+    ? stages.find(s => s.value === resumeStage)?.title
+    : undefined
+
+  return (
+    <PageShell dark={dark} backFallback="/" maxWidth={900}>
+      {activeModuleObj
+        ? <ModuleHeader dark={dark} module={activeModuleObj} subtitle={!loading && totalSummary ? `MCQ Bank · ${totalSummary}` : 'MCQ Bank'} />
+        : loading && <ModuleHeaderSkeleton />}
+
+      {(loadError || modulesError) && <ErrorBanner />}
+      {usingCache && (
+        <OfflineNote
+          dark={dark}
+          alwaysShow
+          message="You're offline — showing questions saved from your last visit. Quizzes still work and are saved on this device."
+        />
+      )}
+
+      {resumeData && (
+        <div style={{ marginBottom: 20 }}>
+          <LiquidGlassCard dark={dark} delay={0} style={{
+            padding: '14px 18px', display: 'flex', alignItems: 'center',
+            justifyContent: 'space-between', gap: 10, flexWrap: 'wrap'
+          }}>
+            <div style={{ color: mcqText, fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6 }}>
+              <PauseIcon color={mcqText} size={13} /> Paused {quizName(resumeData.quizMode, resumeStageTitle)} — {Object.keys(resumeData.answers || {}).length}/{(resumeData.quizQuestions || []).length} answered
+            </div>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <Button dark={dark} variant="solid" size="sm" color={MCQ_ACCENT} onClick={onResume} style={{ padding: '6px 14px', gap: 5 }}>
+                <PlayIcon color={ON_ACCENT} size={11} /> Continue
+              </Button>
+              <Button
+                dark={dark} variant="outline" size="sm" color={mcqText} onClick={onDiscardResume}
+                style={{ padding: '6px 14px', border: `1px solid ${mcqText}40` }}
+              >Discard</Button>
+            </div>
+          </LiquidGlassCard>
+        </div>
+      )}
+
+      {loading && <TabRowSkeleton widths={[72, 104, 92]} center large />}
+      {!loading && visibleStages.length > 0 && (
+        <StageTabRow stages={visibleStages} active={activeStage} onSelect={chooseStage} dark={dark} />
+      )}
+
+      <div>
+        {!loading && subjectRows.length > 0 && (
+          <SubjectDeck
+            dark={dark}
+            activeId={activeRow?.sub.id ?? null}
+            onSelect={chooseDeckSubject}
+            allowDeselect
+            subjects={subjectRows.map(({ sub, lessonRows }) => {
+              const practicable = lessonRows.filter(r => r.count > 0)
+              return {
+                id: sub.id,
+                name: sub.name,
+                icon: sub.icon,
+                color: sub.color || tabAccentColor,
+                done: practicable.filter(r => lessonAccuracy[r.lesson.id]).length,
+                total: practicable.length,
+              }
+            })}
+            action={activeRow && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
+                <span style={{ color: pt.textMuted, fontSize: 11.5, textAlign: 'right' }}>
+                  {countLabel(activeRow.count)}
+                  {activeRow.count > QUIZ_MAX_QUESTIONS && <><br />quiz uses {QUIZ_MAX_QUESTIONS}</>}
+                </span>
+                <Button dark={dark} variant="solid" size="sm" color={MCQ_ACCENT} onClick={() => onStartQuiz('practice', activeRow.sub.id, null)} style={{ flexShrink: 0 }}>
+                  Practice All
+                </Button>
+              </div>
+            )}
+          >
+            {activeRow?.lessonRows.map(({ lesson, count }) => (
+              <DeckRow key={lesson.id} dark={dark} onClick={() => onStartQuiz('practice', null, lesson.id)}>
+                <span style={{ color: pt.textPrimary, fontSize: 13, fontWeight: 600, minWidth: 0, overflowWrap: 'anywhere' }}>{lessonName(lesson)}</span>
+                <span style={{ color: pt.textMuted, fontSize: 11, flexShrink: 0 }}>{countLabel(count)}</span>
+              </DeckRow>
+            ))}
+          </SubjectDeck>
+        )}
+        {loading && <CardRowsSkeleton count={3} label="Loading subjects" />}
+        {subjectRows.length === 0 && !loading && (
+          <EmptyState
+            dark={dark}
+            icon={<EmptyBoxIcon color={pt.sub} size={16} />}
+            message={stageActive ? 'No questions in this stage yet' : 'No subjects for this module yet'}
+            style={{ padding: 24 }}
+          />
+        )}
+      </div>
+
+      <div style={{ marginTop: 32 }}>
+        {cardPending && <ActionCardSkeleton />}
+
+        {!mockHidden && (
+          <div style={{ marginBottom: 32 }}>
+            <ActionCard
+              dark={dark}
+              accent={MCQ_ACCENT}
+              padding="22px 24px 20px"
+              icon={<ExamIcon color={mcqText} size={28} />}
+              title="Mock Exam"
+              subtitle={
+                <CountText dark={dark}>
+                  {loading ? '…' : mockBank > QUIZ_MAX_QUESTIONS
+                    ? `${mockCount} of ${mockBank} per exam`
+                    : countLabel(mockCount)}
+                </CountText>
+              }
+              action={
+                <Button dark={dark} variant="solid" size="md" color={MCQ_ACCENT} onClick={() => onStartQuiz('mock', null, null)} style={{ flexShrink: 0 }}>
+                  Start →
+                </Button>
+              }
+            >
+              {tabSubjects.length > 0 && (
+                <TabRow
+                  items={tabSubjects.map(sub => ({ value: sub.id, label: sub.name }))}
+                  active={activeSubject === 'all' ? null : activeSubject}
+                  onSelect={chooseMockSubject}
+                  dark={dark}
+                  accentColor={MCQ_ACCENT}
+                  allowDeselect
+                  ariaLabel="Mock exam subject"
+                  style={{ justifyContent: 'center', marginBottom: 0 }}
+                />
+              )}
+            </ActionCard>
+          </div>
+        )}
+
+        {simulatorShown && (
+          <div style={{ marginBottom: 32 }}>
+            <SimulatorCard
+              dark={dark}
+              title={stageTitle}
+              total={simTotal}
+              subjectCount={simSubjectCount}
+              onStart={() => onStartSimulator(activeStage)}
+            />
+          </div>
+        )}
+
+        {!loading && weakSpots.length > 0 && (
+          <div style={{ marginBottom: 32 }}>
+            <SectionHeader as="h3">Weak Spots</SectionHeader>
+            <LiquidGlassCard dark={dark} delay={0} style={{ padding: '6px 16px' }}>
+              {weakSpots.map(({ lesson, subject, stat }, i) => (
+                <div key={lesson.id} style={{
+                  display: 'flex', alignItems: 'center', gap: 10, padding: '12px 0',
+                  borderTop: i === 0 ? 'none' : `1px solid ${pt.border}`
+                }}>
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    <div style={{ color: pt.textPrimary, fontWeight: 700, fontSize: 14, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{lessonName(lesson)}</div>
+                    <div style={{ color: pt.textMuted, fontSize: 11.5, marginTop: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {subject.name} · {plural(stat.answered, 'answer')}
+                    </div>
+                  </div>
+                  <span style={{
+                    flexShrink: 0, fontWeight: 800, fontSize: 13, color: accuracyColor(stat.accuracy, pt),
+                    background: `${accuracyColor(stat.accuracy, pt)}22`, borderRadius: 999, padding: '3px 11px'
+                  }}>{stat.accuracy}%</span>
+                  <Button dark={dark} variant="solid" size="sm" color={MCQ_ACCENT} onClick={() => onStartQuiz('practice', null, lesson.id)} style={{ flexShrink: 0 }}>
+                    Practice
+                  </Button>
+                </div>
+              ))}
+            </LiquidGlassCard>
+          </div>
+        )}
+      </div>
+
+      <div style={{ display: 'flex', justifyContent: 'center', marginTop: 24 }}>
+        <PulseGlassRow dark={dark} radius={999} hoverTint={hoverTint} onClick={() => navigate('/review')}>
+          <div style={{ padding: '8px 18px', ...pulseType.small, fontWeight: 700, color: pt.sub, display: 'flex', alignItems: 'center', gap: 6 }}>
+            <BookIcon color={pt.sub} size={14} /> Review Incorrect & Flagged
+          </div>
+        </PulseGlassRow>
+      </div>
+
+      <SourceChoiceDialog
+        dark={dark}
+        open={!!sourceChoice}
+        allCount={sourceChoice?.allCount ?? 0}
+        doctorCount={sourceChoice?.doctorCount ?? 0}
+        onCancel={onCancelChoice}
+        onChooseAll={onChooseAll}
+        onChooseDoctors={onChooseDoctors}
+      />
+    </PageShell>
+  )
+}
