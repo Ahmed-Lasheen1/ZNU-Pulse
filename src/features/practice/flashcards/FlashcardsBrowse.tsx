@@ -1,15 +1,13 @@
-import { useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { getPulseTheme, pulseType } from '@/shared/theme/premiumTheme'
 import { adaptColor } from '@/shared/theme/adaptColor'
 import ErrorBanner from '@/shared/ui/feedback/ErrorBanner'
 import EmptyState from '@/shared/ui/feedback/EmptyState'
 import InfoNotice from '@/shared/ui/feedback/InfoNotice'
 import Button from '@/shared/ui/controls/Button'
-import TabRow from '@/shared/ui/controls/TabRow'
+import { StageTabRow } from '@/shared/ui/controls/TabRow'
 import ActionCard from '@/shared/ui/layout/ActionCard'
-import SectionHeader from '@/shared/ui/layout/SectionHeader'
-import { AccordionRow } from '@/shared/ui/layout/SubjectAccordion'
-import SubjectDeck from '@/shared/ui/layout/SubjectDeck'
+import SubjectDeck, { DeckRow } from '@/shared/ui/layout/SubjectDeck'
 import PageShell from '@/shared/ui/layout/PageShell'
 import PageIntro from '@/shared/ui/layout/PageIntro'
 import { CardRowsSkeleton, TabRowSkeleton } from '@/shared/ui/feedback/Skeletons'
@@ -19,6 +17,7 @@ import { EmptyBoxIcon } from '@/shared/icons/tool-icons'
 import { FLASHCARD_ACCENT } from '@/shared/theme/accents'
 import { modulePath } from '@/services/content/modules'
 import { plural } from '@/shared/utils/format'
+import { useRememberedChoice, useRememberedFilter } from '@/shared/hooks/useRememberedChoice'
 
 interface BrowseModule { id: string; slug?: string | null; name: string; icon?: string | null; color: string }
 interface BrowseSubject { id: string; name: string; icon?: string | null; color?: string | null }
@@ -60,9 +59,13 @@ export default function FlashcardsBrowse({
   groups, totalCards, dueTotal, dueLessons, onStartDue, onStartSubject, onStartLesson,
 }: FlashcardsBrowseProps) {
   const pt = getPulseTheme(dark)
-  const [selectedSubjectId, setSelectedSubjectId] = useState<string | null>(null)
-  // The chosen subject, or the first one.
-  const activeGroup = groups.find(g => g.subject.id === selectedSubjectId) ?? groups[0]
+  const { search } = useLocation()
+  const [savedSubjectId, chooseSubject] = useRememberedChoice(`study_subject_${mod.id}`)
+  // The remembered subject ('' means none), or the first one.
+  const activeGroup = savedSubjectId === '' ? undefined : groups.find(g => g.subject.id === savedSubjectId) ?? groups[0]
+  const chooseStage = useRememberedFilter(
+    `stage_${mod.id}`, activeStage, loading ? [] : stages.map(s => s.value), onSelectStage, !search,
+  )
   const accentText = adaptColor(FLASHCARD_ACCENT, dark)
   const modColor = adaptColor(mod.color, dark)
   const summary = totalCards > 0 ? `${plural(totalCards, 'card')} · ${plural(groups.length, 'subject')}` : undefined
@@ -93,19 +96,9 @@ export default function FlashcardsBrowse({
         <ModuleIcon value={mod.icon} size={18} color={modColor} /> {mod.name}
       </div>
 
-      {loading && <TabRowSkeleton widths={[48, 70, 110, 90]} />}
+      {loading && <TabRowSkeleton widths={[72, 104, 92]} center large />}
       {!loading && stages.length > 0 && (
-        <TabRow
-          items={[
-            { value: 'all', label: 'All' },
-            ...stages.map(s => ({ value: s.value, label: s.Icon ? s.title : `${s.emoji} ${s.title}`, Icon: s.Icon })),
-          ]}
-          active={activeStage}
-          onSelect={onSelectStage}
-          dark={dark}
-          accentColor={mod.color}
-          style={{ marginBottom: 16 }}
-        />
+        <StageTabRow stages={stages} active={activeStage} onSelect={chooseStage} dark={dark} />
       )}
 
       {!loading && progressLoaded && dueTotal > 0 && (
@@ -129,13 +122,13 @@ export default function FlashcardsBrowse({
         </div>
       )}
 
-      <SectionHeader as="h3">Study by Subject</SectionHeader>
       <div>
-        {!loading && activeGroup && (
+        {!loading && groups.length > 0 && (
           <SubjectDeck
             dark={dark}
-            activeId={activeGroup.subject.id}
-            onSelect={setSelectedSubjectId}
+            activeId={activeGroup?.subject.id ?? null}
+            onSelect={chooseSubject}
+            allowDeselect
             subjects={groups.map(({ subject, total, toStudy }) => ({
               id: subject.id,
               name: subject.name,
@@ -144,7 +137,7 @@ export default function FlashcardsBrowse({
               done: progressLoaded ? total - toStudy : 0,
               total,
             }))}
-            action={
+            action={activeGroup && (
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
                 <span style={{ color: pt.textMuted, fontSize: 11.5, textAlign: 'right' }}>
                   {plural(activeGroup.total, 'card')}
@@ -154,10 +147,10 @@ export default function FlashcardsBrowse({
                   Study All
                 </Button>
               </div>
-            }
+            )}
           >
-            {activeGroup.rows.map(({ lesson, total: lessonTotal, toStudy }) => (
-              <AccordionRow key={lesson.id} dark={dark} onClick={() => onStartLesson(lesson.id)}>
+            {activeGroup?.rows.map(({ lesson, total: lessonTotal, toStudy }) => (
+              <DeckRow key={lesson.id} dark={dark} onClick={() => onStartLesson(lesson.id)}>
                 <span style={{ minWidth: 0 }}>
                   <div style={{ color: pt.textPrimary, fontSize: 13, fontWeight: 600, overflowWrap: 'anywhere' }}>{lesson.title}</div>
                   <div style={{ color: pt.textMuted, fontSize: 11, marginTop: 1 }}>{plural(lessonTotal, 'card')}</div>
@@ -168,7 +161,7 @@ export default function FlashcardsBrowse({
                   color: toStudy > 0 ? accentText : pt.textMuted,
                   border: toStudy > 0 ? 'none' : `1px solid ${pt.border}`,
                 }}>{toStudy > 0 ? `${toStudy} to study` : 'Review anyway'}</span>
-              </AccordionRow>
+              </DeckRow>
             ))}
           </SubjectDeck>
         )}

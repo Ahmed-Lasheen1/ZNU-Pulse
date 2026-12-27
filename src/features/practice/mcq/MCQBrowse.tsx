@@ -1,5 +1,5 @@
-import { useState, useEffect, useRef, type ReactNode } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useEffect, useRef, type ReactNode } from 'react'
+import { useNavigate, useLocation } from 'react-router-dom'
 import { getPulseTheme, pulseFonts, pulseType } from '@/shared/theme/premiumTheme'
 import { adaptColor } from '@/shared/theme/adaptColor'
 import ErrorBanner from '@/shared/ui/feedback/ErrorBanner'
@@ -7,11 +7,10 @@ import OfflineNote from '@/shared/ui/feedback/OfflineNote'
 import EmptyState from '@/shared/ui/feedback/EmptyState'
 import DialogShell from '@/shared/ui/feedback/DialogShell'
 import Button from '@/shared/ui/controls/Button'
-import TabRow from '@/shared/ui/controls/TabRow'
+import TabRow, { StageTabRow } from '@/shared/ui/controls/TabRow'
 import ActionCard from '@/shared/ui/layout/ActionCard'
 import SectionHeader from '@/shared/ui/layout/SectionHeader'
-import { AccordionRow } from '@/shared/ui/layout/SubjectAccordion'
-import SubjectDeck from '@/shared/ui/layout/SubjectDeck'
+import SubjectDeck, { DeckRow } from '@/shared/ui/layout/SubjectDeck'
 import LiquidGlassCard from '@/shared/ui/glass/liquid-glass-card'
 import PageShell from '@/shared/ui/layout/PageShell'
 import PageIntro from '@/shared/ui/layout/PageIntro'
@@ -31,6 +30,7 @@ import { quizName } from '@/features/practice/quizNames'
 import { glassHoverTint } from '@/shared/theme/liquidGlass'
 import { accuracyColor } from '@/shared/utils/accuracy'
 import { countLabel, plural } from '@/shared/utils/format'
+import { useRememberedChoice, useRememberedFilter } from '@/shared/hooks/useRememberedChoice'
 
 interface SimulatorRow {
   stage: string
@@ -147,7 +147,8 @@ export default function MCQBrowse({
   const pt = getPulseTheme(dark)
   const navigate = useNavigate()
   const hoverTint = glassHoverTint(dark)
-  const [selectedSubjectId, setSelectedSubjectId] = useState<string | null>(null)
+  const { search } = useLocation()
+  const [savedSubjectId, chooseDeckSubject] = useRememberedChoice(`study_subject_${activeModuleObj?.id}`)
   const lessonAccuracy = useWeakSpots(questions)
   const { titles: stageTitles } = useLessonStages()
 
@@ -182,8 +183,16 @@ export default function MCQBrowse({
     })
     .filter(r => !stageActive || r.count > 0 || r.lessonRows.length > 0)
 
-  // The chosen subject, or the first one.
-  const activeRow = subjectRows.find(r => r.sub.id === selectedSubjectId) ?? subjectRows[0]
+  // The remembered subject ('' means none), or the first one.
+  const activeRow = savedSubjectId === '' ? undefined : subjectRows.find(r => r.sub.id === savedSubjectId) ?? subjectRows[0]
+
+  // Remember the stage tab and the mock exam's subject tab.
+  const chooseStage = useRememberedFilter(
+    `stage_${activeModuleObj?.id}`, activeStage, loading ? [] : visibleStages.map(s => s.value), onSelectStage, !search,
+  )
+  const chooseMockSubject = useRememberedFilter(
+    `filter_subject_mcq_${activeModuleObj?.id}`, activeSubject, loading ? [] : tabSubjects.map(s => s.id), onSelectSubject, !search,
+  )
 
   // Lessons of the current view that have practice questions and an accuracy below the weak-spot line, weakest first.
   const weakSpots = subjectRows
@@ -282,23 +291,9 @@ export default function MCQBrowse({
         </div>
       ) : loading && <ModuleNameRowSkeleton />}
 
-      {loading && <TabRowSkeleton widths={[48, 70, 110, 90]} />}
+      {loading && <TabRowSkeleton widths={[72, 104, 92]} center large />}
       {!loading && visibleStages.length > 0 && (
-        <TabRow
-          items={[
-            { value: 'all', label: 'All' },
-            ...visibleStages.map(s => ({
-              value: s.value,
-              label: s.Icon ? s.title : `${s.emoji} ${s.title}`,
-              Icon: s.Icon,
-            })),
-          ]}
-          active={activeStage}
-          onSelect={onSelectStage}
-          dark={dark}
-          accentColor={tabAccentColor}
-          style={{ marginBottom: 16 }}
-        />
+        <StageTabRow stages={visibleStages} active={activeStage} onSelect={chooseStage} dark={dark} />
       )}
 
       {cardPending && <ActionCardSkeleton />}
@@ -326,12 +321,14 @@ export default function MCQBrowse({
           >
             {tabSubjects.length > 0 && (
               <TabRow
-                items={[{ value: 'all', label: 'All' }, ...tabSubjects.map(sub => ({ value: sub.id, label: sub.name }))]}
-                active={activeSubject}
-                onSelect={onSelectSubject}
+                items={tabSubjects.map(sub => ({ value: sub.id, label: sub.name }))}
+                active={activeSubject === 'all' ? null : activeSubject}
+                onSelect={chooseMockSubject}
                 dark={dark}
                 accentColor={MCQ_ACCENT}
-                style={{ marginBottom: 0 }}
+                allowDeselect
+                ariaLabel="Mock exam subject"
+                style={{ justifyContent: 'center', marginBottom: 0 }}
               />
             )}
           </ActionCard>
@@ -378,13 +375,13 @@ export default function MCQBrowse({
         </div>
       )}
 
-      <SectionHeader as="h3">Practice by Subject</SectionHeader>
       <div>
-        {!loading && activeRow && (
+        {!loading && subjectRows.length > 0 && (
           <SubjectDeck
             dark={dark}
-            activeId={activeRow.sub.id}
-            onSelect={setSelectedSubjectId}
+            activeId={activeRow?.sub.id ?? null}
+            onSelect={chooseDeckSubject}
+            allowDeselect
             subjects={subjectRows.map(({ sub, lessonRows }) => {
               const practicable = lessonRows.filter(r => r.count > 0)
               return {
@@ -396,7 +393,7 @@ export default function MCQBrowse({
                 total: practicable.length,
               }
             })}
-            action={
+            action={activeRow && (
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
                 <span style={{ color: pt.textMuted, fontSize: 11.5, textAlign: 'right' }}>
                   {countLabel(activeRow.count)}
@@ -406,13 +403,13 @@ export default function MCQBrowse({
                   Practice All
                 </Button>
               </div>
-            }
+            )}
           >
-            {activeRow.lessonRows.map(({ lesson, count }) => (
-              <AccordionRow key={lesson.id} dark={dark} onClick={() => onStartQuiz('practice', null, lesson.id)}>
+            {activeRow?.lessonRows.map(({ lesson, count }) => (
+              <DeckRow key={lesson.id} dark={dark} onClick={() => onStartQuiz('practice', null, lesson.id)}>
                 <span style={{ color: pt.textPrimary, fontSize: 13, fontWeight: 600, minWidth: 0, overflowWrap: 'anywhere' }}>{lessonName(lesson)}</span>
                 <span style={{ color: pt.textMuted, fontSize: 11, flexShrink: 0 }}>{countLabel(count)}</span>
-              </AccordionRow>
+              </DeckRow>
             ))}
           </SubjectDeck>
         )}

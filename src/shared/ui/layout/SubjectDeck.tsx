@@ -4,6 +4,7 @@ import { getPulseTheme, pulseType } from '@/shared/theme/premiumTheme'
 import { adaptColor } from '@/shared/theme/adaptColor'
 import { PRESS_TOUCH_DELAY_MS } from '@/shared/theme/tokens'
 import LiquidGlassCard from '@/shared/ui/glass/liquid-glass-card'
+import PulseGlassRow from '@/shared/ui/glass/PulseGlassRow'
 import { useLiquidPress, LiquidPressLens, pressClassName } from '@/shared/ui/glass/liquidPress'
 import { ModuleIcon } from '@/shared/icons/medicalIcons'
 import { BookIcon } from '@/shared/icons/tool-icons'
@@ -134,9 +135,12 @@ function Orb({ dark, subject, index, count, selected, dragging, position, radius
           )}
         </svg>
       </span>
-      <span style={{
+      {/* One line only; the chosen name may be wider than its sphere. */}
+      <span dir="auto" style={{
         color: selected ? pt.textPrimary : pt.textMuted, fontWeight: 800,
-        fontSize: selected ? 15 : 12.5, lineHeight: 1.2, overflowWrap: 'anywhere',
+        fontSize: selected ? 15 : 12.5, lineHeight: 1.2,
+        width: 'max-content', maxWidth: selected ? 240 : 100,
+        whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
       }}>{subject.name}</span>
     </motion.button>
   )
@@ -329,7 +333,10 @@ export default function SubjectDeck({ dark, subjects, activeId, onSelect, allowD
       {active && (
         <LiquidGlassCard dark={dark} delay={0} style={{ padding: 12, borderTop: `2px solid ${active.color}` }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '2px 4px 12px' }}>
-            <h3 style={{ ...pulseType.cardTitle, fontSize: 17, color: pt.textPrimary, margin: 0, minWidth: 0 }}>{active.name}</h3>
+            <h3 dir="auto" title={active.name} style={{
+              ...pulseType.cardTitle, fontSize: 'clamp(15px, 4.2vw, 17px)', color: pt.textPrimary, margin: 0,
+              minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
+            }}>{active.name}</h3>
             {action}
           </div>
           {/* Keyed by subject so the entrance replays on every switch. */}
@@ -337,5 +344,16 @@ export default function SubjectDeck({ dark, subjects, activeId, onSelect, allowD
         </LiquidGlassCard>
       )}
     </div>
+  )
+}
+
+// Tappable lesson row inside the sheet: a title block on the left and a count or badge on the right.
+export function DeckRow({ dark, onClick, children }: { dark: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <PulseGlassRow dark={dark} radius={12} onClick={onClick}>
+      <div style={{ padding: '9px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+        {children}
+      </div>
+    </PulseGlassRow>
   )
 }

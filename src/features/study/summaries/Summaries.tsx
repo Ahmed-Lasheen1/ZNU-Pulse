@@ -8,7 +8,7 @@ import SummaryOverlay from '@/features/study/summaries/SummaryOverlay'
 import LiquidGlassCard from '@/shared/ui/glass/liquid-glass-card'
 import PageShell from '@/shared/ui/layout/PageShell'
 import ModuleFallbackPage from '@/shared/ui/layout/ModuleFallbackPage'
-import TabRow from '@/shared/ui/controls/TabRow'
+import TabRow, { StageTabRow } from '@/shared/ui/controls/TabRow'
 import SkeletonSwap from '@/shared/ui/motion/SkeletonSwap'
 import { SummaryListSkeleton, TabRowSkeleton } from '@/shared/ui/feedback/Skeletons'
 import { SummariesBodySkeleton } from '@/shared/ui/feedback/PageSkeletons'
@@ -21,6 +21,7 @@ import { fetchSubjectsForModule } from '@/services/content/subjects'
 import { fetchLessonStageMap, stagesOf, inStage } from '@/services/content/lessonStages'
 import { fetchModuleSummaries } from '@/services/content/moduleContent'
 import { useHistoryOverlay } from '@/shared/hooks/useHistoryOverlay'
+import { useRememberedChoice, useRememberedFilter } from '@/shared/hooks/useRememberedChoice'
 import { useGoBack } from '@/shared/hooks/useGoBack'
 import { getPreviewUrl } from '@/shared/utils/embedUrl'
 import { ModuleIcon, NotesIcon } from '@/shared/icons/medicalIcons'
@@ -44,6 +45,7 @@ function ModuleSummaries({ mod, dark, initialStage, initialSummaryId }: {
   const pt = getPulseTheme(dark)
   const modColor = adaptColor(mod.color, dark)
   const goBack = useGoBack(modulePath(mod))
+  const { search } = useLocation()
   const [summaries, setSummaries] = useState<Summary[]>([])
   const [selected, setSelected] = useState<Summary | null>(null)
   // True when the open summary came from the URL; closing it then leaves the page through history.
@@ -51,7 +53,7 @@ function ModuleSummaries({ mod, dark, initialStage, initialSummaryId }: {
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(false)
   const [activeStage, setActiveStage] = useState(initialStage || 'all')
-  const [activeSubject, setActiveSubject] = useState('all')
+  const [savedSubject, chooseSubject] = useRememberedChoice(`filter_subject_summaries_${mod.id}`)
   const [stages, setStages] = useState<ExamStage[]>([])
   const [subjects, setSubjects] = useState<SummarySubject[]>([])
   const [subjectsLoaded, setSubjectsLoaded] = useState(false)
@@ -114,6 +116,16 @@ function ModuleSummaries({ mod, dark, initialStage, initialSummaryId }: {
     }
   }, [initialSummaryId, summaries, lessonStageMap])
 
+  const stagesWithSummaries = new Set(summaries.flatMap(s => stagesOf(s, lessonStageMap)))
+  const visibleStages = stages.filter(s => stagesWithSummaries.has(s.value))
+  // The remembered subject, or 'all' when it is not one of this module's subjects.
+  const activeSubject = subjects.find(s => s.id === savedSubject)?.id ?? 'all'
+
+  // Remembers the chosen stage; a link with a query keeps its own view.
+  const chooseStage = useRememberedFilter(
+    `stage_${mod.id}`, activeStage, loading ? [] : visibleStages.map(s => s.value), setActiveStage, !search,
+  )
+
   // Closes the viewer: a linked summary returns to the page that linked it, a list summary just closes.
   function closeSummary() {
     if (linkedOpen) goBack()
@@ -123,9 +135,6 @@ function ModuleSummaries({ mod, dark, initialStage, initialSummaryId }: {
   if (selected) return (
     <SummaryOverlay dark={dark} onBack={closeSummary} title={selected.title} url={getPreviewUrl(selected.url)} />
   )
-
-  const stagesWithSummaries = new Set(summaries.flatMap(s => stagesOf(s, lessonStageMap)))
-  const visibleStages = stages.filter(s => stagesWithSummaries.has(s.value))
 
   const filtered = summaries.filter(s =>
     inStage(s, activeStage, lessonStageMap) &&
@@ -146,33 +155,22 @@ function ModuleSummaries({ mod, dark, initialStage, initialSummaryId }: {
 
       {loadError && <ErrorBanner />}
 
-      {loading && <TabRowSkeleton widths={[56, 96, 110]} />}
+      {loading && <TabRowSkeleton widths={[72, 104, 92]} center large />}
       {!loading && visibleStages.length > 0 && (
-        <TabRow
-          items={[
-            { value: 'all', label: 'All' },
-            ...visibleStages.map(s => ({
-              value: s.value,
-              label: s.Icon ? s.title : `${s.emoji} ${s.title}`,
-              Icon: s.Icon,
-            })),
-          ]}
-          active={activeStage}
-          onSelect={setActiveStage}
-          dark={dark}
-          accentColor={mod.color}
-        />
+        <StageTabRow stages={visibleStages} active={activeStage} onSelect={chooseStage} dark={dark} />
       )}
 
-      {!subjectsLoaded && <TabRowSkeleton widths={[56, 110, 120]} marginBottom={20} />}
+      {!subjectsLoaded && <TabRowSkeleton widths={[110, 120]} center marginBottom={20} />}
       {subjects.length > 0 && (
         <TabRow
-          items={[{ value: 'all', label: 'All' }, ...subjects.map(sub => ({ value: sub.id, label: sub.name }))]}
-          active={activeSubject}
-          onSelect={setActiveSubject}
+          items={subjects.map(sub => ({ value: sub.id, label: sub.name }))}
+          active={activeSubject === 'all' ? null : activeSubject}
+          onSelect={chooseSubject}
           dark={dark}
           accentColor={mod.color}
-          style={{ marginBottom: 20 }}
+          allowDeselect
+          ariaLabel="Subject"
+          style={{ justifyContent: 'center', marginBottom: 20 }}
         />
       )}
 

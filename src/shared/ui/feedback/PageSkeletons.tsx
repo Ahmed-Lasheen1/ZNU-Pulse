@@ -5,7 +5,7 @@ import { SECTION_GAP } from '@/shared/theme/layout'
 import {
   Skeleton, SkeletonDecor, CardRowsSkeleton, ChecklistSkeleton, ScheduleSkeleton, FilesSkeleton, PollCardsSkeleton,
   SummaryListSkeleton, ProfileSkeleton, PageSectionsSkeleton, PageIntroSkeleton, TabRowSkeleton,
-  PillTabsSkeleton, ModuleHeaderSkeleton, ModuleNameRowSkeleton, ActionCardSkeleton, SectionLabelSkeleton,
+  PillTabsSkeleton, ModuleHeaderSkeleton, ModuleNameRowSkeleton, ActionCardSkeleton,
 } from '@/shared/ui/feedback/Skeletons'
 
 interface PageSkeletonProps {
@@ -22,8 +22,8 @@ export function SummariesBodySkeleton() {
   return (
     <>
       <ModuleHeaderSkeleton compact />
-      <TabRowSkeleton widths={[56, 96, 110]} />
-      <TabRowSkeleton widths={[56, 110, 120]} marginBottom={20} />
+      <TabRowSkeleton widths={[72, 104, 92]} center large />
+      <TabRowSkeleton widths={[110, 120]} center marginBottom={20} />
       <SummaryListSkeleton />
     </>
   )
@@ -35,8 +35,7 @@ export function FlashcardsBodySkeleton() {
     <>
       <PageIntroSkeleton paddingBottom={16} />
       <ModuleNameRowSkeleton />
-      <TabRowSkeleton widths={[48, 70, 110, 90]} />
-      <SectionLabelSkeleton w={140} />
+      <TabRowSkeleton widths={[72, 104, 92]} center large />
       <CardRowsSkeleton count={3} label="Loading flashcards" />
     </>
   )
@@ -213,9 +212,8 @@ export function McqPageSkeleton({ dark }: PageSkeletonProps) {
         <Skeleton w={210} h={36} r={999} />
       </SkeletonDecor>
       <ModuleNameRowSkeleton />
-      <TabRowSkeleton widths={[48, 70, 110, 90]} />
+      <TabRowSkeleton widths={[72, 104, 92]} center large />
       <ActionCardSkeleton withTabs />
-      <SectionLabelSkeleton w={150} />
       <CardRowsSkeleton count={3} label="Loading subjects" />
     </PageShell>
   )

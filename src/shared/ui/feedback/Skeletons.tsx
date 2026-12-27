@@ -312,18 +312,12 @@ export function ReportGridSkeleton() {
 export function PageSectionsSkeleton() {
   return (
     <Group label="Loading content" style={{ marginBottom: 32 }}>
-      <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 14 }}>
-        <Line lh={15}><Skeleton w={96} h={11} /></Line>
-      </div>
-      <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 32 }}>
+      <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 16 }}>
         <div style={{ ...glass, borderRadius: 999, padding: 8, display: 'flex', gap: 6, maxWidth: '100%' }}>
           {[72, 104, 92].map((w, i) => <Skeleton key={i} w={w} h={50} r={999} />)}
         </div>
       </div>
 
-      <div style={{ marginBottom: 16 }}>
-        <Line lh={15}><Skeleton w={120} h={11} /></Line>
-      </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 32 }}>
         {[0, 1, 2].map(i => (
           <div key={i} style={{ ...card, display: 'flex', alignItems: 'center', gap: 10, padding: '14px 16px' }}>
@@ -521,15 +515,6 @@ export function PillTabsSkeleton({ count = 2, width = 150, height = 42, gap = 14
   return (
     <SkeletonDecor style={{ display: 'flex', justifyContent: align === 'center' ? 'center' : 'flex-start', gap, marginBottom, overflow: 'hidden' }}>
       {Array.from({ length: count }, (_, i) => <Skeleton key={i} w={width} h={height} r={999} />)}
-    </SkeletonDecor>
-  )
-}
-
-// Matches SectionHeader: a small uppercase label.
-export function SectionLabelSkeleton({ w = 130, marginBottom = 16 }: { w?: number; marginBottom?: number }) {
-  return (
-    <SkeletonDecor style={{ marginBottom }}>
-      <Line lh={15}><Skeleton w={w} h={11} /></Line>
     </SkeletonDecor>
   )
 }

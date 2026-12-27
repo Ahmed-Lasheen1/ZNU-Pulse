@@ -3,11 +3,9 @@ import { useNavigate } from 'react-router-dom'
 import { getPulseTheme } from '@/shared/theme/premiumTheme'
 import { adaptColor } from '@/shared/theme/adaptColor'
 import { ModuleIcon, NotesIcon, ExamIcon } from '@/shared/icons/medicalIcons'
-import { StudyByLessonIcon } from '@/shared/icons/tool-icons'
 import { FlashcardIcon } from '@/shared/icons/FlashcardIcon'
 import Button from '@/shared/ui/controls/Button'
 import Checkbox from '@/shared/ui/controls/Checkbox'
-import SectionHeader from '@/shared/ui/layout/SectionHeader'
 import SubjectDeck from '@/shared/ui/layout/SubjectDeck'
 import PulseGlassRow from '@/shared/ui/glass/PulseGlassRow'
 import { MCQ_ACCENT, FLASHCARD_ACCENT } from '@/shared/theme/accents'
@@ -262,8 +260,6 @@ export default function StudyByLessonSection({
     <div style={{ marginBottom: 32 }}>
       {/* Narrow phones drop the button icons so all three stay on one line. */}
       <style>{`@media (max-width: 380px) { .lesson-actions svg { display: none; } }`}</style>
-
-      {hasLessons && <SectionHeader Icon={StudyByLessonIcon} center marginBottom={4}>Study by Lesson</SectionHeader>}
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {moduleSummaries.map(s => hasLessons

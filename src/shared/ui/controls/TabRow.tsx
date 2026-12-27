@@ -793,3 +793,29 @@ export default function TabRow({
     </div>
   )
 }
+
+interface StageTab {
+  value: string
+  title: string
+  color: string
+  emoji?: string
+  Icon?: (props: { color: string; size?: number }) => JSX.Element
+}
+
+// Exam-stage tabs shared by every module page: large, centered, and tapping the selected stage returns to 'all'.
+export function StageTabRow({ stages, active, onSelect, dark }: {
+  stages: StageTab[]; active: string; onSelect: (value: string | null) => void; dark: boolean
+}) {
+  return (
+    <TabRow
+      items={stages.map(s => ({ value: s.value, label: s.title, color: s.color, icon: s.emoji, Icon: s.Icon }))}
+      active={active === 'all' ? null : active}
+      onSelect={onSelect}
+      dark={dark}
+      size="lg"
+      allowDeselect
+      ariaLabel="Exam stage"
+      style={{ justifyContent: 'center' }}
+    />
+  )
+}

@@ -9,7 +9,7 @@ import ModuleNotFoundState from '@/features/study/module/ModuleNotFoundState'
 import StudyMaterialsSection from '@/features/study/module/StudyMaterialsSection'
 import StudyByLessonSection from '@/features/study/module/StudyByLessonSection'
 import { useModuleOfflineStatus } from '@/features/study/module/useModuleOfflineStatus'
-import TabRow from '@/shared/ui/controls/TabRow'
+import { StageTabRow } from '@/shared/ui/controls/TabRow'
 import { PageSectionsSkeleton } from '@/shared/ui/feedback/Skeletons'
 import ErrorBanner from '@/shared/ui/feedback/ErrorBanner'
 import { SummaryOverlay } from '@/features/study/summaries'
@@ -24,9 +24,10 @@ import { fetchLessonStageMap, inStage, stagesOf } from '@/services/content/lesso
 import { fetchModuleFacets, fetchModuleQuestions, fetchModuleSummaries } from '@/services/content/moduleContent'
 import { fetchSimulatorConfig, simulatorPool } from '@/services/exam/stageSimulator'
 import { useHistoryOverlay } from '@/shared/hooks/useHistoryOverlay'
+import { useRememberedFilter } from '@/shared/hooks/useRememberedChoice'
 import { getPreviewUrl } from '@/shared/utils/embedUrl'
 import { ModuleIcon, ExamIcon, NotesIcon } from '@/shared/icons/medicalIcons'
-import { ExamStageIcon, SmartSummariesIcon, PracticeIcon, TargetIcon } from '@/shared/icons/tool-icons'
+import { SmartSummariesIcon, PracticeIcon, TargetIcon } from '@/shared/icons/tool-icons'
 import { FlashcardIcon } from '@/shared/icons/FlashcardIcon'
 import { MCQ_ACCENT, FLASHCARD_ACCENT } from '@/shared/theme/accents'
 
@@ -82,18 +83,24 @@ export default function ModulePage({ dark }: { dark: boolean }) {
     return examStages.filter(stage => withContent.has(stage.value))
   }, [examStages, facets, stageMap])
 
-  // Stage tabs in the shape TabRow expects (emoji stages pass their emoji as the icon).
-  const tabItems = useMemo(
-    () => visibleExamStages.map(s => ({ value: s.value, label: s.title, color: s.color, icon: s.emoji, Icon: s.Icon })),
-    [visibleExamStages]
-  )
-
   // The stage comes from the path; the older ?stage= query is still read so old links keep working.
   const requestedStage = stagePathParam || searchParams.get('stage') || 'all'
   const activeStage = requestedStage !== 'all' && contentLoaded && !visibleExamStages.some(s => s.value === requestedStage)
     ? 'all'
     : requestedStage
   const stageActive = activeStage !== 'all'
+
+  // Switches the exam stage by changing the address; the page stays mounted.
+  function selectStage(value: string | null) {
+    navigate(modulePath(module as PageModule, value === 'all' ? null : value), { replace: true })
+  }
+
+  // Remembers the chosen stage and reopens it on a plain module address.
+  const chooseStage = useRememberedFilter(
+    `stage_${moduleId}`, requestedStage,
+    contentLoaded ? visibleExamStages.map(s => s.value) : [],
+    selectStage, !location.search,
+  )
 
   // Rewrites an id-based, wrongly cased or ?stage= address to the module's slug address.
   useEffect(() => {
@@ -230,11 +237,6 @@ export default function ModulePage({ dark }: { dark: boolean }) {
   const meta = stageActive ? stageMetaFrom(examStages, activeStage) : null
   const stageName = meta ? meta.title : 'this module'
 
-  // Switches the exam stage by changing the address; the page stays mounted.
-  function selectStage(value: string | null) {
-    navigate(modulePath(module as PageModule, value), { replace: true })
-  }
-
   // Opens the summary list, or the only summary of the stage directly.
   function openSummaries() {
     if (stageActive && stageSummaries.length === 1) { setSelectedSummary(stageSummaries[0]); return }
@@ -285,19 +287,7 @@ export default function ModulePage({ dark }: { dark: boolean }) {
       {!contentLoaded && <PageSectionsSkeleton />}
 
       {visibleExamStages.length > 0 && (
-        <div style={{ marginBottom: 32 }}>
-          <SectionHeader Icon={ExamStageIcon} center marginBottom={14}>Exam Stage</SectionHeader>
-          <TabRow
-            items={tabItems}
-            active={stageActive ? activeStage : null}
-            onSelect={selectStage}
-            dark={dark}
-            size="lg"
-            allowDeselect
-            ariaLabel="Exam stage"
-            style={{ justifyContent: 'center', marginBottom: 0 }}
-          />
-        </div>
+        <StageTabRow stages={visibleExamStages} active={activeStage} onSelect={chooseStage} dark={dark} />
       )}
 
       {contentLoaded && (
