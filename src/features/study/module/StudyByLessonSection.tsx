@@ -18,6 +18,7 @@ import { useWeakSpots } from '@/features/practice'
 import { prefetchSummaries } from '@/features/study/summaries'
 import StageSummaryCard from '@/features/study/module/StageSummaryCard'
 import { useLessonCompletion } from '@/features/study/module/useLessonCompletion'
+import { lessonsDoneKey } from '@/features/study/module/useModuleProgress'
 import { fetchModuleQuestions } from '@/services/content/moduleContent'
 import { modulePagePath } from '@/services/content/modules'
 import { stageLessonTitle } from '@/services/content/lessonStages'
@@ -61,9 +62,6 @@ interface StudyByLessonSectionProps {
   middle?: ReactNode
 }
 
-// Builds the storage key of a module's ticked lessons.
-const doneKey = (moduleId: string) => `module_lessons_done_${moduleId}`
-
 // Module summaries, then the subject orbit, an optional card and the chosen subject's lessons.
 export default function StudyByLessonSection({
   dark, moduleId, moduleKey, stage, subjects, lessons, lessonQuestionIds, lessonFlashcardIds, lessonSummaries,
@@ -78,7 +76,7 @@ export default function StudyByLessonSection({
   const { titles: stageTitles } = useLessonStages()
   const lessonAccuracy = useWeakSpots(moduleQuestions)
   const completedLessons = useLessonCompletion(moduleId, lessons.map(l => l.id))
-  const { isDone: isLessonDone, toggle: toggleDone } = useDoneState(doneKey(moduleId), completedLessons)
+  const { isDone: isLessonDone, toggle: toggleDone } = useDoneState(lessonsDoneKey(moduleId), completedLessons)
   const mcqText = adaptColor(MCQ_ACCENT, dark)
   const flashcardText = adaptColor(FLASHCARD_ACCENT, dark)
   const onDone = dark ? '#08300f' : '#FFFFFF'

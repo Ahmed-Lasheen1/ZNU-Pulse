@@ -9,6 +9,7 @@ import ErrorBanner from '@/shared/ui/feedback/ErrorBanner'
 import { computeStreak } from '@/features/home/streak'
 import { nextUpcomingExam } from '@/features/home/upcomingExam'
 import HomeNoticeCard from '@/features/home/HomeNoticeCard'
+import HomeModuleCard from '@/features/home/HomeModuleCard'
 import {
   getSharedSnapshot, saveSharedSnapshot, getUserSnapshot, saveUserSnapshot,
   type PausedExamInfo, type WeeklySummary,
@@ -68,20 +69,6 @@ const NOTICE_WAIT_MS = 2000
 
 // Seconds between consecutive notice cards during the entrance.
 const NOTICE_STAGGER = 0.15
-
-const MODULE_BLURBS: Record<string, string> = {
-  neuro: 'Explore the wonders of the nervous system',
-  cardio: 'Understand the heart and blood vessels',
-  respirat: 'Study the mechanics of breathing',
-  digest: 'Learn the process of nourishment',
-  gastro: 'Learn the process of nourishment',
-}
-
-// Returns the one-line description shown under a module name.
-function moduleBlurb(name: string) {
-  const key = Object.keys(MODULE_BLURBS).find(k => name.toLowerCase().includes(k))
-  return key ? MODULE_BLURBS[key] : 'Master the essentials of this module.'
-}
 
 // Picks the encouragement label and color for the week's accuracy.
 function weeklyAccuracyFeedback(accuracy: number, pt: ReturnType<typeof getPulseTheme>) {
@@ -626,25 +613,9 @@ export default function Home({ dark }: { dark: boolean }) {
                   )}
                   {activeModules.map((mod, i) => {
                     const entrance = cardEntrance(ACTIVE_MODULES_START + i * 0.165)
-                    // The module's own color, adjusted so the icon and dot stay readable in the current mode.
-                    const modColor = adaptColor(mod.color, dark)
                     return (
-                      <LiquidGlassCard key={mod.id} dark={dark} delay={entrance.delay} instant={entrance.instant}
-                        onClick={() => navigate(modulePath(mod))}
-                        style={{ borderRadius: 999, padding: '10px 18px 10px 10px', display: 'flex', alignItems: 'center', gap: 14 }}>
-                        <div style={{
-                          width: 46, height: 46, borderRadius: '50%', flexShrink: 0,
-                          background: `${modColor}22`, border: `1px solid ${modColor}55`,
-                          display: 'flex', alignItems: 'center', justifyContent: 'center'
-                        }}>
-                          <ModuleIcon value={mod.icon} size={20} color={modColor} />
-                        </div>
-                        <div style={{ flex: 1, minWidth: 0 }}>
-                          <div style={{ ...pulseType.cardTitle, color: pt.textPrimary }}>{mod.name}</div>
-                          <div style={{ ...pulseType.small, color: pt.textMuted, marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{moduleBlurb(mod.name)}</div>
-                        </div>
-                        <span style={{ width: 8, height: 8, borderRadius: '50%', background: modColor, display: 'inline-block', flexShrink: 0 }} />
-                      </LiquidGlassCard>
+                      <HomeModuleCard key={mod.id} dark={dark} module={mod} delay={entrance.delay} instant={entrance.instant}
+                        onOpen={() => navigate(modulePath(mod))} />
                     )
                   })}
                 </div>

@@ -97,13 +97,11 @@ function Rows({ count, pill, variant }: { count: number; pill?: boolean; variant
       {Array.from({ length: count }, (_, i) => {
         if (pill) {
           return (
-            <div key={i} style={{ ...glass, borderRadius: 999, padding: '10px 18px 10px 10px', display: 'flex', alignItems: 'center', gap: 14 }}>
-              <Skeleton w={46} h={46} r="50%" />
+            <div key={i} style={{ ...glass, borderRadius: 999, padding: '8px 18px 8px 8px', display: 'flex', alignItems: 'center', gap: 14 }}>
+              <Skeleton w={68} h={68} r="50%" />
               <div style={{ flex: 1, minWidth: 0 }}>
                 <Line lh={20.8}><Skeleton w="45%" h={15} /></Line>
-                <Line lh={17.5} mt={2}><Skeleton w="80%" h={11} /></Line>
               </div>
-              <Skeleton w={8} h={8} r="50%" />
             </div>
           )
         }

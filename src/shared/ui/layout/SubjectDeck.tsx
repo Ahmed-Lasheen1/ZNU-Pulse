@@ -6,8 +6,8 @@ import { PRESS_TOUCH_DELAY_MS } from '@/shared/theme/tokens'
 import LiquidGlassCard from '@/shared/ui/glass/liquid-glass-card'
 import PulseGlassRow from '@/shared/ui/glass/PulseGlassRow'
 import { useLiquidPress, LiquidPressLens, pressClassName } from '@/shared/ui/glass/liquidPress'
-import { ModuleIcon, NotesIcon } from '@/shared/icons/medicalIcons'
-import { BookIcon } from '@/shared/icons/tool-icons'
+import { NotesIcon } from '@/shared/icons/medicalIcons'
+import GlassSphere from '@/shared/ui/glass/GlassSphere'
 import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion'
 
 export interface DeckSubject {
@@ -40,8 +40,6 @@ interface SubjectDeckProps {
 const STEP = 0.72
 // How far the sides of the orbit rise above the front.
 const DEPTH = 46
-// Circumference of the progress ring (radius 38).
-const RING = 2 * Math.PI * 38
 // Fewest subjects for which the orbit turns endlessly.
 const LOOP_FROM = 5
 
@@ -100,43 +98,18 @@ function Orb({ dark, subject, index, count, selected, dragging, position, radius
       onClick={onPick}
       style={{ x, y, scale, opacity, zIndex, pointerEvents }}
     >
-      <span className="deck-orb">
-        {/* Glowing base under the sphere. */}
-        <span aria-hidden style={{
-          position: 'absolute', left: 12, right: 12, bottom: -4, height: 12, borderRadius: '50%',
-          background: `radial-gradient(ellipse, ${color}${selected ? 'cc' : '55'}, transparent 70%)`,
-        }} />
-        {selected && <span aria-hidden className="deck-pulse" style={{ border: `2px solid ${color}` }} />}
-
-        <span
-          className={`deck-glass ${pressClassName('bar')} liquid-press-nohover`}
-          data-pressed={press.pressed}
-          style={{
-            position: 'absolute', inset: 9, borderRadius: '50%', overflow: 'hidden',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            background: `radial-gradient(circle at 50% 110%, ${color}cc, transparent 60%), radial-gradient(circle at 35% 30%, ${color}55, ${color}1f 55%, ${color}55), ${pt.surface}`,
-            border: '1px solid rgba(255,255,255,0.35)',
-            boxShadow: `inset 0 -8px 16px ${color}88, inset 0 5px 12px rgba(255,255,255,0.35)${selected ? `, 0 0 22px ${color}aa` : ''}`,
-          }}
-        >
-          {subject.icon
-            ? <ModuleIcon value={subject.icon} size={32} color={adaptColor(color, dark)} />
-            : <BookIcon size={32} color={adaptColor(color, dark)} />}
-          {/* Top reflection that makes the sphere read as glass. */}
-          <span aria-hidden style={{
-            position: 'absolute', top: 3, left: '16%', right: '16%', height: '38%', borderRadius: '50%',
-            background: 'linear-gradient(180deg, rgba(255,255,255,0.75), rgba(255,255,255,0.04))', opacity: 0.6,
-          }} />
-          <LiquidPressLens accent={color} secondary={pt.indigo} />
-        </span>
-
-        <svg viewBox="0 0 84 84" aria-hidden style={{ position: 'absolute', inset: 0, transform: 'rotate(-90deg)', pointerEvents: 'none' }}>
-          <circle cx="42" cy="42" r="38" fill="none" stroke={`${color}33`} strokeWidth="3" />
-          {share > 0 && (
-            <circle cx="42" cy="42" r="38" fill="none" stroke={color} strokeWidth="3" strokeLinecap="round" strokeDasharray={`${RING * share} ${RING}`} />
-          )}
-        </svg>
-      </span>
+      <GlassSphere
+        dark={dark}
+        color={color}
+        icon={subject.icon}
+        share={share}
+        selected={selected}
+        className="deck-orb"
+        behind={selected && <span aria-hidden className="deck-pulse" style={{ border: `2px solid ${color}` }} />}
+        glassProps={{ className: `deck-glass ${pressClassName('bar')} liquid-press-nohover`, 'data-pressed': press.pressed }}
+      >
+        <LiquidPressLens accent={color} secondary={pt.indigo} />
+      </GlassSphere>
       {/* One line only; the chosen name may be wider than its sphere. */}
       <span dir="auto" style={{
         color: selected ? pt.textPrimary : pt.textMuted, fontWeight: 800,
@@ -289,7 +262,6 @@ export default function SubjectDeck({ dark, subjects, activeId, onSelect, allowD
         .deck-stage { position: relative; height: 146px; overflow: hidden; touch-action: pan-y pinch-zoom; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
         .deck-stage:active { cursor: grabbing; }
         .deck-item { position: absolute; top: 16px; left: calc(50% - 50px); width: 100px; padding: 0; border: none; background: none; cursor: pointer; font: inherit; border-radius: 16px; display: flex; flex-direction: column; align-items: center; gap: 8px; -webkit-tap-highlight-color: transparent; }
-        .deck-orb { position: relative; display: block; width: 90px; height: 90px; }
         .deck-item[aria-pressed="true"] .deck-orb { animation: deck-float 1.8s ease-in-out 2; }
         .deck-pulse { position: absolute; inset: 6px; border-radius: 50%; opacity: 0; animation: deck-pulse 0.9s ease-out; }
         .deck-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); gap: 8px; align-items: start; }
