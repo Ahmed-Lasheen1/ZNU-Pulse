@@ -135,7 +135,7 @@ function SourceChoiceDialog({
   )
 }
 
-// MCQ browse page: page header, module name, resume card, stage tabs, subjects, mock exam or simulator, weak spots and review.
+// MCQ browse page: page header, module name, resume card, stage tabs, subject orbit, mock exam or simulator, lessons, weak spots and review.
 export default function MCQBrowse({
   dark, modulesError, loadError, usingCache, resumeData, onResume, onDiscardResume,
   activeModuleObj, stages, activeStage, onSelectStage,
@@ -231,6 +231,51 @@ export default function MCQBrowse({
     ? stages.find(s => s.value === resumeStage)?.title
     : undefined
 
+  // Mock exam, or the stage's simulator (a placeholder until it is known which); shown between the orbit and the lessons.
+  const examCard = cardPending ? <ActionCardSkeleton marginBottom={0} />
+    : simulatorShown ? (
+      <SimulatorCard
+        dark={dark}
+        title={stageTitle}
+        total={simTotal}
+        subjectCount={simSubjectCount}
+        onStart={() => onStartSimulator(activeStage)}
+      />
+    ) : !mockHidden ? (
+      <ActionCard
+        dark={dark}
+        accent={MCQ_ACCENT}
+        padding="22px 24px 20px"
+        icon={<ExamIcon color={mcqText} size={28} />}
+        title="Mock Exam"
+        subtitle={
+          <CountText dark={dark}>
+            {loading ? '…' : mockBank > QUIZ_MAX_QUESTIONS
+              ? `${mockCount} of ${mockBank} per exam`
+              : countLabel(mockCount)}
+          </CountText>
+        }
+        action={
+          <Button dark={dark} variant="solid" size="md" color={MCQ_ACCENT} onClick={() => onStartQuiz('mock', null, null)} style={{ flexShrink: 0 }}>
+            Start →
+          </Button>
+        }
+      >
+        {tabSubjects.length > 0 && (
+          <TabRow
+            items={tabSubjects.map(sub => ({ value: sub.id, label: sub.name }))}
+            active={activeSubject === 'all' ? null : activeSubject}
+            onSelect={chooseMockSubject}
+            dark={dark}
+            accentColor={MCQ_ACCENT}
+            allowDeselect
+            ariaLabel="Mock exam subject"
+            style={{ justifyContent: 'center', marginBottom: 0 }}
+          />
+        )}
+      </ActionCard>
+    ) : null
+
   return (
     <PageShell dark={dark} backFallback="/" maxWidth={900}>
       <PageIntro
@@ -289,6 +334,7 @@ export default function MCQBrowse({
             activeId={activeRow?.sub.id ?? null}
             onSelect={chooseDeckSubject}
             allowDeselect
+            middle={examCard}
             subjects={subjectRows.map(({ sub, lessonRows }) => {
               const practicable = lessonRows.filter(r => r.count > 0)
               return {
@@ -320,6 +366,7 @@ export default function MCQBrowse({
             ))}
           </SubjectDeck>
         )}
+        {(loading || subjectRows.length === 0) && examCard && <div style={{ marginBottom: 16 }}>{examCard}</div>}
         {loading && <CardRowsSkeleton count={3} label="Loading subjects" />}
         {subjectRows.length === 0 && !loading && (
           <EmptyState
@@ -331,86 +378,33 @@ export default function MCQBrowse({
         )}
       </div>
 
-      <div style={{ marginTop: 32 }}>
-        {cardPending && <ActionCardSkeleton />}
-
-        {!mockHidden && (
-          <div style={{ marginBottom: 32 }}>
-            <ActionCard
-              dark={dark}
-              accent={MCQ_ACCENT}
-              padding="22px 24px 20px"
-              icon={<ExamIcon color={mcqText} size={28} />}
-              title="Mock Exam"
-              subtitle={
-                <CountText dark={dark}>
-                  {loading ? '…' : mockBank > QUIZ_MAX_QUESTIONS
-                    ? `${mockCount} of ${mockBank} per exam`
-                    : countLabel(mockCount)}
-                </CountText>
-              }
-              action={
-                <Button dark={dark} variant="solid" size="md" color={MCQ_ACCENT} onClick={() => onStartQuiz('mock', null, null)} style={{ flexShrink: 0 }}>
-                  Start →
-                </Button>
-              }
-            >
-              {tabSubjects.length > 0 && (
-                <TabRow
-                  items={tabSubjects.map(sub => ({ value: sub.id, label: sub.name }))}
-                  active={activeSubject === 'all' ? null : activeSubject}
-                  onSelect={chooseMockSubject}
-                  dark={dark}
-                  accentColor={MCQ_ACCENT}
-                  allowDeselect
-                  ariaLabel="Mock exam subject"
-                  style={{ justifyContent: 'center', marginBottom: 0 }}
-                />
-              )}
-            </ActionCard>
-          </div>
-        )}
-
-        {simulatorShown && (
-          <div style={{ marginBottom: 32 }}>
-            <SimulatorCard
-              dark={dark}
-              title={stageTitle}
-              total={simTotal}
-              subjectCount={simSubjectCount}
-              onStart={() => onStartSimulator(activeStage)}
-            />
-          </div>
-        )}
-
-        {!loading && weakSpots.length > 0 && (
-          <div style={{ marginBottom: 32 }}>
-            <SectionHeader as="h3">Weak Spots</SectionHeader>
-            <LiquidGlassCard dark={dark} delay={0} style={{ padding: '6px 16px' }}>
-              {weakSpots.map(({ lesson, subject, stat }, i) => (
-                <div key={lesson.id} style={{
-                  display: 'flex', alignItems: 'center', gap: 10, padding: '12px 0',
-                  borderTop: i === 0 ? 'none' : `1px solid ${pt.border}`
-                }}>
-                  <div style={{ minWidth: 0, flex: 1 }}>
-                    <div style={{ color: pt.textPrimary, fontWeight: 700, fontSize: 14, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{lessonName(lesson)}</div>
-                    <div style={{ color: pt.textMuted, fontSize: 11.5, marginTop: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      {subject.name} · {plural(stat.answered, 'answer')}
-                    </div>
+      {!loading && weakSpots.length > 0 && (
+        <div style={{ marginTop: 32 }}>
+          <SectionHeader as="h3">Weak Spots</SectionHeader>
+          <LiquidGlassCard dark={dark} delay={0} style={{ padding: '6px 16px' }}>
+            {weakSpots.map(({ lesson, subject, stat }, i) => (
+              <div key={lesson.id} style={{
+                display: 'flex', alignItems: 'center', gap: 10, padding: '12px 0',
+                borderTop: i === 0 ? 'none' : `1px solid ${pt.border}`
+              }}>
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  <div style={{ color: pt.textPrimary, fontWeight: 700, fontSize: 14, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{lessonName(lesson)}</div>
+                  <div style={{ color: pt.textMuted, fontSize: 11.5, marginTop: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {subject.name} · {plural(stat.answered, 'answer')}
                   </div>
-                  <span style={{
-                    flexShrink: 0, fontWeight: 800, fontSize: 13, color: accuracyColor(stat.accuracy, pt),
-                    background: `${accuracyColor(stat.accuracy, pt)}22`, borderRadius: 999, padding: '3px 11px'
-                  }}>{stat.accuracy}%</span>
-                  <Button dark={dark} variant="solid" size="sm" color={MCQ_ACCENT} onClick={() => onStartQuiz('practice', null, lesson.id)} style={{ flexShrink: 0 }}>
-                    Practice
-                  </Button>
                 </div>
-              ))}
-            </LiquidGlassCard>
-          </div>
-        )}
-      </div>
+                <span style={{
+                  flexShrink: 0, fontWeight: 800, fontSize: 13, color: accuracyColor(stat.accuracy, pt),
+                  background: `${accuracyColor(stat.accuracy, pt)}22`, borderRadius: 999, padding: '3px 11px'
+                }}>{stat.accuracy}%</span>
+                <Button dark={dark} variant="solid" size="sm" color={MCQ_ACCENT} onClick={() => onStartQuiz('practice', null, lesson.id)} style={{ flexShrink: 0 }}>
+                  Practice
+                </Button>
+              </div>
+            ))}
+          </LiquidGlassCard>
+        </div>
+      )}
 
       <div style={{ display: 'flex', justifyContent: 'center', marginTop: 24 }}>
         <PulseGlassRow dark={dark} radius={999} hoverTint={hoverTint} onClick={() => navigate('/review')}>

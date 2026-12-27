@@ -28,6 +28,8 @@ interface SubjectDeckProps {
   onSelect: (id: string | null) => void
   // Lets a tap on the chosen sphere unchoose it.
   allowDeselect?: boolean
+  // Card shown between the orbit and the sheet; stays when no subject is chosen.
+  middle?: ReactNode
   // Button shown at the top of the sheet (for example "Practice All").
   action?: ReactNode
   // Lesson cards of the chosen subject.
@@ -146,8 +148,8 @@ function Orb({ dark, subject, index, count, selected, dragging, position, radius
   )
 }
 
-// Subjects on a draggable orbit, with a sheet of the chosen subject's lessons underneath.
-export default function SubjectDeck({ dark, subjects, activeId, onSelect, allowDeselect = false, action, children }: SubjectDeckProps) {
+// Subjects on a draggable orbit, an optional card, then a sheet of the chosen subject's lessons underneath.
+export default function SubjectDeck({ dark, subjects, activeId, onSelect, allowDeselect = false, middle, action, children }: SubjectDeckProps) {
   const pt = getPulseTheme(dark)
   const reduced = usePrefersReducedMotion()
   const count = subjects.length
@@ -329,6 +331,8 @@ export default function SubjectDeck({ dark, subjects, activeId, onSelect, allowD
           />
         ))}
       </div>
+
+      {middle && <div style={{ marginBottom: 16 }}>{middle}</div>}
 
       {active && (
         <LiquidGlassCard dark={dark} delay={0} style={{ padding: 12, borderTop: `2px solid ${active.color}` }}>

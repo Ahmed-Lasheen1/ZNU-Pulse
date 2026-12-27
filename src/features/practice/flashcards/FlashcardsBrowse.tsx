@@ -52,7 +52,7 @@ interface FlashcardsBrowseProps {
 
 const PAGE_MAX_WIDTH = 900
 
-// Flashcards browse page: page header, module name, stage tabs, subjects with their lessons, then the due-today card.
+// Flashcards browse page: page header, module name, stage tabs, subject orbit, due-today card and lessons.
 export default function FlashcardsBrowse({
   dark, mod, signedIn, loading, loadError, progressLoaded, stages, activeStage, onSelectStage,
   groups, totalCards, dueTotal, dueLessons, onStartDue, onStartSubject, onStartLesson,
@@ -67,6 +67,26 @@ export default function FlashcardsBrowse({
   )
   const accentText = adaptColor(FLASHCARD_ACCENT, dark)
   const summary = totalCards > 0 ? `${plural(totalCards, 'card')} · ${plural(groups.length, 'subject')}` : undefined
+
+  // Card for every due card; null when nothing is due.
+  const dueCard = !loading && progressLoaded && dueTotal > 0 ? (
+    <ActionCard
+      dark={dark}
+      accent={FLASHCARD_ACCENT}
+      icon={<FlashcardIcon color={accentText} size={28} />}
+      title="Due Today"
+      subtitle={
+        <div style={{ ...pulseType.small, color: pt.textMuted }}>
+          {plural(dueTotal, 'card')} · {plural(dueLessons, 'lesson')}
+        </div>
+      }
+      action={
+        <Button dark={dark} variant="solid" size="md" color={FLASHCARD_ACCENT} onClick={onStartDue} style={{ flexShrink: 0 }}>
+          Start →
+        </Button>
+      }
+    />
+  ) : null
 
   return (
     <PageShell dark={dark} backFallback={modulePath(mod)} maxWidth={PAGE_MAX_WIDTH}>
@@ -95,6 +115,7 @@ export default function FlashcardsBrowse({
             activeId={activeGroup?.subject.id ?? null}
             onSelect={chooseSubject}
             allowDeselect
+            middle={dueCard}
             subjects={groups.map(({ subject, total, toStudy }) => ({
               id: subject.id,
               name: subject.name,
@@ -136,27 +157,6 @@ export default function FlashcardsBrowse({
           <EmptyState dark={dark} icon={<EmptyBoxIcon color={pt.sub} size={16} />} message="No flashcards here yet" />
         )}
       </div>
-      {!loading && progressLoaded && dueTotal > 0 && (
-        <div style={{ marginTop: 32 }}>
-          <ActionCard
-            dark={dark}
-            accent={FLASHCARD_ACCENT}
-            icon={<FlashcardIcon color={accentText} size={28} />}
-            title="Due Today"
-            subtitle={
-              <div style={{ ...pulseType.small, color: pt.textMuted }}>
-                {plural(dueTotal, 'card')} · {plural(dueLessons, 'lesson')}
-              </div>
-            }
-            action={
-              <Button dark={dark} variant="solid" size="md" color={FLASHCARD_ACCENT} onClick={onStartDue} style={{ flexShrink: 0 }}>
-                Start →
-              </Button>
-            }
-          />
-        </div>
-      )}
-
       {!signedIn && (
         <div style={{ marginTop: 16 }}>
           <InfoNotice dark={dark} marginBottom={0}>
