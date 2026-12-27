@@ -6,7 +6,7 @@ import { PRESS_TOUCH_DELAY_MS } from '@/shared/theme/tokens'
 import LiquidGlassCard from '@/shared/ui/glass/liquid-glass-card'
 import PulseGlassRow from '@/shared/ui/glass/PulseGlassRow'
 import { useLiquidPress, LiquidPressLens, pressClassName } from '@/shared/ui/glass/liquidPress'
-import { ModuleIcon } from '@/shared/icons/medicalIcons'
+import { ModuleIcon, NotesIcon } from '@/shared/icons/medicalIcons'
 import { BookIcon } from '@/shared/icons/tool-icons'
 import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion'
 
@@ -355,5 +355,25 @@ export function DeckRow({ dark, onClick, children }: { dark: boolean; onClick: (
         {children}
       </div>
     </PulseGlassRow>
+  )
+}
+
+// Full-width summary row in its subject's or module's color, used above and inside the sheet.
+export function SummaryRow({ dark, title, color, onOpen }: { dark: boolean; title: string; color: string; onOpen: () => void }) {
+  const pt = getPulseTheme(dark)
+  const textColor = adaptColor(color, dark)
+  return (
+    <div className="deck-wide">
+      <PulseGlassRow dark={dark} radius={12} onClick={onOpen}>
+        <div style={{
+          display: 'flex', alignItems: 'center', gap: 10, padding: '14px 16px', borderRadius: 12,
+          background: `linear-gradient(90deg, ${color}30, ${color}08)`, borderLeft: `4px solid ${color}`,
+        }}>
+          <NotesIcon color={textColor} size={20} />
+          <span dir="auto" style={{ flex: 1, minWidth: 0, color: pt.textPrimary, fontSize: 14, fontWeight: 800, overflowWrap: 'anywhere' }}>{title}</span>
+          <span style={{ color: textColor, fontSize: 12, fontWeight: 800, whiteSpace: 'nowrap' }}>Open →</span>
+        </div>
+      </PulseGlassRow>
+    </div>
   )
 }

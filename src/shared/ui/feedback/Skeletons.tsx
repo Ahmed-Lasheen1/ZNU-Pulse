@@ -476,21 +476,20 @@ export function PageIntroSkeleton({ subtitle = true, paddingBottom = 24 }: { sub
   )
 }
 
-// Matches the module header (icon and name) of the module and summaries pages.
-export function ModuleHeaderSkeleton({ compact = false }: { compact?: boolean }) {
-  const icon = compact ? 44 : 52
+// Matches the module header (icon and name) of the module page.
+export function ModuleHeaderSkeleton() {
   return (
-    <SkeletonDecor style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: compact ? '10px 0 30px' : '20px 0 30px' }}>
-      <div style={{ marginBottom: compact ? 8 : 10 }}><Skeleton w={icon} h={icon} r={14} /></div>
-      <Line lh={compact ? 27.6 : 29.9}><Skeleton w={compact ? 170 : 190} h={compact ? 20 : 22} /></Line>
+    <SkeletonDecor style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '20px 0 30px' }}>
+      <div style={{ marginBottom: 10 }}><Skeleton w={52} h={52} r={14} /></div>
+      <Line lh={29.9}><Skeleton w={190} h={22} /></Line>
     </SkeletonDecor>
   )
 }
 
-// Matches the "icon and module name" row above the MCQ and flashcards tabs.
+// Matches ModuleNameRow: the centered module icon and name under a page header.
 export function ModuleNameRowSkeleton() {
   return (
-    <SkeletonDecor style={{ display: 'flex', alignItems: 'center', gap: 8, height: 20, marginBottom: 16 }}>
+    <SkeletonDecor style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, height: 20, marginBottom: 16 }}>
       <Skeleton w={18} h={18} r={5} />
       <Skeleton w={120} h={13} />
     </SkeletonDecor>

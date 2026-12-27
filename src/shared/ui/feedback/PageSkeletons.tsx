@@ -17,19 +17,19 @@ const glassCard: CSSProperties = {
   background: 'rgba(255,255,255,0.14)', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.28)', borderRadius: 18,
 }
 
-// Body of the summaries page while loading: module header, stage and subject tabs, summary rows.
+// Body of the summaries page while loading: page header, module name, stage tabs, summary rows.
 export function SummariesBodySkeleton() {
   return (
     <>
-      <ModuleHeaderSkeleton compact />
+      <PageIntroSkeleton paddingBottom={16} />
+      <ModuleNameRowSkeleton />
       <TabRowSkeleton widths={[72, 104, 92]} center large />
-      <TabRowSkeleton widths={[110, 120]} center marginBottom={20} />
       <SummaryListSkeleton />
     </>
   )
 }
 
-// Body of the flashcards page while loading: intro, module name, stage tabs, subject rows.
+// Body of the flashcards page while loading: page header, module name, stage tabs, subject rows.
 export function FlashcardsBodySkeleton() {
   return (
     <>
@@ -203,18 +203,17 @@ export function FlashcardsPageSkeleton({ dark }: PageSkeletonProps) {
   )
 }
 
-// MCQ page: intro, review button, module name, stage tabs, mock exam card, subject rows.
+// MCQ page: page header, module name, stage tabs, subject rows, mock exam card.
 export function McqPageSkeleton({ dark }: PageSkeletonProps) {
   return (
     <PageShell dark={dark} backFallback="/" maxWidth={900}>
       <PageIntroSkeleton paddingBottom={16} />
-      <SkeletonDecor style={{ display: 'flex', justifyContent: 'center', marginBottom: 16 }}>
-        <Skeleton w={210} h={36} r={999} />
-      </SkeletonDecor>
       <ModuleNameRowSkeleton />
       <TabRowSkeleton widths={[72, 104, 92]} center large />
-      <ActionCardSkeleton withTabs />
       <CardRowsSkeleton count={3} label="Loading subjects" />
+      <div style={{ marginTop: 32 }}>
+        <ActionCardSkeleton withTabs />
+      </div>
     </PageShell>
   )
 }

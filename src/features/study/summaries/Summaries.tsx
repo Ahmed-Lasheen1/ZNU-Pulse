@@ -1,17 +1,17 @@
 import { useState, useEffect, useRef } from 'react'
 import { useLocation } from 'react-router-dom'
-import { getPulseTheme, pulseType } from '@/shared/theme/premiumTheme'
-import { adaptColor } from '@/shared/theme/adaptColor'
-import { ON_ACCENT } from '@/shared/theme/tokens'
+import { getPulseTheme } from '@/shared/theme/premiumTheme'
 import ErrorBanner from '@/shared/ui/feedback/ErrorBanner'
 import SummaryOverlay from '@/features/study/summaries/SummaryOverlay'
-import LiquidGlassCard from '@/shared/ui/glass/liquid-glass-card'
 import PageShell from '@/shared/ui/layout/PageShell'
+import PageIntro, { ModuleNameRow } from '@/shared/ui/layout/PageIntro'
+import SubjectDeck, { SummaryRow } from '@/shared/ui/layout/SubjectDeck'
 import ModuleFallbackPage from '@/shared/ui/layout/ModuleFallbackPage'
-import TabRow, { StageTabRow } from '@/shared/ui/controls/TabRow'
+import { StageTabRow } from '@/shared/ui/controls/TabRow'
 import SkeletonSwap from '@/shared/ui/motion/SkeletonSwap'
 import { SummaryListSkeleton, TabRowSkeleton } from '@/shared/ui/feedback/Skeletons'
 import { SummariesBodySkeleton } from '@/shared/ui/feedback/PageSkeletons'
+import { NotesIcon } from '@/shared/icons/medicalIcons'
 import EmptyState from '@/shared/ui/feedback/EmptyState'
 import { useModules } from '@/core/contexts'
 import { resolveModule, modulePath } from '@/services/content/modules'
@@ -24,7 +24,6 @@ import { useHistoryOverlay } from '@/shared/hooks/useHistoryOverlay'
 import { useRememberedChoice, useRememberedFilter } from '@/shared/hooks/useRememberedChoice'
 import { useGoBack } from '@/shared/hooks/useGoBack'
 import { getPreviewUrl } from '@/shared/utils/embedUrl'
-import { ModuleIcon, NotesIcon } from '@/shared/icons/medicalIcons'
 import { ConstructionIcon } from '@/shared/icons/tool-icons'
 
 interface SummaryModule {
@@ -33,17 +32,19 @@ interface SummaryModule {
 interface Summary {
   id: string; title: string; url: string; module_id: string; subject_id?: string | null; lesson_id?: string | null; stages?: string[]
 }
-interface SummarySubject { id: string; module_id: string; name: string }
+interface SummarySubject { id: string; module_id: string; name: string; icon?: string | null; color?: string | null }
 interface ExamStage { value: string; title: string; emoji?: string; Icon?: (p: { color: string; size?: number }) => JSX.Element; color: string }
 
 const PAGE_MAX_WIDTH = 900
 
-// Summaries of one module: stage and subject filters, the list, and the full-screen viewer.
+// "1 summary" / "N summaries" label.
+const summaryCount = (n: number) => `${n} ${n === 1 ? 'summary' : 'summaries'}`
+
+// Summaries of one module: page header, module name, stage tabs, subject orbit with its summaries, and the full-screen viewer.
 function ModuleSummaries({ mod, dark, initialStage, initialSummaryId }: {
   mod: SummaryModule; dark: boolean; initialStage?: string; initialSummaryId?: string
 }) {
   const pt = getPulseTheme(dark)
-  const modColor = adaptColor(mod.color, dark)
   const goBack = useGoBack(modulePath(mod))
   const { search } = useLocation()
   const [summaries, setSummaries] = useState<Summary[]>([])
@@ -53,7 +54,7 @@ function ModuleSummaries({ mod, dark, initialStage, initialSummaryId }: {
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(false)
   const [activeStage, setActiveStage] = useState(initialStage || 'all')
-  const [savedSubject, chooseSubject] = useRememberedChoice(`filter_subject_summaries_${mod.id}`)
+  const [savedSubject, chooseSubject] = useRememberedChoice(`study_subject_${mod.id}`)
   const [stages, setStages] = useState<ExamStage[]>([])
   const [subjects, setSubjects] = useState<SummarySubject[]>([])
   const [subjectsLoaded, setSubjectsLoaded] = useState(false)
@@ -118,8 +119,6 @@ function ModuleSummaries({ mod, dark, initialStage, initialSummaryId }: {
 
   const stagesWithSummaries = new Set(summaries.flatMap(s => stagesOf(s, lessonStageMap)))
   const visibleStages = stages.filter(s => stagesWithSummaries.has(s.value))
-  // The remembered subject, or 'all' when it is not one of this module's subjects.
-  const activeSubject = subjects.find(s => s.id === savedSubject)?.id ?? 'all'
 
   // Remembers the chosen stage; a link with a query keeps its own view.
   const chooseStage = useRememberedFilter(
@@ -136,22 +135,34 @@ function ModuleSummaries({ mod, dark, initialStage, initialSummaryId }: {
     <SummaryOverlay dark={dark} onBack={closeSummary} title={selected.title} url={getPreviewUrl(selected.url)} />
   )
 
-  const filtered = summaries.filter(s =>
-    inStage(s, activeStage, lessonStageMap) &&
-    (activeSubject === 'all' || s.subject_id === activeSubject)
-  )
+  // Summaries of the chosen stage, split into module-wide ones and those of each subject.
+  const filtered = summaries.filter(s => inStage(s, activeStage, lessonStageMap))
+  const ready = !loading && subjectsLoaded
+  const moduleSummaries = filtered.filter(s => !subjects.some(sub => sub.id === s.subject_id))
+  const groups = subjects
+    .map(sub => ({ sub, items: filtered.filter(s => s.subject_id === sub.id) }))
+    .filter(g => g.items.length > 0)
+  // The remembered subject ('' means none), or the first one.
+  const active = savedSubject === '' ? undefined : groups.find(g => g.sub.id === savedSubject) ?? groups[0]
+
+  // Opens a summary chosen from the list.
+  function openSummary(summary: Summary) {
+    setLinkedOpen(false)
+    setSelected(summary)
+  }
 
   return (
     <PageShell dark={dark} backFallback={modulePath(mod)} maxWidth={PAGE_MAX_WIDTH}>
-      <div style={{ textAlign: 'center', padding: '10px 0 24px' }}>
-        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 8 }}>
-          <ModuleIcon value={mod.icon} size={44} color={modColor} />
-        </div>
-        <h1 style={{
-          ...pulseType.pageTitle, fontSize: 24, color: modColor, marginBottom: 6,
-          wordBreak: 'break-word', overflowWrap: 'anywhere'
-        }}>{mod.name}</h1>
-      </div>
+      <PageIntro
+        dark={dark}
+        emoji={<NotesIcon color={pt.success} size={40} />}
+        title="Summaries"
+        // A blank line holds the subtitle's height while loading.
+        subtitle={ready ? summaryCount(summaries.length) : '\u00a0'}
+        paddingBottom={16}
+      />
+
+      <ModuleNameRow dark={dark} module={mod} />
 
       {loadError && <ErrorBanner />}
 
@@ -160,56 +171,35 @@ function ModuleSummaries({ mod, dark, initialStage, initialSummaryId }: {
         <StageTabRow stages={visibleStages} active={activeStage} onSelect={chooseStage} dark={dark} />
       )}
 
-      {!subjectsLoaded && <TabRowSkeleton widths={[110, 120]} center marginBottom={20} />}
-      {subjects.length > 0 && (
-        <TabRow
-          items={subjects.map(sub => ({ value: sub.id, label: sub.name }))}
-          active={activeSubject === 'all' ? null : activeSubject}
-          onSelect={chooseSubject}
-          dark={dark}
-          accentColor={mod.color}
-          allowDeselect
-          ariaLabel="Subject"
-          style={{ justifyContent: 'center', marginBottom: 20 }}
-        />
-      )}
-
-      <SkeletonSwap loading={loading} skeleton={<SummaryListSkeleton />}>
-        {filtered.length === 0 && (
+      <SkeletonSwap loading={!ready} skeleton={<SummaryListSkeleton />}>
+        {ready && filtered.length === 0 && (
           <EmptyState dark={dark} icon={<ConstructionIcon color={pt.sub} size={14} />} message="No summaries here yet" />
         )}
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          {filtered.map((sum, i) => (
-            <LiquidGlassCard
-              key={sum.id} dark={dark} delay={i * 70}
-              onClick={() => { setLinkedOpen(false); setSelected(sum) }}
-              style={{
-                padding: 'clamp(14px, 3vw, 18px) clamp(14px, 3vw, 22px)',
-                display: 'flex', alignItems: 'center', gap: 12,
-              }}
-            >
-              <div style={{
-                width: 40, height: 40, borderRadius: 12, flexShrink: 0,
-                background: `${modColor}20`, border: `1px solid ${modColor}40`,
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-              }}>
-                <NotesIcon color={modColor} size={20} />
-              </div>
-              <div style={{ minWidth: 0, flex: 1 }}>
-                <div style={{
-                  ...pulseType.cardTitle, color: pt.textPrimary, fontSize: 15,
-                  display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2,
-                  overflow: 'hidden', wordBreak: 'break-word', overflowWrap: 'anywhere',
-                }}>{sum.title}</div>
-                <div style={{ ...pulseType.small, color: pt.textMuted, marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{mod.name}</div>
-              </div>
-              <div style={{
-                background: mod.color, color: ON_ACCENT, borderRadius: 999,
-                padding: '6px 14px', fontSize: 12, fontWeight: 700, flexShrink: 0, whiteSpace: 'nowrap',
-              }}>Open →</div>
-            </LiquidGlassCard>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          {ready && moduleSummaries.map(s => (
+            <SummaryRow key={s.id} dark={dark} title={s.title} color={mod.color} onOpen={() => openSummary(s)} />
           ))}
+          {ready && groups.length > 0 && (
+            <SubjectDeck
+              dark={dark}
+              activeId={active?.sub.id ?? null}
+              onSelect={chooseSubject}
+              allowDeselect
+              subjects={groups.map(({ sub }) => ({
+                id: sub.id, name: sub.name, icon: sub.icon, color: sub.color || mod.color, done: 0, total: 0,
+              }))}
+              action={active && (
+                <span style={{ color: pt.textMuted, fontSize: 11.5, flexShrink: 0 }}>
+                  {summaryCount(active.items.length)}
+                </span>
+              )}
+            >
+              {active?.items.map(s => (
+                <SummaryRow key={s.id} dark={dark} title={s.title} color={active.sub.color || mod.color} onOpen={() => openSummary(s)} />
+              ))}
+            </SubjectDeck>
+          )}
         </div>
       </SkeletonSwap>
     </PageShell>

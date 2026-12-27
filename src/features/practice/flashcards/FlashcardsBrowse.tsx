@@ -9,9 +9,8 @@ import { StageTabRow } from '@/shared/ui/controls/TabRow'
 import ActionCard from '@/shared/ui/layout/ActionCard'
 import SubjectDeck, { DeckRow } from '@/shared/ui/layout/SubjectDeck'
 import PageShell from '@/shared/ui/layout/PageShell'
-import PageIntro from '@/shared/ui/layout/PageIntro'
+import PageIntro, { ModuleNameRow } from '@/shared/ui/layout/PageIntro'
 import { CardRowsSkeleton, TabRowSkeleton } from '@/shared/ui/feedback/Skeletons'
-import { ModuleIcon } from '@/shared/icons/medicalIcons'
 import { FlashcardIcon } from '@/shared/icons/FlashcardIcon'
 import { EmptyBoxIcon } from '@/shared/icons/tool-icons'
 import { FLASHCARD_ACCENT } from '@/shared/theme/accents'
@@ -53,7 +52,7 @@ interface FlashcardsBrowseProps {
 
 const PAGE_MAX_WIDTH = 900
 
-// Flashcards browse page: stage tabs, due-today card and subjects with their lessons.
+// Flashcards browse page: page header, module name, stage tabs, subjects with their lessons, then the due-today card.
 export default function FlashcardsBrowse({
   dark, mod, signedIn, loading, loadError, progressLoaded, stages, activeStage, onSelectStage,
   groups, totalCards, dueTotal, dueLessons, onStartDue, onStartSubject, onStartLesson,
@@ -67,13 +66,10 @@ export default function FlashcardsBrowse({
     `stage_${mod.id}`, activeStage, loading ? [] : stages.map(s => s.value), onSelectStage, !search,
   )
   const accentText = adaptColor(FLASHCARD_ACCENT, dark)
-  const modColor = adaptColor(mod.color, dark)
   const summary = totalCards > 0 ? `${plural(totalCards, 'card')} · ${plural(groups.length, 'subject')}` : undefined
 
   return (
     <PageShell dark={dark} backFallback={modulePath(mod)} maxWidth={PAGE_MAX_WIDTH}>
-      {loadError && <ErrorBanner />}
-
       <PageIntro
         dark={dark}
         emoji={<FlashcardIcon color={accentText} size={40} />}
@@ -83,43 +79,13 @@ export default function FlashcardsBrowse({
         paddingBottom={16}
       />
 
-      {!signedIn && (
-        <InfoNotice dark={dark} marginBottom={16}>
-          Your progress is saved on this device only. Sign in to keep it across devices.
-        </InfoNotice>
-      )}
+      <ModuleNameRow dark={dark} module={mod} />
 
-      <div style={{
-        display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16,
-        color: modColor, fontWeight: 700, fontSize: 14,
-      }}>
-        <ModuleIcon value={mod.icon} size={18} color={modColor} /> {mod.name}
-      </div>
+      {loadError && <ErrorBanner />}
 
       {loading && <TabRowSkeleton widths={[72, 104, 92]} center large />}
       {!loading && stages.length > 0 && (
         <StageTabRow stages={stages} active={activeStage} onSelect={chooseStage} dark={dark} />
-      )}
-
-      {!loading && progressLoaded && dueTotal > 0 && (
-        <div style={{ marginBottom: 32 }}>
-          <ActionCard
-            dark={dark}
-            accent={FLASHCARD_ACCENT}
-            icon={<FlashcardIcon color={accentText} size={28} />}
-            title="Due Today"
-            subtitle={
-              <div style={{ ...pulseType.small, color: pt.textMuted }}>
-                {plural(dueTotal, 'card')} · {plural(dueLessons, 'lesson')}
-              </div>
-            }
-            action={
-              <Button dark={dark} variant="solid" size="md" color={FLASHCARD_ACCENT} onClick={onStartDue} style={{ flexShrink: 0 }}>
-                Start →
-              </Button>
-            }
-          />
-        </div>
       )}
 
       <div>
@@ -170,6 +136,34 @@ export default function FlashcardsBrowse({
           <EmptyState dark={dark} icon={<EmptyBoxIcon color={pt.sub} size={16} />} message="No flashcards here yet" />
         )}
       </div>
+      {!loading && progressLoaded && dueTotal > 0 && (
+        <div style={{ marginTop: 32 }}>
+          <ActionCard
+            dark={dark}
+            accent={FLASHCARD_ACCENT}
+            icon={<FlashcardIcon color={accentText} size={28} />}
+            title="Due Today"
+            subtitle={
+              <div style={{ ...pulseType.small, color: pt.textMuted }}>
+                {plural(dueTotal, 'card')} · {plural(dueLessons, 'lesson')}
+              </div>
+            }
+            action={
+              <Button dark={dark} variant="solid" size="md" color={FLASHCARD_ACCENT} onClick={onStartDue} style={{ flexShrink: 0 }}>
+                Start →
+              </Button>
+            }
+          />
+        </div>
+      )}
+
+      {!signedIn && (
+        <div style={{ marginTop: 16 }}>
+          <InfoNotice dark={dark} marginBottom={0}>
+            Your progress is saved on this device only. Sign in to keep it across devices.
+          </InfoNotice>
+        </div>
+      )}
     </PageShell>
   )
 }

@@ -6,7 +6,7 @@ import { ModuleIcon, NotesIcon, ExamIcon } from '@/shared/icons/medicalIcons'
 import { FlashcardIcon } from '@/shared/icons/FlashcardIcon'
 import Button from '@/shared/ui/controls/Button'
 import Checkbox from '@/shared/ui/controls/Checkbox'
-import SubjectDeck from '@/shared/ui/layout/SubjectDeck'
+import SubjectDeck, { SummaryRow } from '@/shared/ui/layout/SubjectDeck'
 import PulseGlassRow from '@/shared/ui/glass/PulseGlassRow'
 import { MCQ_ACCENT, FLASHCARD_ACCENT } from '@/shared/theme/accents'
 import { accuracyColor } from '@/shared/utils/accuracy'
@@ -61,26 +61,6 @@ interface StudyByLessonSectionProps {
 
 // Builds the storage key of a module's ticked lessons.
 const doneKey = (moduleId: string) => `module_lessons_done_${moduleId}`
-
-// Full-width row for a summary that belongs to no lesson, in its subject's or module's color.
-function SummaryRow({ dark, title, color, onOpen }: { dark: boolean; title: string; color: string; onOpen: () => void }) {
-  const pt = getPulseTheme(dark)
-  const textColor = adaptColor(color, dark)
-  return (
-    <div className="deck-wide">
-      <PulseGlassRow dark={dark} radius={12} onClick={onOpen}>
-        <div style={{
-          display: 'flex', alignItems: 'center', gap: 10, padding: '14px 16px', borderRadius: 12,
-          background: `linear-gradient(90deg, ${color}30, ${color}08)`, borderLeft: `4px solid ${color}`,
-        }}>
-          <NotesIcon color={textColor} size={20} />
-          <span dir="auto" style={{ flex: 1, minWidth: 0, color: pt.textPrimary, fontSize: 14, fontWeight: 800, overflowWrap: 'anywhere' }}>{title}</span>
-          <span style={{ color: textColor, fontSize: 12, fontWeight: 800, whiteSpace: 'nowrap' }}>Open →</span>
-        </div>
-      </PulseGlassRow>
-    </div>
-  )
-}
 
 // Module summaries, then the subject orbit with the chosen subject's lessons.
 export default function StudyByLessonSection({
