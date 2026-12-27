@@ -8,7 +8,8 @@ import Button from '@/shared/ui/controls/Button'
 import TabRow from '@/shared/ui/controls/TabRow'
 import ActionCard from '@/shared/ui/layout/ActionCard'
 import SectionHeader from '@/shared/ui/layout/SectionHeader'
-import SubjectAccordion, { AccordionRow } from '@/shared/ui/layout/SubjectAccordion'
+import { AccordionRow } from '@/shared/ui/layout/SubjectAccordion'
+import SubjectDeck from '@/shared/ui/layout/SubjectDeck'
 import PageShell from '@/shared/ui/layout/PageShell'
 import PageIntro from '@/shared/ui/layout/PageIntro'
 import { CardRowsSkeleton, TabRowSkeleton } from '@/shared/ui/feedback/Skeletons'
@@ -59,8 +60,9 @@ export default function FlashcardsBrowse({
   groups, totalCards, dueTotal, dueLessons, onStartDue, onStartSubject, onStartLesson,
 }: FlashcardsBrowseProps) {
   const pt = getPulseTheme(dark)
-  const [expandedSubjectId, setExpandedSubjectId] = useState<string | null>(null)
-  const singleSubject = groups.length === 1
+  const [selectedSubjectId, setSelectedSubjectId] = useState<string | null>(null)
+  // The chosen subject, or the first one.
+  const activeGroup = groups.find(g => g.subject.id === selectedSubjectId) ?? groups[0]
   const accentText = adaptColor(FLASHCARD_ACCENT, dark)
   const modColor = adaptColor(mod.color, dark)
   const summary = totalCards > 0 ? `${plural(totalCards, 'card')} · ${plural(groups.length, 'subject')}` : undefined
@@ -128,36 +130,36 @@ export default function FlashcardsBrowse({
       )}
 
       <SectionHeader as="h3">Study by Subject</SectionHeader>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        {!loading && groups.map(({ subject, rows, total, due }, i) => (
-          <SubjectAccordion
-            key={subject.id}
+      <div>
+        {!loading && activeGroup && (
+          <SubjectDeck
             dark={dark}
-            id={`flashcard-subject-${subject.id}`}
-            label={`${subject.name} lessons`}
-            delay={i * 70}
-            icon={<ModuleIcon value={subject.icon} size={18} color={adaptColor(subject.color || FLASHCARD_ACCENT, dark)} />}
-            title={subject.name}
-            subtitle={
-              <>
-                {plural(total, 'card')}
-                {due > 0 && <span style={{ color: accentText }}> · {due} due</span>}
-              </>
-            }
+            activeId={activeGroup.subject.id}
+            onSelect={setSelectedSubjectId}
+            subjects={groups.map(({ subject, total, toStudy }) => ({
+              id: subject.id,
+              name: subject.name,
+              icon: subject.icon,
+              color: subject.color || FLASHCARD_ACCENT,
+              done: progressLoaded ? total - toStudy : 0,
+              total,
+            }))}
             action={
-              <Button dark={dark} variant="solid" size="sm" color={FLASHCARD_ACCENT} onClick={() => onStartSubject(subject.id)} style={{ flexShrink: 0 }}>
-                Study All
-              </Button>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
+                <span style={{ color: pt.textMuted, fontSize: 11.5, textAlign: 'right' }}>
+                  {plural(activeGroup.total, 'card')}
+                  {activeGroup.due > 0 && <span style={{ color: accentText }}><br />{activeGroup.due} due</span>}
+                </span>
+                <Button dark={dark} variant="solid" size="sm" color={FLASHCARD_ACCENT} onClick={() => onStartSubject(activeGroup.subject.id)} style={{ flexShrink: 0 }}>
+                  Study All
+                </Button>
+              </div>
             }
-            expanded={expandedSubjectId === subject.id}
-            forceOpen={singleSubject}
-            hasPanel={rows.length > 1}
-            onToggle={() => setExpandedSubjectId(prev => prev === subject.id ? null : subject.id)}
           >
-            {rows.map(({ lesson, total: lessonTotal, toStudy }) => (
+            {activeGroup.rows.map(({ lesson, total: lessonTotal, toStudy }) => (
               <AccordionRow key={lesson.id} dark={dark} onClick={() => onStartLesson(lesson.id)}>
                 <span style={{ minWidth: 0 }}>
-                  <div style={{ color: pt.textPrimary, fontSize: 13, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{lesson.title}</div>
+                  <div style={{ color: pt.textPrimary, fontSize: 13, fontWeight: 600, overflowWrap: 'anywhere' }}>{lesson.title}</div>
                   <div style={{ color: pt.textMuted, fontSize: 11, marginTop: 1 }}>{plural(lessonTotal, 'card')}</div>
                 </span>
                 <span style={{
@@ -168,8 +170,8 @@ export default function FlashcardsBrowse({
                 }}>{toStudy > 0 ? `${toStudy} to study` : 'Review anyway'}</span>
               </AccordionRow>
             ))}
-          </SubjectAccordion>
-        ))}
+          </SubjectDeck>
+        )}
         {loading && <CardRowsSkeleton count={3} label="Loading flashcards" />}
         {!loading && groups.length === 0 && !loadError && (
           <EmptyState dark={dark} icon={<EmptyBoxIcon color={pt.sub} size={16} />} message="No flashcards here yet" />

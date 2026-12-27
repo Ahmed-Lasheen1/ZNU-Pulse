@@ -10,7 +10,8 @@ import Button from '@/shared/ui/controls/Button'
 import TabRow from '@/shared/ui/controls/TabRow'
 import ActionCard from '@/shared/ui/layout/ActionCard'
 import SectionHeader from '@/shared/ui/layout/SectionHeader'
-import SubjectAccordion, { AccordionRow } from '@/shared/ui/layout/SubjectAccordion'
+import { AccordionRow } from '@/shared/ui/layout/SubjectAccordion'
+import SubjectDeck from '@/shared/ui/layout/SubjectDeck'
 import LiquidGlassCard from '@/shared/ui/glass/liquid-glass-card'
 import PageShell from '@/shared/ui/layout/PageShell'
 import PageIntro from '@/shared/ui/layout/PageIntro'
@@ -146,7 +147,7 @@ export default function MCQBrowse({
   const pt = getPulseTheme(dark)
   const navigate = useNavigate()
   const hoverTint = glassHoverTint(dark)
-  const [expandedSubjectId, setExpandedSubjectId] = useState<string | null>(null)
+  const [selectedSubjectId, setSelectedSubjectId] = useState<string | null>(null)
   const lessonAccuracy = useWeakSpots(questions)
   const { titles: stageTitles } = useLessonStages()
 
@@ -181,6 +182,9 @@ export default function MCQBrowse({
     })
     .filter(r => !stageActive || r.count > 0 || r.lessonRows.length > 0)
 
+  // The chosen subject, or the first one.
+  const activeRow = subjectRows.find(r => r.sub.id === selectedSubjectId) ?? subjectRows[0]
+
   // Lessons of the current view that have practice questions and an accuracy below the weak-spot line, weakest first.
   const weakSpots = subjectRows
     .flatMap(({ sub, lessonRows }) => lessonRows
@@ -213,8 +217,6 @@ export default function MCQBrowse({
   const mockHidden = stageActive && (loading || simulatorLoading || simulatorShown)
   // Inside a stage it is not yet known whether the mock or the simulator card will show.
   const cardPending = stageActive && (loading || simulatorLoading)
-
-  const singleSubject = subjectRows.length === 1
 
   const resumeStage = resumeData?.quizConfig?.stage || resumeData?.quizConfig?.simulatorStage
   const resumeStageTitle = resumeStage && resumeData.activeModule === activeModuleObj?.id
@@ -377,42 +379,43 @@ export default function MCQBrowse({
       )}
 
       <SectionHeader as="h3">Practice by Subject</SectionHeader>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        {!loading && subjectRows.map(({ sub, count, lessonRows }, i) => (
-          <SubjectAccordion
-            key={sub.id}
+      <div>
+        {!loading && activeRow && (
+          <SubjectDeck
             dark={dark}
-            id={`subject-lessons-${sub.id}`}
-            label={`${sub.name} lessons`}
-            delay={i * 70}
-            icon={<ModuleIcon value={sub.icon} size={18} color={adaptColor(sub.color || tabAccentColor, dark)} />}
-            title={sub.name}
-            subtitle={
-              <>
-                {countLabel(count)}
-                {count > QUIZ_MAX_QUESTIONS && (
-                  <span style={{ color: pt.faint }}> · quiz uses {QUIZ_MAX_QUESTIONS}</span>
-                )}
-              </>
-            }
+            activeId={activeRow.sub.id}
+            onSelect={setSelectedSubjectId}
+            subjects={subjectRows.map(({ sub, lessonRows }) => {
+              const practicable = lessonRows.filter(r => r.count > 0)
+              return {
+                id: sub.id,
+                name: sub.name,
+                icon: sub.icon,
+                color: sub.color || tabAccentColor,
+                done: practicable.filter(r => lessonAccuracy[r.lesson.id]).length,
+                total: practicable.length,
+              }
+            })}
             action={
-              <Button dark={dark} variant="solid" size="sm" color={MCQ_ACCENT} onClick={() => onStartQuiz('practice', sub.id, null)} style={{ flexShrink: 0 }}>
-                Practice All
-              </Button>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
+                <span style={{ color: pt.textMuted, fontSize: 11.5, textAlign: 'right' }}>
+                  {countLabel(activeRow.count)}
+                  {activeRow.count > QUIZ_MAX_QUESTIONS && <><br />quiz uses {QUIZ_MAX_QUESTIONS}</>}
+                </span>
+                <Button dark={dark} variant="solid" size="sm" color={MCQ_ACCENT} onClick={() => onStartQuiz('practice', activeRow.sub.id, null)} style={{ flexShrink: 0 }}>
+                  Practice All
+                </Button>
+              </div>
             }
-            expanded={expandedSubjectId === sub.id}
-            forceOpen={singleSubject}
-            hasPanel={lessonRows.length > 0}
-            onToggle={() => setExpandedSubjectId(prev => prev === sub.id ? null : sub.id)}
           >
-            {lessonRows.map(({ lesson, count: lessonQCount }) => (
+            {activeRow.lessonRows.map(({ lesson, count }) => (
               <AccordionRow key={lesson.id} dark={dark} onClick={() => onStartQuiz('practice', null, lesson.id)}>
-                <span style={{ color: pt.textPrimary, fontSize: 13, fontWeight: 600, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{lessonName(lesson)}</span>
-                <span style={{ color: pt.textMuted, fontSize: 11, flexShrink: 0 }}>{countLabel(lessonQCount)}</span>
+                <span style={{ color: pt.textPrimary, fontSize: 13, fontWeight: 600, minWidth: 0, overflowWrap: 'anywhere' }}>{lessonName(lesson)}</span>
+                <span style={{ color: pt.textMuted, fontSize: 11, flexShrink: 0 }}>{countLabel(count)}</span>
               </AccordionRow>
             ))}
-          </SubjectAccordion>
-        ))}
+          </SubjectDeck>
+        )}
         {loading && <CardRowsSkeleton count={3} label="Loading subjects" />}
         {subjectRows.length === 0 && !loading && (
           <EmptyState
