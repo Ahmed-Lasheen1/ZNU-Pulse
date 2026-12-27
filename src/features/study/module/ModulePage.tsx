@@ -4,7 +4,6 @@ import { getPulseTheme, pulseType, ON_BACKGROUND } from '@/shared/theme/premiumT
 import { adaptColor } from '@/shared/theme/adaptColor'
 import LiquidGlassCard from '@/shared/ui/glass/liquid-glass-card'
 import PageShell from '@/shared/ui/layout/PageShell'
-import SectionHeader from '@/shared/ui/layout/SectionHeader'
 import ModuleNotFoundState from '@/features/study/module/ModuleNotFoundState'
 import StudyMaterialsSection from '@/features/study/module/StudyMaterialsSection'
 import StudyByLessonSection from '@/features/study/module/StudyByLessonSection'
@@ -27,7 +26,6 @@ import { useHistoryOverlay } from '@/shared/hooks/useHistoryOverlay'
 import { useRememberedFilter } from '@/shared/hooks/useRememberedChoice'
 import { getPreviewUrl } from '@/shared/utils/embedUrl'
 import { ModuleIcon, ExamIcon, NotesIcon } from '@/shared/icons/medicalIcons'
-import { SmartSummariesIcon, PracticeIcon, TargetIcon } from '@/shared/icons/tool-icons'
 import { FlashcardIcon } from '@/shared/icons/FlashcardIcon'
 import { MCQ_ACCENT, FLASHCARD_ACCENT } from '@/shared/theme/accents'
 
@@ -41,7 +39,7 @@ interface ExamStage { value: string; title: string; emoji?: string; Icon?: (p: {
 interface ContentFacet { kind: 'file' | 'question' | 'summary' | 'flashcard'; item_type: string | null; lesson_id: string | null }
 interface SimulatorRow { stage: string; subject_id: string; question_count: number }
 
-// Module page at "/slug" or "/slug/stage": stage tabs, lessons, materials, simulator and study cards.
+// Module page at "/slug" or "/slug/stage": stage tabs, lessons with the simulator, materials and study cards.
 export default function ModulePage({ dark }: { dark: boolean }) {
   const pt = getPulseTheme(dark)
   const { moduleKey: moduleParam, stage: stagePathParam } = useParams()
@@ -304,25 +302,21 @@ export default function ModulePage({ dark }: { dark: boolean }) {
             lessonSummaries={lessonSummaries}
             looseSummaries={looseSummaries}
             onOpenSummary={setSelectedSummary}
+            middle={simulatorVisible && meta ? (
+              <SimulatorCard
+                dark={dark}
+                title={meta.title}
+                total={simStats.total}
+                subjectCount={simStats.subjects}
+                onStart={openSimulator}
+              />
+            ) : null}
           />
 
           {!summariesOnly && (
             <StudyMaterialsSection dark={dark} moduleKey={linkKey} presentFileTypes={presentFileTypes} driveUrl={driveUrl} />
           )}
         </>
-      )}
-
-      {simulatorVisible && meta && (
-        <div style={{ marginBottom: 32 }}>
-          <SectionHeader Icon={TargetIcon}>Exam Simulator</SectionHeader>
-          <SimulatorCard
-            dark={dark}
-            title={meta.title}
-            total={simStats.total}
-            subjectCount={simStats.subjects}
-            onStart={openSimulator}
-          />
-        </div>
       )}
 
       {showActions && (
@@ -336,7 +330,6 @@ export default function ModulePage({ dark }: { dark: boolean }) {
           <div className="module-actions-row" style={{ marginBottom: 32 }}>
             {hasSummaries && (
               <div>
-                <SectionHeader Icon={SmartSummariesIcon}>Smart Summaries</SectionHeader>
                 <LiquidGlassCard dark={dark} delay={0} onClick={openSummaries} style={{ padding: 24, textAlign: 'center' }}>
                   <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 8 }}>
                     <NotesIcon color={pt.success} size={30} />
@@ -353,7 +346,6 @@ export default function ModulePage({ dark }: { dark: boolean }) {
 
             {hasFlashcards && (
               <div>
-                <SectionHeader Icon={FlashcardIcon}>Flashcards</SectionHeader>
                 <LiquidGlassCard dark={dark} delay={0} onClick={openFlashcards} style={{ padding: 24, textAlign: 'center' }}>
                   <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 8 }}>
                     <FlashcardIcon color={flashcardText} size={30} />
@@ -368,7 +360,6 @@ export default function ModulePage({ dark }: { dark: boolean }) {
 
             {hasQuestions && (
               <div>
-                <SectionHeader Icon={PracticeIcon}>Practice</SectionHeader>
                 <LiquidGlassCard dark={dark} delay={0} onClick={openPractice} style={{ padding: 24, textAlign: 'center' }}>
                   <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 8 }}>
                     <ExamIcon color={mcqText} size={30} />

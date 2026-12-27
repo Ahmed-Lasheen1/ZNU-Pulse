@@ -9,7 +9,6 @@ import DialogShell from '@/shared/ui/feedback/DialogShell'
 import Button from '@/shared/ui/controls/Button'
 import { StageTabRow } from '@/shared/ui/controls/TabRow'
 import ActionCard, { CardScope } from '@/shared/ui/layout/ActionCard'
-import SectionHeader from '@/shared/ui/layout/SectionHeader'
 import SubjectDeck, { DeckRow } from '@/shared/ui/layout/SubjectDeck'
 import LiquidGlassCard from '@/shared/ui/glass/liquid-glass-card'
 import PageShell from '@/shared/ui/layout/PageShell'
@@ -133,7 +132,7 @@ function SourceChoiceDialog({
   )
 }
 
-// MCQ browse page: page header, module name, resume card, stage tabs, subject orbit, mock exam or simulator, lessons, weak spots and review.
+// MCQ browse page: page header, module name, review button, resume card, stage tabs, subject orbit, mock exam or simulator, lessons and weak spots.
 export default function MCQBrowse({
   dark, modulesError, loadError, usingCache, resumeData, onResume, onDiscardResume,
   activeModuleObj, stages, activeStage, onSelectStage,
@@ -276,6 +275,14 @@ export default function MCQBrowse({
         />
       )}
 
+      <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 16 }}>
+        <PulseGlassRow dark={dark} radius={999} hoverTint={hoverTint} onClick={() => navigate('/review')}>
+          <div style={{ padding: '8px 18px', ...pulseType.small, fontWeight: 700, color: pt.sub, display: 'flex', alignItems: 'center', gap: 6 }}>
+            <BookIcon color={pt.sub} size={14} /> Review Incorrect & Flagged
+          </div>
+        </PulseGlassRow>
+      </div>
+
       {resumeData && (
         <div style={{ marginBottom: 20 }}>
           <LiquidGlassCard dark={dark} delay={0} style={{
@@ -356,8 +363,8 @@ export default function MCQBrowse({
 
       {!loading && weakSpots.length > 0 && (
         <div style={{ marginTop: 32 }}>
-          <SectionHeader as="h3">Weak Spots</SectionHeader>
-          <LiquidGlassCard dark={dark} delay={0} style={{ padding: '6px 16px' }}>
+          <LiquidGlassCard dark={dark} delay={0} style={{ padding: '14px 16px 6px' }}>
+            <h3 style={{ ...pulseType.cardTitle, fontSize: 16, color: pt.textPrimary, margin: 0 }}>Weak Spots</h3>
             {weakSpots.map(({ lesson, subject, stat }, i) => (
               <div key={lesson.id} style={{
                 display: 'flex', alignItems: 'center', gap: 10, padding: '12px 0',
@@ -381,14 +388,6 @@ export default function MCQBrowse({
           </LiquidGlassCard>
         </div>
       )}
-
-      <div style={{ display: 'flex', justifyContent: 'center', marginTop: 24 }}>
-        <PulseGlassRow dark={dark} radius={999} hoverTint={hoverTint} onClick={() => navigate('/review')}>
-          <div style={{ padding: '8px 18px', ...pulseType.small, fontWeight: 700, color: pt.sub, display: 'flex', alignItems: 'center', gap: 6 }}>
-            <BookIcon color={pt.sub} size={14} /> Review Incorrect & Flagged
-          </div>
-        </PulseGlassRow>
-      </div>
 
       <SourceChoiceDialog
         dark={dark}

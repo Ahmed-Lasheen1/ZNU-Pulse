@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { getPulseTheme } from '@/shared/theme/premiumTheme'
 import { adaptColor } from '@/shared/theme/adaptColor'
@@ -57,15 +57,17 @@ interface StudyByLessonSectionProps {
   // Summaries shown on their own: module-wide, or belonging to one subject.
   looseSummaries: AccordionSummary[]
   onOpenSummary: (summary: AccordionSummary) => void
+  // Card shown between the subject orbit and the lessons (the stage simulator).
+  middle?: ReactNode
 }
 
 // Builds the storage key of a module's ticked lessons.
 const doneKey = (moduleId: string) => `module_lessons_done_${moduleId}`
 
-// Module summaries, then the subject orbit with the chosen subject's lessons.
+// Module summaries, then the subject orbit, an optional card and the chosen subject's lessons.
 export default function StudyByLessonSection({
   dark, moduleId, moduleKey, stage, subjects, lessons, lessonQuestionIds, lessonFlashcardIds, lessonSummaries,
-  looseSummaries, onOpenSummary
+  looseSummaries, onOpenSummary, middle
 }: StudyByLessonSectionProps) {
   const pt = getPulseTheme(dark)
   const navigate = useNavigate()
@@ -136,7 +138,8 @@ export default function StudyByLessonSection({
   // Returns the lesson's name for the active stage.
   const lessonName = (lesson: AccordionLesson) => stageLessonTitle(lesson, stage ?? 'all', stageTitles)
 
-  if (bySubject.length === 0 && moduleSummaries.length === 0) return null
+  // With nothing to list, the middle card still shows.
+  if (bySubject.length === 0 && moduleSummaries.length === 0) return middle ? <div style={{ marginBottom: 32 }}>{middle}</div> : null
 
   // A summaries-only stage shows large cards instead of the orbit.
   const hasLessons = bySubject.some(g => g.lessonsForSub.length > 0)
@@ -254,12 +257,15 @@ export default function StudyByLessonSection({
           />
         )))}
 
+        {!hasLessons && middle}
+
         {hasLessons && (
           <SubjectDeck
             dark={dark}
             activeId={activeId ?? null}
             onSelect={chooseSubject}
             allowDeselect
+            middle={middle}
             subjects={bySubject.map(({ sub, lessonsForSub }) => ({
               id: sub.id,
               name: sub.name,

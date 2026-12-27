@@ -203,12 +203,15 @@ export function FlashcardsPageSkeleton({ dark }: PageSkeletonProps) {
   )
 }
 
-// MCQ page: page header, module name, stage tabs, mock exam card, subject rows.
+// MCQ page: page header, module name, review button, stage tabs, mock exam card, subject rows.
 export function McqPageSkeleton({ dark }: PageSkeletonProps) {
   return (
     <PageShell dark={dark} backFallback="/" maxWidth={900}>
       <PageIntroSkeleton paddingBottom={16} />
       <ModuleNameRowSkeleton />
+      <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 16 }}>
+        <Skeleton w={220} h={36} r={999} style={{ maxWidth: '100%' }} />
+      </div>
       <TabRowSkeleton widths={[72, 104, 92]} center large />
       <ActionCardSkeleton marginBottom={16} />
       <CardRowsSkeleton count={3} label="Loading subjects" />

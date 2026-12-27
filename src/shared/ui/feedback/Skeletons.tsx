@@ -332,9 +332,6 @@ export function PageSectionsSkeleton() {
         ))}
       </div>
 
-      <div style={{ marginBottom: 16 }}>
-        <Line lh={15}><Skeleton w={130} h={11} /></Line>
-      </div>
       <div className="summary-practice-row">
         {[0, 1].map(i => (
           <div key={i} style={{ ...card, display: 'flex', alignItems: 'center', gap: 14, padding: '16px 20px' }}>
