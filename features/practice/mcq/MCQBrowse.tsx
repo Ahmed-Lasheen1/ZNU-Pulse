@@ -13,9 +13,9 @@ import SectionHeader from '@/shared/ui/layout/SectionHeader'
 import SubjectDeck, { DeckRow } from '@/shared/ui/layout/SubjectDeck'
 import LiquidGlassCard from '@/shared/ui/glass/liquid-glass-card'
 import PageShell from '@/shared/ui/layout/PageShell'
-import { ModuleHeader } from '@/shared/ui/layout/PageIntro'
+import PageIntro, { ModuleNameRow } from '@/shared/ui/layout/PageIntro'
 import PulseGlassRow from '@/shared/ui/glass/PulseGlassRow'
-import { CardRowsSkeleton, TabRowSkeleton, ModuleHeaderSkeleton, ActionCardSkeleton } from '@/shared/ui/feedback/Skeletons'
+import { CardRowsSkeleton, TabRowSkeleton, ModuleNameRowSkeleton, ActionCardSkeleton } from '@/shared/ui/feedback/Skeletons'
 import { ExamIcon } from '@/shared/icons/medicalIcons'
 import { BookIcon, PauseIcon, PlayIcon, EmptyBoxIcon, GraduationCapIcon } from '@/shared/icons/tool-icons'
 import { useWeakSpots } from '@/features/practice/mcq/useWeakSpots'
@@ -135,7 +135,7 @@ function SourceChoiceDialog({
   )
 }
 
-// MCQ browse page: module header, resume card, stage tabs, subjects, mock exam or simulator, weak spots and review.
+// MCQ browse page: page header, module name, resume card, stage tabs, subjects, mock exam or simulator, weak spots and review.
 export default function MCQBrowse({
   dark, modulesError, loadError, usingCache, resumeData, onResume, onDiscardResume,
   activeModuleObj, stages, activeStage, onSelectStage,
@@ -233,9 +233,18 @@ export default function MCQBrowse({
 
   return (
     <PageShell dark={dark} backFallback="/" maxWidth={900}>
+      <PageIntro
+        dark={dark}
+        emoji={<ExamIcon color={mcqText} size={40} />}
+        title="MCQ Bank"
+        // A blank line holds the subtitle's height while loading.
+        subtitle={loading ? '\u00a0' : totalSummary}
+        paddingBottom={16}
+      />
+
       {activeModuleObj
-        ? <ModuleHeader dark={dark} module={activeModuleObj} subtitle={!loading && totalSummary ? `MCQ Bank · ${totalSummary}` : 'MCQ Bank'} />
-        : loading && <ModuleHeaderSkeleton />}
+        ? <ModuleNameRow dark={dark} module={activeModuleObj} />
+        : loading && <ModuleNameRowSkeleton />}
 
       {(loadError || modulesError) && <ErrorBanner />}
       {usingCache && (

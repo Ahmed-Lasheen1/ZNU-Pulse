@@ -4,13 +4,14 @@ import { getPulseTheme } from '@/shared/theme/premiumTheme'
 import ErrorBanner from '@/shared/ui/feedback/ErrorBanner'
 import SummaryOverlay from '@/features/study/summaries/SummaryOverlay'
 import PageShell from '@/shared/ui/layout/PageShell'
-import { ModuleHeader } from '@/shared/ui/layout/PageIntro'
+import PageIntro, { ModuleNameRow } from '@/shared/ui/layout/PageIntro'
 import SubjectDeck, { SummaryRow } from '@/shared/ui/layout/SubjectDeck'
 import ModuleFallbackPage from '@/shared/ui/layout/ModuleFallbackPage'
 import { StageTabRow } from '@/shared/ui/controls/TabRow'
 import SkeletonSwap from '@/shared/ui/motion/SkeletonSwap'
 import { SummaryListSkeleton, TabRowSkeleton } from '@/shared/ui/feedback/Skeletons'
 import { SummariesBodySkeleton } from '@/shared/ui/feedback/PageSkeletons'
+import { NotesIcon } from '@/shared/icons/medicalIcons'
 import EmptyState from '@/shared/ui/feedback/EmptyState'
 import { useModules } from '@/core/contexts'
 import { resolveModule, modulePath } from '@/services/content/modules'
@@ -39,7 +40,7 @@ const PAGE_MAX_WIDTH = 900
 // "1 summary" / "N summaries" label.
 const summaryCount = (n: number) => `${n} ${n === 1 ? 'summary' : 'summaries'}`
 
-// Summaries of one module: header, stage tabs, subject orbit with its summaries, and the full-screen viewer.
+// Summaries of one module: page header, module name, stage tabs, subject orbit with its summaries, and the full-screen viewer.
 function ModuleSummaries({ mod, dark, initialStage, initialSummaryId }: {
   mod: SummaryModule; dark: boolean; initialStage?: string; initialSummaryId?: string
 }) {
@@ -152,11 +153,16 @@ function ModuleSummaries({ mod, dark, initialStage, initialSummaryId }: {
 
   return (
     <PageShell dark={dark} backFallback={modulePath(mod)} maxWidth={PAGE_MAX_WIDTH}>
-      <ModuleHeader
+      <PageIntro
         dark={dark}
-        module={mod}
-        subtitle={ready && summaries.length > 0 ? `Summaries · ${summaryCount(summaries.length)}` : 'Summaries'}
+        emoji={<NotesIcon color={pt.success} size={40} />}
+        title="Summaries"
+        // A blank line holds the subtitle's height while loading.
+        subtitle={ready ? summaryCount(summaries.length) : '\u00a0'}
+        paddingBottom={16}
       />
+
+      <ModuleNameRow dark={dark} module={mod} />
 
       {loadError && <ErrorBanner />}
 

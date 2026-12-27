@@ -26,18 +26,13 @@ export default function PageIntro({ dark, emoji, title, subtitle, paddingBottom 
   )
 }
 
-// Header of a module's pages: large module icon and name, with the page's own line underneath.
-export function ModuleHeader({ dark, module, subtitle }: {
-  dark: boolean; module: { name: string; icon?: string | null; color: string }; subtitle?: ReactNode
-}) {
+// Centered line naming the module, shown under a page's header.
+export function ModuleNameRow({ dark, module }: { dark: boolean; module: { name: string; icon?: string | null; color: string } }) {
   const color = adaptColor(module.color, dark)
   return (
-    <div style={{ textAlign: 'center', padding: '20px 0 24px' }}>
-      <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 10 }}>
-        <ModuleIcon value={module.icon} size={52} color={color} />
-      </div>
-      <h1 style={{ ...pulseType.pageTitle, fontSize: 26, color, marginBottom: 6, wordBreak: 'break-word', overflowWrap: 'anywhere' }}>{module.name}</h1>
-      {subtitle && <p style={{ color: ON_BACKGROUND.muted, fontSize: 13 }}>{subtitle}</p>}
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, marginBottom: 16, color, fontWeight: 700, fontSize: 14 }}>
+      <ModuleIcon value={module.icon} size={18} color={color} />
+      <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{module.name}</span>
     </div>
   )
 }

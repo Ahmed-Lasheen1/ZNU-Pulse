@@ -476,13 +476,22 @@ export function PageIntroSkeleton({ subtitle = true, paddingBottom = 24 }: { sub
   )
 }
 
-// Matches the module header (icon, name and optional page line) of the module's pages.
-export function ModuleHeaderSkeleton({ subtitle = false }: { subtitle?: boolean }) {
+// Matches the module header (icon and name) of the module page.
+export function ModuleHeaderSkeleton() {
   return (
     <SkeletonDecor style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '20px 0 30px' }}>
       <div style={{ marginBottom: 10 }}><Skeleton w={52} h={52} r={14} /></div>
       <Line lh={29.9}><Skeleton w={190} h={22} /></Line>
-      {subtitle && <Line lh={17} mt={6}><Skeleton w={210} h={11} style={{ maxWidth: '100%' }} /></Line>}
+    </SkeletonDecor>
+  )
+}
+
+// Matches ModuleNameRow: the centered module icon and name under a page header.
+export function ModuleNameRowSkeleton() {
+  return (
+    <SkeletonDecor style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, height: 20, marginBottom: 16 }}>
+      <Skeleton w={18} h={18} r={5} />
+      <Skeleton w={120} h={13} />
     </SkeletonDecor>
   )
 }

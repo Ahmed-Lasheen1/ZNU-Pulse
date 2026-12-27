@@ -9,7 +9,7 @@ import { StageTabRow } from '@/shared/ui/controls/TabRow'
 import ActionCard from '@/shared/ui/layout/ActionCard'
 import SubjectDeck, { DeckRow } from '@/shared/ui/layout/SubjectDeck'
 import PageShell from '@/shared/ui/layout/PageShell'
-import { ModuleHeader } from '@/shared/ui/layout/PageIntro'
+import PageIntro, { ModuleNameRow } from '@/shared/ui/layout/PageIntro'
 import { CardRowsSkeleton, TabRowSkeleton } from '@/shared/ui/feedback/Skeletons'
 import { FlashcardIcon } from '@/shared/icons/FlashcardIcon'
 import { EmptyBoxIcon } from '@/shared/icons/tool-icons'
@@ -52,7 +52,7 @@ interface FlashcardsBrowseProps {
 
 const PAGE_MAX_WIDTH = 900
 
-// Flashcards browse page: module header, stage tabs, subjects with their lessons, then the due-today card.
+// Flashcards browse page: page header, module name, stage tabs, subjects with their lessons, then the due-today card.
 export default function FlashcardsBrowse({
   dark, mod, signedIn, loading, loadError, progressLoaded, stages, activeStage, onSelectStage,
   groups, totalCards, dueTotal, dueLessons, onStartDue, onStartSubject, onStartLesson,
@@ -70,7 +70,16 @@ export default function FlashcardsBrowse({
 
   return (
     <PageShell dark={dark} backFallback={modulePath(mod)} maxWidth={PAGE_MAX_WIDTH}>
-      <ModuleHeader dark={dark} module={mod} subtitle={summary && !loading ? `Flashcards · ${summary}` : 'Flashcards'} />
+      <PageIntro
+        dark={dark}
+        emoji={<FlashcardIcon color={accentText} size={40} />}
+        title="Flashcards"
+        // A blank line holds the subtitle's height while loading.
+        subtitle={loading ? '\u00a0' : summary}
+        paddingBottom={16}
+      />
+
+      <ModuleNameRow dark={dark} module={mod} />
 
       {loadError && <ErrorBanner />}
 

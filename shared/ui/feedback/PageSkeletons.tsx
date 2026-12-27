@@ -5,7 +5,7 @@ import { SECTION_GAP } from '@/shared/theme/layout'
 import {
   Skeleton, SkeletonDecor, CardRowsSkeleton, ChecklistSkeleton, ScheduleSkeleton, FilesSkeleton, PollCardsSkeleton,
   SummaryListSkeleton, ProfileSkeleton, PageSectionsSkeleton, PageIntroSkeleton, TabRowSkeleton,
-  PillTabsSkeleton, ModuleHeaderSkeleton, ActionCardSkeleton,
+  PillTabsSkeleton, ModuleHeaderSkeleton, ModuleNameRowSkeleton, ActionCardSkeleton,
 } from '@/shared/ui/feedback/Skeletons'
 
 interface PageSkeletonProps {
@@ -17,22 +17,24 @@ const glassCard: CSSProperties = {
   background: 'rgba(255,255,255,0.14)', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.28)', borderRadius: 18,
 }
 
-// Body of the summaries page while loading: module header, stage tabs, summary rows.
+// Body of the summaries page while loading: page header, module name, stage tabs, summary rows.
 export function SummariesBodySkeleton() {
   return (
     <>
-      <ModuleHeaderSkeleton subtitle />
+      <PageIntroSkeleton paddingBottom={16} />
+      <ModuleNameRowSkeleton />
       <TabRowSkeleton widths={[72, 104, 92]} center large />
       <SummaryListSkeleton />
     </>
   )
 }
 
-// Body of the flashcards page while loading: module header, stage tabs, subject rows.
+// Body of the flashcards page while loading: page header, module name, stage tabs, subject rows.
 export function FlashcardsBodySkeleton() {
   return (
     <>
-      <ModuleHeaderSkeleton subtitle />
+      <PageIntroSkeleton paddingBottom={16} />
+      <ModuleNameRowSkeleton />
       <TabRowSkeleton widths={[72, 104, 92]} center large />
       <CardRowsSkeleton count={3} label="Loading flashcards" />
     </>
@@ -201,11 +203,12 @@ export function FlashcardsPageSkeleton({ dark }: PageSkeletonProps) {
   )
 }
 
-// MCQ page: module header, stage tabs, subject rows, mock exam card.
+// MCQ page: page header, module name, stage tabs, subject rows, mock exam card.
 export function McqPageSkeleton({ dark }: PageSkeletonProps) {
   return (
     <PageShell dark={dark} backFallback="/" maxWidth={900}>
-      <ModuleHeaderSkeleton subtitle />
+      <PageIntroSkeleton paddingBottom={16} />
+      <ModuleNameRowSkeleton />
       <TabRowSkeleton widths={[72, 104, 92]} center large />
       <CardRowsSkeleton count={3} label="Loading subjects" />
       <div style={{ marginTop: 32 }}>
