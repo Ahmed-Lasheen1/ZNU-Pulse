@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useRef, type ReactNode } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { getPulseTheme, pulseFonts, pulseType } from '@/shared/theme/premiumTheme'
 import { adaptColor } from '@/shared/theme/adaptColor'
@@ -7,8 +7,8 @@ import OfflineNote from '@/shared/ui/feedback/OfflineNote'
 import EmptyState from '@/shared/ui/feedback/EmptyState'
 import DialogShell from '@/shared/ui/feedback/DialogShell'
 import Button from '@/shared/ui/controls/Button'
-import TabRow, { StageTabRow } from '@/shared/ui/controls/TabRow'
-import ActionCard from '@/shared/ui/layout/ActionCard'
+import { StageTabRow } from '@/shared/ui/controls/TabRow'
+import ActionCard, { CardScope } from '@/shared/ui/layout/ActionCard'
 import SectionHeader from '@/shared/ui/layout/SectionHeader'
 import SubjectDeck, { DeckRow } from '@/shared/ui/layout/SubjectDeck'
 import LiquidGlassCard from '@/shared/ui/glass/liquid-glass-card'
@@ -56,15 +56,13 @@ interface MCQBrowseProps {
   activeStage: string
   onSelectStage: (v: string) => void
   moduleSubjects: any[]
-  activeSubject: string
-  onSelectSubject: (v: string) => void
   loading: boolean
   questions: any[]
   lessons: any[]
   lessonStageMap: Record<string, string[]>
   simulatorRows: SimulatorRow[]
   simulatorLoading: boolean
-  getFilteredQuestions: (type: string, sourceOnly?: string | null) => any[]
+  getFilteredQuestions: (type: string, sourceOnly?: string | null, subjectId?: string | null) => any[]
   getPracticeQuestions: (subjectId: string | null, lessonId: string | null, sourceOnly?: string | null) => any[]
   onStartQuiz: (type: 'mock' | 'practice', subjectId?: string | null, lessonId?: string | null) => void
   onStartSimulator: (stage: string) => void
@@ -139,7 +137,7 @@ function SourceChoiceDialog({
 export default function MCQBrowse({
   dark, modulesError, loadError, usingCache, resumeData, onResume, onDiscardResume,
   activeModuleObj, stages, activeStage, onSelectStage,
-  moduleSubjects, activeSubject, onSelectSubject,
+  moduleSubjects,
   loading, questions, lessons, lessonStageMap, simulatorRows, simulatorLoading,
   getFilteredQuestions, getPracticeQuestions, onStartQuiz, onStartSimulator,
   sourceChoice, onChooseAll, onChooseDoctors, onCancelChoice
@@ -164,14 +162,6 @@ export default function MCQBrowse({
   const stagesWithQuestions = new Set(questions.flatMap(q => stagesOf(q, lessonStageMap)))
   const visibleStages = stages.filter(s => stagesWithQuestions.has(s.value))
 
-  const mockBank = getFilteredQuestions('mock').length
-  const mockCount = Math.min(mockBank, QUIZ_MAX_QUESTIONS)
-
-  const stageSubjectIds = new Set(
-    questions.filter(q => inStage(q, activeStage, lessonStageMap)).map(q => q.subject_id)
-  )
-  const tabSubjects = stageActive ? moduleSubjects.filter(s => stageSubjectIds.has(s.id)) : moduleSubjects
-
   const subjectRows = moduleSubjects
     .map(sub => {
       const lessonRows = lessons
@@ -185,12 +175,15 @@ export default function MCQBrowse({
   // The remembered subject ('' means none), or the first one.
   const activeRow = savedSubjectId === '' ? undefined : subjectRows.find(r => r.sub.id === savedSubjectId) ?? subjectRows[0]
 
-  // Remember the stage tab and the mock exam's subject tab.
+  // The mock exam follows the chosen subject; with no subject, or no mock questions in it, it covers all subjects.
+  const chosenMockBank = activeRow ? getFilteredQuestions('mock', null, activeRow.sub.id).length : 0
+  const mockSubject = chosenMockBank > 0 ? activeRow?.sub : undefined
+  const mockBank = mockSubject ? chosenMockBank : getFilteredQuestions('mock').length
+  const mockCount = Math.min(mockBank, QUIZ_MAX_QUESTIONS)
+
+  // Remembers the stage tab.
   const chooseStage = useRememberedFilter(
     `stage_${activeModuleObj?.id}`, activeStage, loading ? [] : visibleStages.map(s => s.value), onSelectStage, !search,
-  )
-  const chooseMockSubject = useRememberedFilter(
-    `filter_subject_mcq_${activeModuleObj?.id}`, activeSubject, loading ? [] : tabSubjects.map(s => s.id), onSelectSubject, !search,
   )
 
   // Lessons of the current view that have practice questions and an accuracy below the weak-spot line, weakest first.
@@ -206,13 +199,6 @@ export default function MCQBrowse({
   const totalSummary = moduleTotal > 0
     ? `${countLabel(moduleTotal)} · ${plural(moduleSubjects.length, 'subject')}`
     : undefined
-
-  // Resets the subject filter when the chosen subject has no questions in the selected stage.
-  useEffect(() => {
-    if (loading || !stageActive || activeSubject === 'all') return
-    if (!tabSubjects.some(s => s.id === activeSubject)) onSelectSubject('all')
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loading, activeStage, activeSubject, questions])
 
   const stageSimRows = stageActive ? simulatorRows.filter(r => r.stage === activeStage) : []
   const simTotal = simulatorTotal(questions, stageSimRows, activeStage, lessonStageMap)
@@ -249,31 +235,21 @@ export default function MCQBrowse({
         icon={<ExamIcon color={mcqText} size={28} />}
         title="Mock Exam"
         subtitle={
-          <CountText dark={dark}>
-            {loading ? '…' : mockBank > QUIZ_MAX_QUESTIONS
-              ? `${mockCount} of ${mockBank} per exam`
-              : countLabel(mockCount)}
-          </CountText>
+          <>
+            {!loading && <CardScope dark={dark} label={mockSubject?.name ?? 'All subjects'} />}
+            <CountText dark={dark}>
+              {loading ? '…' : mockBank > QUIZ_MAX_QUESTIONS
+                ? `${mockCount} of ${mockBank} per exam`
+                : countLabel(mockCount)}
+            </CountText>
+          </>
         }
         action={
-          <Button dark={dark} variant="solid" size="md" color={MCQ_ACCENT} onClick={() => onStartQuiz('mock', null, null)} style={{ flexShrink: 0 }}>
+          <Button dark={dark} variant="solid" size="md" color={MCQ_ACCENT} onClick={() => onStartQuiz('mock', mockSubject?.id ?? null, null)} style={{ flexShrink: 0 }}>
             Start →
           </Button>
         }
-      >
-        {tabSubjects.length > 0 && (
-          <TabRow
-            items={tabSubjects.map(sub => ({ value: sub.id, label: sub.name }))}
-            active={activeSubject === 'all' ? null : activeSubject}
-            onSelect={chooseMockSubject}
-            dark={dark}
-            accentColor={MCQ_ACCENT}
-            allowDeselect
-            ariaLabel="Mock exam subject"
-            style={{ justifyContent: 'center', marginBottom: 0 }}
-          />
-        )}
-      </ActionCard>
+      />
     ) : null
 
   return (

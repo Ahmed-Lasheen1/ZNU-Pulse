@@ -85,7 +85,6 @@ export default function MCQ({ dark }: { dark: boolean }) {
   const [simLoaded, setSimLoaded] = useState(false)
   const [activeModule, setActiveModule] = useState<string | null>(null)
   const [activeStage, setActiveStage] = useState(() => route.stage || 'all')
-  const [activeSubject, setActiveSubject] = useState('all')
   const [stages, setStages] = useState<any[]>([])
   const [lessonStageMap, setLessonStageMap] = useState<Record<string, string[]>>({})
   const [lessonStageMapLoaded, setLessonStageMapLoaded] = useState(false)
@@ -381,14 +380,14 @@ export default function MCQ({ dark }: { dark: boolean }) {
   const moduleSubjects = subjects.filter(s => s.module_id === activeModule)
   const activeModuleObj = modules.find((m: any) => m.id === activeModule)
 
-  // Questions matching the active module, subject, stage and mock/practice type.
-  const getFilteredQuestions = (type: string, sourceOnly: string | null = null) => {
+  // Questions matching the active module, stage and mock/practice type, optionally limited to one subject.
+  const getFilteredQuestions = (type: string, sourceOnly: string | null = null, subjectId: string | null = null) => {
     return questions.filter(q => {
       const modMatch = q.module_id === activeModule
       const typeMatch = type === 'mock'
         ? q.exam_type === 'mock' || q.exam_type === 'both'
         : q.exam_type === 'practice' || q.exam_type === 'both'
-      const subMatch = activeSubject === 'all' || q.subject_id === activeSubject
+      const subMatch = !subjectId || q.subject_id === subjectId
       const stageMatch = inStage(q, activeStage, lessonStageMap)
       const sourceMatch = !sourceOnly || q.source === sourceOnly
       return modMatch && typeMatch && subMatch && stageMatch && sourceMatch
@@ -493,7 +492,7 @@ export default function MCQ({ dark }: { dark: boolean }) {
   // Draws questions for a mock or practice quiz and starts it.
   function startQuiz(type: string, subjectId: string | null = null, lessonId: string | null = null, sourceFilter: string | null = null) {
     const qs = drawProportional(
-      type === 'mock' ? getFilteredQuestions('mock', sourceFilter) : getPracticeQuestions(subjectId, lessonId, sourceFilter),
+      type === 'mock' ? getFilteredQuestions('mock', sourceFilter, subjectId) : getPracticeQuestions(subjectId, lessonId, sourceFilter),
       QUIZ_MAX_QUESTIONS
     )
 
@@ -529,7 +528,7 @@ export default function MCQ({ dark }: { dark: boolean }) {
     if (type === 'simulator') {
       return simulatorTotal(questions, simRows.filter(r => r.stage === stage), stage as string, lessonStageMap, source)
     }
-    return (type === 'mock' ? getFilteredQuestions('mock', source) : getPracticeQuestions(subjectId, lessonId, source)).length
+    return (type === 'mock' ? getFilteredQuestions('mock', source, subjectId) : getPracticeQuestions(subjectId, lessonId, source)).length
   }
 
   // Starts a quiz, first asking for the question source when the choice is meaningful.
@@ -922,8 +921,6 @@ export default function MCQ({ dark }: { dark: boolean }) {
       activeStage={activeStage}
       onSelectStage={setActiveStage}
       moduleSubjects={moduleSubjects}
-      activeSubject={activeSubject}
-      onSelectSubject={setActiveSubject}
       loading={loading}
       questions={questions}
       lessons={lessons}

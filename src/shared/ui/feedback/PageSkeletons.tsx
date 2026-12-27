@@ -210,7 +210,7 @@ export function McqPageSkeleton({ dark }: PageSkeletonProps) {
       <PageIntroSkeleton paddingBottom={16} />
       <ModuleNameRowSkeleton />
       <TabRowSkeleton widths={[72, 104, 92]} center large />
-      <ActionCardSkeleton withTabs marginBottom={16} />
+      <ActionCardSkeleton marginBottom={16} />
       <CardRowsSkeleton count={3} label="Loading subjects" />
     </PageShell>
   )

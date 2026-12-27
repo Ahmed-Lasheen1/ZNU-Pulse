@@ -6,7 +6,7 @@ import EmptyState from '@/shared/ui/feedback/EmptyState'
 import InfoNotice from '@/shared/ui/feedback/InfoNotice'
 import Button from '@/shared/ui/controls/Button'
 import { StageTabRow } from '@/shared/ui/controls/TabRow'
-import ActionCard from '@/shared/ui/layout/ActionCard'
+import ActionCard, { CardScope } from '@/shared/ui/layout/ActionCard'
 import SubjectDeck, { DeckRow } from '@/shared/ui/layout/SubjectDeck'
 import PageShell from '@/shared/ui/layout/PageShell'
 import PageIntro, { ModuleNameRow } from '@/shared/ui/layout/PageIntro'
@@ -45,7 +45,8 @@ interface FlashcardsBrowseProps {
   totalCards: number
   dueTotal: number
   dueLessons: number
-  onStartDue: () => void
+  // Null starts the due cards of every subject.
+  onStartDue: (subjectId: string | null) => void
   onStartSubject: (subjectId: string) => void
   onStartLesson: (lessonId: string) => void
 }
@@ -68,7 +69,13 @@ export default function FlashcardsBrowse({
   const accentText = adaptColor(FLASHCARD_ACCENT, dark)
   const summary = totalCards > 0 ? `${plural(totalCards, 'card')} · ${plural(groups.length, 'subject')}` : undefined
 
-  // Card for every due card; null when nothing is due.
+  // The due card follows the chosen subject; with no subject, or none due in it, it covers all subjects.
+  const dueGroup = activeGroup && activeGroup.due > 0 ? activeGroup : undefined
+  const shownDue = dueGroup ? dueGroup.due : dueTotal
+  const shownDueLessons = dueGroup ? dueGroup.rows.filter(r => r.due > 0).length : dueLessons
+  const otherDue = dueTotal - shownDue
+
+  // Null when nothing is due anywhere.
   const dueCard = !loading && progressLoaded && dueTotal > 0 ? (
     <ActionCard
       dark={dark}
@@ -77,11 +84,13 @@ export default function FlashcardsBrowse({
       title="Due Today"
       subtitle={
         <div style={{ ...pulseType.small, color: pt.textMuted }}>
-          {plural(dueTotal, 'card')} · {plural(dueLessons, 'lesson')}
+          <CardScope dark={dark} label={dueGroup ? dueGroup.subject.name : 'All subjects'} />
+          {plural(shownDue, 'card')} · {plural(shownDueLessons, 'lesson')}
+          {otherDue > 0 && <div>+{otherDue} in other subjects</div>}
         </div>
       }
       action={
-        <Button dark={dark} variant="solid" size="md" color={FLASHCARD_ACCENT} onClick={onStartDue} style={{ flexShrink: 0 }}>
+        <Button dark={dark} variant="solid" size="md" color={FLASHCARD_ACCENT} onClick={() => onStartDue(dueGroup?.subject.id ?? null)} style={{ flexShrink: 0 }}>
           Start →
         </Button>
       }

@@ -25,7 +25,11 @@ interface FlashcardLesson { id: string; title: string; subject_id: string }
 interface FlashcardSubject { id: string; name: string; icon?: string | null; color?: string | null }
 // `lessonId` and `subjectId` are both null for the "study all due" session; `practice` sessions never change the saved schedule.
 // `fromLink` is true when the session was auto-started from a link (Schedule, module page), so leaving it returns there.
-interface Session { lessonId: string | null; subjectId: string | null; title: string; queue: FlashcardRow[]; run: number; practice: boolean; fromLink: boolean }
+// `dueSubjectId` limits a due-cards session to one subject.
+interface Session {
+  lessonId: string | null; subjectId: string | null; dueSubjectId?: string | null
+  title: string; queue: FlashcardRow[]; run: number; practice: boolean; fromLink: boolean
+}
 
 const PAGE_MAX_WIDTH = 900
 
@@ -164,15 +168,19 @@ function ModuleFlashcards({ mod, dark, stage: initialStage, initialLessonId }: {
     )
   }
 
-  // Starts a session of due cards from every lesson (never-studied cards are left out); exits when nothing is due.
-  function startAllDue(run = 0) {
-    const queue = buildSession(visibleCards, progress, new Date(), SESSION_SIZE, 0)
+  // Starts a session of due cards from one subject, or from all of them (never-studied cards are left out);
+  // exits when nothing is due.
+  function startAllDue(subjectId: string | null = null, run = 0) {
+    const lessonIds = subjectId ? new Set(lessons.filter(l => l.subject_id === subjectId).map(l => l.id)) : null
+    const pool = lessonIds ? visibleCards.filter(c => lessonIds.has(c.lesson_id)) : visibleCards
+    const title = subjects.find(s => s.id === subjectId)?.name || 'All due cards'
+    const queue = buildSession(pool, progress, new Date(), SESSION_SIZE, 0)
     if (queue.length === 0) {
       showToast("You're all caught up", 'info')
       setSession(null)
       return
     }
-    setSession({ lessonId: null, subjectId: null, title: 'All due cards', queue, run, practice: false, fromLink: false })
+    setSession({ lessonId: null, subjectId: null, dueSubjectId: subjectId, title, queue, run, practice: false, fromLink: false })
     window.scrollTo({ top: 0 })
   }
 
@@ -220,7 +228,7 @@ function ModuleFlashcards({ mod, dark, stage: initialStage, initialLessonId }: {
       onMore={() => {
         if (session.lessonId) start(session.lessonId, session.run + 1, session.fromLink)
         else if (session.subjectId) startSubject(session.subjectId, session.run + 1)
-        else startAllDue(session.run + 1)
+        else startAllDue(session.dueSubjectId ?? null, session.run + 1)
       }}
       onExit={exitSession}
     />
@@ -270,7 +278,7 @@ function ModuleFlashcards({ mod, dark, stage: initialStage, initialLessonId }: {
       totalCards={totalCards}
       dueTotal={dueTotal}
       dueLessons={dueLessons}
-      onStartDue={() => startAllDue()}
+      onStartDue={subjectId => startAllDue(subjectId)}
       onStartSubject={subjectId => startSubject(subjectId)}
       onStartLesson={lessonId => start(lessonId)}
     />

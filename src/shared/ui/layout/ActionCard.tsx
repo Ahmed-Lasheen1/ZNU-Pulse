@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { pulseType } from '@/shared/theme/premiumTheme'
+import { getPulseTheme, pulseType } from '@/shared/theme/premiumTheme'
 import { adaptColor } from '@/shared/theme/adaptColor'
 import LiquidGlassCard from '@/shared/ui/glass/liquid-glass-card'
 
@@ -51,5 +51,15 @@ export default function ActionCard({ dark, accent, icon, title, subtitle, action
       </div>
       {children}
     </LiquidGlassCard>
+  )
+}
+
+// One-line name of the subject a card's action covers.
+export function CardScope({ dark, label }: { dark: boolean; label: string }) {
+  return (
+    <div dir="auto" style={{
+      ...pulseType.small, color: getPulseTheme(dark).textPrimary, fontWeight: 700,
+      whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
+    }}>{label}</div>
   )
 }
