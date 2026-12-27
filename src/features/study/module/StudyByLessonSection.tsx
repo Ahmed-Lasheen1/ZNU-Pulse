@@ -64,19 +64,20 @@ interface StudyByLessonSectionProps {
 // Builds the storage key of a module's ticked lessons.
 const doneKey = (moduleId: string) => `module_lessons_done_${moduleId}`
 
-// Full-width accented row for a summary that belongs to no lesson.
-function SummaryRow({ dark, title, onOpen }: { dark: boolean; title: string; onOpen: () => void }) {
+// Full-width row for a summary that belongs to no lesson, in its subject's or module's color.
+function SummaryRow({ dark, title, color, onOpen }: { dark: boolean; title: string; color: string; onOpen: () => void }) {
   const pt = getPulseTheme(dark)
+  const textColor = adaptColor(color, dark)
   return (
     <div className="deck-wide">
       <PulseGlassRow dark={dark} radius={12} onClick={onOpen}>
         <div style={{
           display: 'flex', alignItems: 'center', gap: 10, padding: '14px 16px', borderRadius: 12,
-          background: `linear-gradient(90deg, ${pt.success}30, ${pt.success}08)`, borderLeft: `4px solid ${pt.success}`,
+          background: `linear-gradient(90deg, ${color}30, ${color}08)`, borderLeft: `4px solid ${color}`,
         }}>
-          <NotesIcon color={pt.success} size={20} />
+          <NotesIcon color={textColor} size={20} />
           <span dir="auto" style={{ flex: 1, minWidth: 0, color: pt.textPrimary, fontSize: 14, fontWeight: 800, overflowWrap: 'anywhere' }}>{title}</span>
-          <span style={{ color: pt.success, fontSize: 12, fontWeight: 800, whiteSpace: 'nowrap' }}>Open →</span>
+          <span style={{ color: textColor, fontSize: 12, fontWeight: 800, whiteSpace: 'nowrap' }}>Open →</span>
         </div>
       </PulseGlassRow>
     </div>
@@ -103,7 +104,7 @@ export default function StudyByLessonSection({
   const onDone = dark ? '#08300f' : '#FFFFFF'
   const looseKey = looseSummaries.map(s => s.id).join('|')
 
-  // Module look for summary cards without their own icon or color.
+  // Module look for summaries without their own icon or color.
   const module = modules.find(m => m.id === moduleId)
   const fallbackIcon = module?.icon || null
   const fallbackColor = module?.color || pt.cobalt
@@ -262,11 +263,11 @@ export default function StudyByLessonSection({
       {/* Narrow phones drop the button icons so all three stay on one line. */}
       <style>{`@media (max-width: 380px) { .lesson-actions svg { display: none; } }`}</style>
 
-      {hasLessons && <SectionHeader Icon={StudyByLessonIcon} center marginBottom={14}>Study by Lesson</SectionHeader>}
+      {hasLessons && <SectionHeader Icon={StudyByLessonIcon} center marginBottom={4}>Study by Lesson</SectionHeader>}
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {moduleSummaries.map(s => hasLessons
-          ? <SummaryRow key={s.id} dark={dark} title={s.title} onOpen={() => onOpenSummary(s)} />
+          ? <SummaryRow key={s.id} dark={dark} title={s.title} color={fallbackColor} onOpen={() => onOpenSummary(s)} />
           : <StageSummaryCard key={s.id} dark={dark} name="General" title={s.title} icon={fallbackIcon} color={fallbackColor} onOpen={() => onOpenSummary(s)} />
         )}
 
@@ -298,7 +299,7 @@ export default function StudyByLessonSection({
             ) : null}
           >
             {active?.summariesForSub.map(s => (
-              <SummaryRow key={s.id} dark={dark} title={s.title} onOpen={() => onOpenSummary(s)} />
+              <SummaryRow key={s.id} dark={dark} title={s.title} color={active.sub.color || fallbackColor} onOpen={() => onOpenSummary(s)} />
             ))}
             {active?.lessonsForSub.map(renderLesson)}
           </SubjectDeck>
