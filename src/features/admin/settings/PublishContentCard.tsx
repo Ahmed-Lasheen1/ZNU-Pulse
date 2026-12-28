@@ -36,7 +36,7 @@ export default function PublishContentCard({ dark }: { dark: boolean }) {
         dark={dark}
         title="Publish Content"
         Icon={UploadIcon}
-        description="Press after you finish editing modules, lessons, questions, flashcards, summaries or files."
+        description="Changes publish automatically about every 30 minutes. Press to publish them now."
         addLabel="Publish now"
         savingLabel="Publishing..."
         saving={publishing}

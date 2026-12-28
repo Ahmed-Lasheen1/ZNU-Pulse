@@ -55,7 +55,8 @@ function readFile(name) {
   })
 }
 
-// Returns { data, error } from the published copy of a cache key, or null to use the database instead.
+// Returns the published copy of a cache key with its freshness, or null when there is no copy.
+// 'current' matches the database, 'outdated' is older than it, 'unconfirmed' means the database did not answer.
 export async function readPublished(key) {
   const match = MODULE_KEY.exec(key)
   const field = match ? match[1] : REFERENCE_FIELDS[key]
@@ -63,7 +64,7 @@ export async function readPublished(key) {
   const scope = match ? match[2] : 'ref'
   const [file, versions] = await Promise.all([readFile(match ? scope : 'index'), serverVersions()])
   if (!file?.[field]) return null
+  if (!versions) return { data: file[field], state: 'unconfirmed' }
   // An older file than the database means the admin has edited since publishing.
-  if (versions && file.version < (versions[scope] ?? 0)) return null
-  return { data: file[field], error: null }
+  return { data: file[field], state: file.version < (versions[scope] ?? 0) ? 'outdated' : 'current' }
 }

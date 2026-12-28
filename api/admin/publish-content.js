@@ -1,5 +1,5 @@
 import { requireAdmin } from '../_lib/auth.js'
-import { getAdminClient, fetchAllRows, safeHandler } from '../_lib/webpush.js'
+import { getAdminClient, fetchAllRows, requireCronSecret, safeHandler } from '../_lib/webpush.js'
 
 export const config = { maxDuration: 60 }
 
@@ -13,16 +13,28 @@ async function rows(makeQuery) {
   return data
 }
 
-// Creates or replaces one JSON file in the content folder of the GitHub Pages repo.
+// Calls the GitHub contents API for one JSON file in the content folder of the GitHub Pages repo.
+function github(name, { accept = 'application/vnd.github+json', query = '', ...options } = {}) {
+  return fetch(`https://api.github.com/repos/${OWNER}/${REPO}/contents/content/${name}.json${query}`, {
+    ...options,
+    headers: { Authorization: `Bearer ${TOKEN}`, Accept: accept },
+  })
+}
+
+// Reads one file in the given format; null when it does not exist yet.
+async function getFile(name, accept) {
+  const res = await github(name, { accept, query: `?ref=${BRANCH}` })
+  if (res.status === 404) return null
+  if (!res.ok) throw new Error(`GitHub read failed: ${res.status}`)
+  return res.json()
+}
+
+// Creates or replaces one JSON file.
 async function putFile(name, body) {
-  const url = `https://api.github.com/repos/${OWNER}/${REPO}/contents/content/${name}.json`
-  const headers = { Authorization: `Bearer ${TOKEN}`, Accept: 'application/vnd.github+json' }
-  const current = await fetch(`${url}?ref=${BRANCH}`, { headers })
-  if (!current.ok && current.status !== 404) throw new Error(`GitHub read failed: ${current.status}`)
-  const sha = current.ok ? (await current.json()).sha : undefined
-  const saved = await fetch(url, {
+  // The object and raw formats also work for files over 1 MB.
+  const sha = (await getFile(name, 'application/vnd.github.object+json'))?.sha
+  const saved = await github(name, {
     method: 'PUT',
-    headers,
     body: JSON.stringify({
       message: `Publish content: ${name}`,
       content: Buffer.from(JSON.stringify(body)).toString('base64'),
@@ -33,43 +45,61 @@ async function putFile(name, body) {
   if (!saved.ok) throw new Error(`GitHub write failed for ${name}: ${saved.status}`)
 }
 
-// Admin-only: publishes the public study content (never answers or explanations) as JSON files.
+// Publishes the public study content (never answers or explanations) as JSON files.
+// The admin button rewrites every file; the scheduled job rewrites only files older than the database.
 async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' })
   const supabase = getAdminClient('publish-content')
   if (!supabase || !TOKEN || !OWNER || !REPO) return res.status(500).json({ error: 'Missing environment variables' })
-  if (!(await requireAdmin(req, res, supabase))) return
+  const scheduled = Boolean(req.headers['x-cron-secret'])
+  if (scheduled) {
+    if (!requireCronSecret(req, res)) return
+  } else if (!(await requireAdmin(req, res, supabase))) return
 
   // Versions are read first, so an edit made during publishing leaves the file marked as old.
   const versionRows = await rows(() => supabase.from('content_versions').select('scope, version').order('scope'))
   const versions = Object.fromEntries(versionRows.map(row => [row.scope, Number(row.version)]))
+  // Starts a select on one table.
   const table = (name, columns = '*') => supabase.from(name).select(columns)
 
   const modules = await rows(() => table('modules').order('status').order('created_at', { ascending: false }))
 
+  let files = 0
+  // True when a scheduled run finds the published file already at this version.
+  const isCurrent = async (name, version) =>
+    scheduled && (await getFile(name, 'application/vnd.github.raw+json'))?.version === version
+
   for (const { id } of modules) {
+    const version = versions[id] ?? 0
+    if (await isCurrent(id, version)) continue
+    // Loads all of this module's rows from one table, oldest first.
     const inModule = (name, columns) => rows(() => table(name, columns).eq('module_id', id).order('created_at').order('id'))
     const facets = await supabase.rpc('get_module_content_facets', { p_module_id: id })
     if (facets.error) throw new Error(facets.error.message)
     await putFile(id, {
-      version: versions[id] ?? 0,
+      version,
       questions: await inModule('questions', 'id, question, option_a, option_b, option_c, option_d, exam_type, module_id, subject_id, lesson_id, source, created_at, stages'),
       flashcards: await inModule('flashcards', 'id, lesson_id, front, back, created_at, stages'),
       summaries: await inModule('summaries'),
       facets: facets.data,
     })
+    files++
   }
 
-  await putFile('index', {
-    version: versions.ref ?? 0,
-    modules,
-    subjects: await rows(() => table('subjects').order('created_at').order('id')),
-    lessons: await rows(() => table('lessons').order('created_at').order('id')),
-    lessonStages: await rows(() => table('lesson_exam_stages', 'lesson_id, stage, title').order('lesson_id').order('stage')),
-    moduleStages: await rows(() => table('module_exam_stages', 'module_id, value, title, emoji, color, position').order('position').order('module_id').order('value')),
-  })
+  const refVersion = versions.ref ?? 0
+  if (!(await isCurrent('index', refVersion))) {
+    await putFile('index', {
+      version: refVersion,
+      modules,
+      subjects: await rows(() => table('subjects').order('created_at').order('id')),
+      lessons: await rows(() => table('lessons').order('created_at').order('id')),
+      lessonStages: await rows(() => table('lesson_exam_stages', 'lesson_id, stage, title').order('lesson_id').order('stage')),
+      moduleStages: await rows(() => table('module_exam_stages', 'module_id, value, title, emoji, color, position').order('position').order('module_id').order('value')),
+    })
+    files++
+  }
 
-  return res.status(200).json({ modules: modules.length })
+  return res.status(200).json({ modules: modules.length, files })
 }
 
 export default safeHandler(handler)

@@ -11,6 +11,8 @@ const MAX_VALIDATED_AGE = 24 * 60 * MINUTE
 const VALIDATION_GRACE_MS = 3000
 // Longest a database request may take before the page shows an error instead of loading forever.
 const FETCH_TIMEOUT_MS = 20000
+// Shorter limit used when an older published copy can be shown instead.
+const FALLBACK_TIMEOUT_MS = 6000
 
 const memory = new Map()
 const inFlight = new Map()
@@ -55,28 +57,50 @@ async function readEntry(key) {
   return memory.get(key)
 }
 
-// Fails a request that takes longer than the fetch timeout.
-function withTimeout(request) {
+// Fails a request that takes longer than the given limit.
+function withTimeout(request, limit = FETCH_TIMEOUT_MS) {
   let timer
   const timeout = new Promise((_, reject) => {
-    timer = setTimeout(() => reject(new Error('Request timed out')), FETCH_TIMEOUT_MS)
+    timer = setTimeout(() => reject(new Error('Request timed out')), limit)
   })
   return Promise.race([request, timeout]).finally(() => clearTimeout(timer))
 }
 
-// Runs one load per key at a time (published file first, then the fetcher) and stores a successful result.
+// Gets a key from a current published file, else the database, else the best copy available.
+// `keep` leaves the saved entry untouched; `provisional` stores data that must be checked again.
+async function load(key, fetcher) {
+  const published = await readPublished(key)
+  if (published?.state === 'current') return { data: published.data, error: null }
+
+  // Saved copy if there is one, otherwise the older published file.
+  const fallback = async () => {
+    const saved = await readEntry(key)
+    return saved
+      ? { data: saved.data, error: null, keep: true }
+      : { data: published.data, error: null, provisional: true }
+  }
+
+  // Without a version answer the database is likely struggling, and an older file must not replace a saved copy.
+  if (published?.state === 'unconfirmed') return fallback()
+
+  const result = await withTimeout(fetcher(), published ? FALLBACK_TIMEOUT_MS : FETCH_TIMEOUT_MS)
+    .catch(error => ({ data: null, error }))
+  return result.error && published ? fallback() : result
+}
+
+// Runs one load per key at a time and stores a successful result.
 function refresh(key, fetcher) {
   const running = inFlight.get(key)
   if (running) return running
   const generation = generationOf(key)
-  const promise = Promise.resolve()
-    .then(async () => (await readPublished(key)) ?? withTimeout(fetcher()))
+  const promise = load(key, fetcher)
     .catch(error => ({ data: null, error }))
-    .then(({ data, error }) => {
+    .then(({ data, error, keep, provisional }) => {
       if (inFlight.get(key) === promise) inFlight.delete(key)
       if (error) return { data: null, error }
-      if (generationOf(key) === generation) {
-        const entry = { data, savedAt: Date.now() }
+      if (!keep && generationOf(key) === generation) {
+        // A zero save time means the entry never counts as validated.
+        const entry = { data, savedAt: provisional ? 0 : Date.now() }
         memory.set(key, entry)
         idbSet(key, entry)
       }
