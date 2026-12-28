@@ -13,6 +13,8 @@ import { liquidGlassShadow, liquidGlassLift, liquidGlassTint, liquidGlassBackdro
 import { useLiquidPress, LiquidPressLens, pressClassName } from '@/shared/ui/glass/liquidPress'
 
 // Height shared by every control of the bar, and the switch scale that matches it (the switch is 64px tall unscaled).
+// The search eases without a spring, which would squash the circle as it closes.
+const SEARCH_EASE = { duration: 0.28, ease: [0.22, 1, 0.36, 1] } as const
 const HEIGHT = 46
 const SWITCH_SCALE = HEIGHT / 64
 const SPRING = { type: 'spring', stiffness: 420, damping: 34 } as const
@@ -81,6 +83,7 @@ export default function TopBar({ dark, toggleTheme }: { dark: boolean; toggleThe
   const [menuOpen, setMenuOpen] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const profileRef = useRef<HTMLDivElement>(null)
+  const groupRef = useRef<HTMLDivElement>(null)
   // The closed search presses as one glass circle; the open field stays still.
   const searchPress = useLiquidPress({ stretch: !searching, target: el => el.closest('form') })
   const colors = { accent: pt.cobalt, secondary: pt.indigo }
@@ -89,7 +92,7 @@ export default function TopBar({ dark, toggleTheme }: { dark: boolean; toggleThe
   // The listed page that is open, if any.
   const current = navItems.find(({ href }) => href === pathname + search || (href === pathname && !search))?.href ?? null
   // Fades the controls that the open search covers.
-  const behindSearch = { initial: false, animate: { opacity: searching ? 0 : 1 } } as const
+  const behindSearch = { initial: false, animate: { opacity: searching ? 0 : 1 }, transition: { duration: 0.18, delay: searching ? 0 : 0.14 } } as const
 
   // Closes the search and the profile menu after moving to another page.
   useEffect(() => {
@@ -150,7 +153,7 @@ export default function TopBar({ dark, toggleTheme }: { dark: boolean; toggleThe
         </div>
 
         {/* Search stretches over the switch and the profile chip, never over the dock. */}
-        <div style={{ position: 'relative', marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 12 }}>
+        <div ref={groupRef} style={{ position: 'relative', marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 12 }}>
           <div aria-hidden style={{ width: HEIGHT, height: HEIGHT }} />
         <motion.form
           role="search"
@@ -158,8 +161,9 @@ export default function TopBar({ dark, toggleTheme }: { dark: boolean; toggleThe
           className={searching ? undefined : pressClassName('pill')}
           data-pressed={!searching && searchPress.pressed}
           initial={false}
-          animate={{ width: searching ? '100%' : HEIGHT }}
-          transition={SPRING}
+          // Animates between two pixel widths; a percentage cannot be interpolated smoothly.
+          animate={{ width: searching ? groupRef.current?.offsetWidth ?? HEIGHT : HEIGHT }}
+          transition={SEARCH_EASE}
           style={{ ...barGlass(dark), position: 'absolute', left: 0, top: 0, zIndex: 1, display: 'flex', alignItems: 'center', padding: '0 3px', overflow: 'hidden', pointerEvents: 'auto' }}
         >
           <button
@@ -168,13 +172,15 @@ export default function TopBar({ dark, toggleTheme }: { dark: boolean; toggleThe
             className="glass-focus-ring"
             aria-label="Search"
             aria-expanded={searching}
-            onClick={() => setSearching(s => !s)}
+            // Keeps focus in the field, so its blur cannot close the search just before this click reopens it.
+            onMouseDown={e => e.preventDefault()}
+            onClick={() => { setSearching(s => !s); setQuery('') }}
             style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, width: 40, height: 40, padding: 0, border: 'none', borderRadius: 999, background: 'transparent', color: pt.text, cursor: 'pointer' }}
           >
             <motion.span animate={{ rotate: searching ? 90 : 0 }} style={{ display: 'flex' }}><SearchIcon size={17} /></motion.span>
           </button>
           {!searching && <LiquidPressLens {...colors} />}
-          <AnimatePresence>
+          {/* Removed at once on close, so it never squeezes the shrinking circle. */}
             {searching && (
               <motion.input
                 autoFocus
@@ -187,15 +193,13 @@ export default function TopBar({ dark, toggleTheme }: { dark: boolean; toggleThe
                 onBlur={() => { if (!query) setSearching(false) }}
                 initial={{ opacity: 0, x: -8 }}
                 animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0 }}
                 style={{ flex: 1, minWidth: 0, margin: 0, padding: '0 10px 0 6px', border: 'none', outline: 'none', background: 'transparent', color: pt.text, font: 'inherit', fontSize: 14 }}
               />
             )}
-          </AnimatePresence>
         </motion.form>
 
         <motion.div {...behindSearch} style={{ pointerEvents: searching ? 'none' : 'auto', display: 'flex' }}>
-          <ThemeSwitch dark={dark} onToggle={toggleTheme} scale={SWITCH_SCALE} />
+          <ThemeSwitch dark={dark} onToggle={toggleTheme} scale={SWITCH_SCALE} stretchX={1.3} />
         </motion.div>
 
         <motion.div ref={profileRef} {...behindSearch} style={{ position: 'relative', pointerEvents: searching ? 'none' : 'auto' }}>
