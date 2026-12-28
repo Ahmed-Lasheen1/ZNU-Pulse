@@ -1,6 +1,7 @@
-import type { HTMLAttributes, ReactNode } from 'react'
-import { getPulseTheme } from '@/shared/theme/premiumTheme'
+import { useContext, type HTMLAttributes, type ReactNode } from 'react'
 import { adaptColor } from '@/shared/theme/adaptColor'
+import { liquidGlassBackdrop, liquidGlassTint } from '@/shared/theme/liquidGlass'
+import { GlassDepthContext } from '@/shared/ui/glass/GlassDepth'
 import { ModuleIcon } from '@/shared/icons/medicalIcons'
 import { BookIcon } from '@/shared/icons/tool-icons'
 
@@ -28,20 +29,21 @@ interface GlassSphereProps {
   children?: ReactNode
 }
 
-// Glass ball with a module or subject icon inside a progress ring.
+// See-through glass ball with a module or subject icon inside a progress ring.
 export default function GlassSphere({
   dark, color, icon, share, selected = false, className, glassProps, behind, children,
 }: GlassSphereProps) {
-  const pt = getPulseTheme(dark)
-  // Module or subject color adjusted for the current mode, used by the whole orb (base, glass, icon and ring).
+  // Inside a card the card already blurs, so the ball adds none.
+  const blur = useContext(GlassDepthContext) ? {} : liquidGlassBackdrop()
+  // Module or subject color adjusted for the current mode, used by the whole orb (base, edge, icon and ring).
   const tone = adaptColor(color, dark)
 
   return (
     <span className={className} style={{ position: 'relative', display: 'block', width: SPHERE_SIZE, height: SPHERE_SIZE }}>
-      {/* Glowing base under the sphere. */}
+      {/* Faint colored shadow under the sphere. */}
       <span aria-hidden style={{
         position: 'absolute', left: 12, right: 12, bottom: -4, height: 12, borderRadius: '50%',
-        background: `radial-gradient(ellipse, ${tone}${selected ? 'cc' : '55'}, transparent 70%)`,
+        background: `radial-gradient(ellipse, ${tone}${selected ? '88' : '33'}, transparent 70%)`,
       }} />
       {behind}
 
@@ -50,9 +52,11 @@ export default function GlassSphere({
         style={{
           position: 'absolute', inset: 9, borderRadius: '50%', overflow: 'hidden',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
-          background: `radial-gradient(circle at 50% 110%, ${tone}cc, transparent 60%), radial-gradient(circle at 35% 30%, ${tone}55, ${tone}1f 55%, ${tone}55), ${pt.surface}`,
-          border: '1px solid rgba(255,255,255,0.35)',
-          boxShadow: `inset 0 -8px 16px ${tone}88, inset 0 5px 12px rgba(255,255,255,0.35)${selected ? `, 0 0 22px ${tone}aa` : ''}`,
+          // Clear fill with only a hint of the module color at the bottom, so the page shows through.
+          background: `radial-gradient(circle at 50% 110%, ${tone}33, transparent 55%), ${liquidGlassTint(dark)}`,
+          ...blur,
+          border: `1px solid ${tone}66`,
+          boxShadow: `inset 0 -6px 12px ${tone}33, inset 0 4px 10px rgba(255,255,255,0.18)${selected ? `, 0 0 18px ${tone}66` : ''}`,
         }}
       >
         {icon
@@ -60,8 +64,8 @@ export default function GlassSphere({
           : <BookIcon size={32} color={tone} />}
         {/* Top reflection that makes the sphere read as glass. */}
         <span aria-hidden style={{
-          position: 'absolute', top: 3, left: '16%', right: '16%', height: '38%', borderRadius: '50%',
-          background: 'linear-gradient(180deg, rgba(255,255,255,0.75), rgba(255,255,255,0.04))', opacity: 0.6,
+          position: 'absolute', top: 3, left: '16%', right: '16%', height: '34%', borderRadius: '50%',
+          background: 'linear-gradient(180deg, rgba(255,255,255,0.55), rgba(255,255,255,0))', opacity: 0.55,
         }} />
         {children}
       </span>
