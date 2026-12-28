@@ -1,5 +1,4 @@
-// Shared "liquid glass" recipe used by LiquidGlassCard, PulseGlassRow,
-// and NavMenu's own glass — tune the look only here.
+// Shared "liquid glass" recipe used by cards, rows, glass buttons, inputs and the nav menu — tune the look only here.
 //
 // Every surface uses the same tint, blur and edge.
 
@@ -14,18 +13,22 @@ export function liquidGlassShadow(dark) {
   return dark ? LIQUID_GLASS_SHADOW_DARK : LIQUID_GLASS_SHADOW_LIGHT
 }
 
+// Whether the browser can blur what is behind a surface.
 const SUPPORTS_BACKDROP_FILTER =
   typeof window !== 'undefined' &&
   typeof CSS !== 'undefined' &&
   typeof CSS.supports === 'function' &&
   (CSS.supports('backdrop-filter', 'blur(1px)') || CSS.supports('-webkit-backdrop-filter', 'blur(1px)'))
 
+// One filter for both the standard and -webkit- properties. No saturate(): it tints the clear glass with the colors behind it.
+const GLASS_FILTER = 'blur(2px) brightness(1.06)'
+
 // Backdrop blur styles, or none when the browser lacks backdrop-filter.
 export function liquidGlassBackdrop() {
   if (!SUPPORTS_BACKDROP_FILTER) return {}
   return {
-    backdropFilter: 'blur(3px)',
-    WebkitBackdropFilter: 'blur(2px) saturate(180%) brightness(1.06)',
+    backdropFilter: GLASS_FILTER,
+    WebkitBackdropFilter: GLASS_FILTER,
   }
 }
 
