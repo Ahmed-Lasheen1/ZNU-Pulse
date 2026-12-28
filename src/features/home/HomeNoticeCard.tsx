@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
 import { getPulseTheme, pulseType } from '@/shared/theme/premiumTheme'
 import LiquidGlassCard from '@/shared/ui/glass/liquid-glass-card'
-import Badge from '@/shared/ui/display/Badge'
 
 interface HomeNoticeCardProps {
   dark: boolean
@@ -9,8 +8,6 @@ interface HomeNoticeCardProps {
   Icon: (props: { color: string; size?: number }) => JSX.Element
   title: ReactNode
   body?: ReactNode
-  // Short pill on the right, e.g. a countdown. Replaces the arrow when set.
-  badge?: string
   // Lets long text (announcements) wrap instead of truncating to one line.
   multiline?: boolean
   onClick?: () => void
@@ -18,9 +15,9 @@ interface HomeNoticeCardProps {
   instant: boolean
 }
 
-// Shared card for Home notices: icon, title, optional body and an optional badge or arrow.
+// Shared card for Home notices: icon, title, optional body and an arrow when tappable.
 export default function HomeNoticeCard({
-  dark, accent, Icon, title, body, badge, multiline = false, onClick, delay, instant,
+  dark, accent, Icon, title, body, multiline = false, onClick, delay, instant,
 }: HomeNoticeCardProps) {
   const pt = getPulseTheme(dark)
   const clampStyle = multiline
@@ -53,13 +50,7 @@ export default function HomeNoticeCard({
         )}
       </div>
 
-      {badge ? (
-        <span style={{ flexShrink: 0, display: 'inline-flex' }}>
-          <Badge color={accent}>{badge}</Badge>
-        </span>
-      ) : onClick ? (
-        <span aria-hidden style={{ color: pt.textMuted, fontSize: 16, flexShrink: 0 }}>→</span>
-      ) : null}
+      {onClick && <span aria-hidden style={{ color: pt.textMuted, fontSize: 16, flexShrink: 0 }}>→</span>}
     </LiquidGlassCard>
   )
 }

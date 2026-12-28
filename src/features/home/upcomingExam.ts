@@ -1,4 +1,5 @@
-import { cairoDaysFromToday, examCountdownLabel, examSlotSortKey, examSlots, nextExamSlot } from '@/features/tools/schedule'
+import { examSlotSortKey, examSlots } from '@/features/tools/schedule'
+import { cairoDaysFromToday, cairoInstant, isExamSlotPast } from '@/shared/utils/cairoTime'
 
 interface ExamScheduleRow {
   id: string
@@ -15,13 +16,18 @@ export interface UpcomingExam {
   moduleName: string
   // Whole calendar days left in Cairo (0 on the exam day).
   days: number
+  // Exam date (YYYY-MM-DD).
+  date: string
   // Start time (HH:mm, Cairo time) when one was set.
   time: string | null
-  // Ready-to-show countdown such as "In 3 days" or "In 2h 15m".
-  label: string
+  // Start moment in ms; null when no time was set.
+  startsAt: number | null
 }
 
-// Picks the exam that starts soonest among the given modules (an exam still to come today counts); null when none is coming up.
+// How long a timed exam stays on screen after it starts.
+const STARTED_GRACE_MS = 60 * 60 * 1000
+
+// Picks the exam that starts soonest among the given modules (an exam still to come today or just started counts); null when none is coming up.
 export function nextUpcomingExam(
   rows: ExamScheduleRow[],
   modules: { id: string; name: string }[],
@@ -33,7 +39,8 @@ export function nextUpcomingExam(
   for (const row of rows) {
     const module = modules.find(m => m.id === row.module_id)
     if (!module) continue
-    const slot = nextExamSlot(examSlots(row.dates, row.exam_times), now)
+    const slot = examSlots(row.dates, row.exam_times)
+      .find(s => !isExamSlotPast(s, s.time ? now - STARTED_GRACE_MS : now))
     if (!slot) continue
     const key = examSlotSortKey(slot)
     if (key < bestKey) {
@@ -43,9 +50,10 @@ export function nextUpcomingExam(
         title: row.title,
         moduleId: module.id,
         moduleName: module.name,
-        days: cairoDaysFromToday(slot.date, new Date(now)),
+        days: Math.max(0, cairoDaysFromToday(slot.date, new Date(now))),
+        date: slot.date,
         time: slot.time,
-        label: examCountdownLabel(slot, now),
+        startsAt: slot.time ? cairoInstant(slot.date, slot.time).getTime() : null,
       }
     }
   }

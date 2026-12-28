@@ -1,5 +1,7 @@
-import { useId } from 'react'
+import { Fragment, useId } from 'react'
 import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion'
+import ExamCountdown from '@/features/home/ExamCountdown'
+import { URGENCY_COLORS, useExamLight } from '@/features/home/examUrgency'
 
 // Vector ECG artwork (no raster image).
 //
@@ -58,12 +60,17 @@ const BEAM_DURATION_S = 7
 // The beam moves only 1-2px per frame, so updating it 30 times a second looks identical to 60
 // while halving how often its blurred filters are repainted. Lower this to make the beam cheaper still.
 const BEAM_FPS = 30
-const BEAM_STEPS = Math.round(BEAM_DURATION_S * BEAM_FPS)
 
 // Renders the ECG artwork with its shadow, base line and traveling beam.
-export default function EcgHero({ height = 220, dark = true }) {
+// With an upcoming exam the beam speeds up, takes the urgency color and the countdown is drawn around the line.
+export default function EcgHero({ height = 220, dark = true, exam = null, onOpenExam }) {
   const reduced = usePrefersReducedMotion()
-  const beamColor = dark ? BEAM_COLORS.dark : BEAM_COLORS.light
+  const light = useExamLight(exam)
+  const mode = dark ? 'dark' : 'light'
+  const beamColor = light ? URGENCY_COLORS[light.urgency][mode] : BEAM_COLORS[mode]
+  const beamSeconds = light ? light.seconds : BEAM_DURATION_S
+  // Restarts the beam together with the countdown animations, so both stay in step.
+  const cycleKey = light ? `${exam.id}-${beamSeconds}` : 'idle'
   // Unique per mount so multiple instances (or hot-reload remounts)
   // never collide on filter ids.
   const uid = useId()
@@ -86,7 +93,7 @@ export default function EcgHero({ height = 220, dark = true }) {
         }
         .pulse-hero-beam {
           stroke-dasharray: ${BEAM_FRACTION} 1;
-          animation: pulseHeroDash ${BEAM_DURATION_S}s steps(${BEAM_STEPS}, end) infinite;
+          animation: pulseHeroDash ${beamSeconds}s steps(${Math.round(beamSeconds * BEAM_FPS)}, end) infinite;
         }
       `}</style>
 
@@ -149,7 +156,7 @@ export default function EcgHero({ height = 220, dark = true }) {
             blurred, so any seam is invisible. Skipped under
             prefers-reduced-motion. */}
         {!reduced && (
-          <>
+          <Fragment key={cycleKey}>
             <path
               className="pulse-hero-beam"
               pathLength="1"
@@ -173,7 +180,14 @@ export default function EcgHero({ height = 220, dark = true }) {
               strokeLinejoin="round"
               filter={`url(#${glowId})`}
             />
-          </>
+          </Fragment>
+        )}
+
+        {light && (
+          <ExamCountdown
+            key={cycleKey} dark={dark} exam={exam} color={beamColor}
+            seconds={beamSeconds} animate={!reduced} onOpen={onOpenExam}
+          />
         )}
       </svg>
     </div>

@@ -57,10 +57,7 @@ const toolCards = [
 
 const HOME_HISTORY_LIMIT = 200
 
-// An exam this many days away or fewer is highlighted as urgent.
-const EXAM_URGENT_DAYS = 2
-
-// The exam notice only appears when the next exam is this many days away or fewer.
+// The exam countdown only appears when the next exam is this many days away or fewer.
 const EXAM_NOTICE_DAYS = 7
 
 // Longest the notice cards wait for all their data before showing what is ready.
@@ -128,7 +125,6 @@ export default function Home({ dark }: { dark: boolean }) {
 
   // Each notice source flips its flag once it has settled, so the cards can enter together.
   const [announcementLoaded, setAnnouncementLoaded] = useState(sharedCache.announcement !== undefined)
-  const [examsLoaded, setExamsLoaded] = useState(sharedCache.examSchedules !== undefined)
   const [pausedLoaded, setPausedLoaded] = useState(cached.pausedExam !== undefined)
   const [dueLoaded, setDueLoaded] = useState(cached.dueByModule !== undefined)
   const [noticeWaitOver, setNoticeWaitOver] = useState(false)
@@ -188,7 +184,6 @@ export default function Home({ dark }: { dark: boolean }) {
       const rows = data || []
       setExamSchedules(rows)
       saveSharedSnapshot({ examSchedules: rows })
-      setExamsLoaded(true)
     })
     return () => { ignore = true }
   }, [])
@@ -305,19 +300,18 @@ export default function Home({ dark }: { dark: boolean }) {
   const activeModules = modules.filter(m => m.status === 'active')
   const completedModules = modules.filter(m => m.status === 'completed')
   const dueModules = activeModules.filter(m => (dueByModule[m.id] || 0) > 0)
-  // The exam notice is shown only once the next exam is within EXAM_NOTICE_DAYS.
+  // The countdown is shown only once the next exam is within EXAM_NOTICE_DAYS.
   const nextExam = nextUpcomingExam(examSchedules, activeModules, now)
   const upcomingExam = nextExam && nextExam.days <= EXAM_NOTICE_DAYS ? nextExam : null
-  const examColor = upcomingExam && upcomingExam.days <= EXAM_URGENT_DAYS ? pt.amber : pt.cobalt
   const pausedModule = pausedExam ? modules.find(m => m.id === pausedExam.moduleId) : undefined
   // Fixed accents as icon/badge colors, adjusted to stay readable in the current color mode.
   const mcqAccent = adaptColor(MCQ_ACCENT, dark)
   const flashcardAccent = adaptColor(FLASHCARD_ACCENT, dark)
 
   // Notices show together once every source has settled (due also waits for modules), or after the wait cap.
-  const noticesReady = noticeWaitOver || (announcementLoaded && examsLoaded && pausedLoaded && dueLoaded)
+  const noticesReady = noticeWaitOver || (announcementLoaded && pausedLoaded && dueLoaded)
 
-  // Builds the notice deck: announcement first, except that an urgent exam goes on top.
+  // Builds the notice deck: announcement, paused exam, then due flashcards.
   function renderNotices() {
     if (!noticesReady) return null
 
@@ -335,26 +329,6 @@ export default function Home({ dark }: { dark: boolean }) {
               }} />
             </ClampedText>
           </LiquidGlassCard>
-        ),
-      })
-    }
-
-    const exam = upcomingExam
-    if (exam) {
-      notices.push({
-        key: 'exam',
-        render: ({ onStackTap, delay, instant }) => (
-          <HomeNoticeCard
-            dark={dark}
-            accent={examColor}
-            Icon={ExamIcon}
-            title={<span dir="auto">{exam.title}</span>}
-            body={exam.moduleName}
-            badge={exam.label}
-            onClick={onStackTap ?? (() => navigate(modulePagePath('schedule', moduleKeyById(modules, exam.moduleId), { params: { type: 'exam' } })))}
-            delay={delay}
-            instant={instant}
-          />
         ),
       })
     }
@@ -395,11 +369,6 @@ export default function Home({ dark }: { dark: boolean }) {
         ),
       })
     })
-
-    // An exam that is very close must not hide under a long announcement.
-    if (upcomingExam && upcomingExam.days <= EXAM_URGENT_DAYS) {
-      notices.sort((x, y) => Number(y.key === 'exam') - Number(x.key === 'exam'))
-    }
 
     return <NoticeDeck dark={dark} items={notices} entrance={cardEntrance(WEEKLY_REPORT_START + NOTICE_STAGGER)} />
   }
@@ -476,6 +445,10 @@ export default function Home({ dark }: { dark: boolean }) {
 
           .pulse-hero-panel {
             min-height: clamp(150px, 36vw, 340px);
+          }
+          /* Beside other columns the artwork stays at the top, so opening the notice deck never moves it. */
+          @media (min-width: 1001px) {
+            .pulse-hero-panel { align-self: start; }
           }
           .pulse-hero-inner {
             width: 100%;
@@ -584,7 +557,12 @@ export default function Home({ dark }: { dark: boolean }) {
                 style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}
               >
                 <div className="pulse-hero-inner">
-                  <EcgHero height={400} dark={dark} />
+                  <EcgHero
+                    height={400}
+                    dark={dark}
+                    exam={upcomingExam}
+                    onOpenExam={() => upcomingExam && navigate(modulePagePath('schedule', moduleKeyById(modules, upcomingExam.moduleId), { params: { type: 'exam' } }))}
+                  />
                 </div>
               </motion.div>
 
