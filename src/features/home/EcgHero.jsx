@@ -1,6 +1,5 @@
 import { Fragment, useId } from 'react'
 import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion'
-import { useSettledWidth } from '@/shared/hooks/useSettledWidth'
 import ExamCountdown from '@/features/home/ExamCountdown'
 import { URGENCY_COLORS, useExamLight } from '@/features/home/examUrgency'
 
@@ -71,7 +70,6 @@ const BEAM_FPS = 30
 export default function EcgHero({ height = 220, dark = true, exam = null, onOpenExam }) {
   const reduced = usePrefersReducedMotion()
   const light = useExamLight(exam)
-  const settledWidth = useSettledWidth()
   const mode = dark ? 'dark' : 'light'
   const beamColor = light ? URGENCY_COLORS[light.urgency][mode] : BEAM_COLORS[mode]
   const beamSeconds = light ? light.seconds : BEAM_DURATION_S
@@ -87,8 +85,7 @@ export default function EcgHero({ height = 220, dark = true, exam = null, onOpen
   return (
     // will-change gives the artwork its own compositor layer, so the beam's repaints stay inside it
     // and never invalidate the glass cards and menu around it.
-    // With a countdown, the key rebuilds the artwork once a resize ends: Safari can otherwise leave the burst ring cut off.
-    <div key={light ? settledWidth : 'idle'} style={{
+    <div style={{
       position: 'relative', width: '100%', height: light ? 'auto' : height, maxHeight: light ? undefined : '100%',
       display: 'flex', alignItems: 'center', justifyContent: 'center',
       willChange: 'transform',
