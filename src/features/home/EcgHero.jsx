@@ -15,12 +15,10 @@ import { URGENCY_COLORS, useExamLight } from '@/features/home/examUrgency'
 // traveling beam layers, since stroke-dasharray only works on strokes
 // — both of those layers are blurred anyway, which hides any seam.
 const PULSE_VIEWBOX = '118 173 821 563'
-// Taller box used with an exam: it holds the burst ring above the peak at full size (top edge at y≈96) and the names under the line.
-const COUNTDOWN_VIEWBOX = '118 92 821 768'
+// Taller box used with an exam, so the names under the line stay inside the artwork's own space.
+const COUNTDOWN_VIEWBOX = '118 150 821 710'
 // Widest the artwork with a countdown may be drawn, which also limits its height.
 const COUNTDOWN_MAX_WIDTH = 560
-// Pulls the artwork up by the ring's headroom (58 of the box's 821 width units), so nothing on the page moves to make room for it.
-const COUNTDOWN_MARGIN_TOP = `calc(min(100%, ${COUNTDOWN_MAX_WIDTH}px) * ${-58 / 821})`
 
 const PULSE_CENTERLINE = `M134 536
   H193
@@ -107,12 +105,7 @@ export default function EcgHero({ height = 220, dark = true, exam = null, onOpen
         viewBox={light ? COUNTDOWN_VIEWBOX : PULSE_VIEWBOX}
         preserveAspectRatio="xMidYMid meet"
         width="100%" height={light ? undefined : '100%'}
-        style={{
-          display: 'block', overflow: 'visible', maxWidth: light ? COUNTDOWN_MAX_WIDTH : undefined,
-          marginTop: light ? COUNTDOWN_MARGIN_TOP : undefined,
-          // The headroom overlaps what is above, so the empty box must not swallow taps there.
-          pointerEvents: light ? 'none' : undefined,
-        }}
+        style={{ display: 'block', overflow: 'visible', maxWidth: light ? COUNTDOWN_MAX_WIDTH : undefined }}
       >
         {/* Filter regions are sized to the path box plus the stroke, blur (about 3.5 sigma) and, for the shadow, its offset.
             The beam filters are recomputed every update, so the tight regions keep that work small. */}
@@ -194,14 +187,11 @@ export default function EcgHero({ height = 220, dark = true, exam = null, onOpen
           </Fragment>
         )}
 
-        {/* The countdown stays clickable inside the click-through box. */}
         {light && (
-          <g style={{ pointerEvents: 'auto' }}>
-            <ExamCountdown
-              key={cycleKey} dark={dark} exam={exam} color={beamColor}
-              seconds={beamSeconds} animate={!reduced} onOpen={onOpenExam}
-            />
-          </g>
+          <ExamCountdown
+            key={cycleKey} dark={dark} exam={exam} color={beamColor}
+            seconds={beamSeconds} animate={!reduced} onOpen={onOpenExam}
+          />
         )}
       </svg>
     </div>

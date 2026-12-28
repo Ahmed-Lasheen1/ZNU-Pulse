@@ -51,10 +51,11 @@ export default function ExamCountdown({ dark, exam, color, seconds, animate, onO
       <style>{`
         .exam-anim { animation: var(--exam-t) linear infinite; }
         .exam-write { stroke-dasharray: 1 2; animation-name: examWrite; }
-        .exam-burst { animation-name: examBurst; transform-box: fill-box; transform-origin: center; }
+        .exam-burst { animation-name: examBurst; }
         /* The colored line writes the number in from the path's start, holds, then runs out through its end. */
         @keyframes examWrite { 0%,33% { stroke-dashoffset: 1; opacity: 0 } 34% { opacity: 1 } 58%,72% { stroke-dashoffset: 0 } 99% { stroke-dashoffset: -1; opacity: 1 } 100% { stroke-dashoffset: -1; opacity: 0 } }
-        @keyframes examBurst { 0%,32% { transform: scale(0.3); opacity: 0 } 34% { opacity: 1 } 50%,100% { transform: scale(2.6); opacity: 0 } }
+        /* The ring grows by its real radius, not a scale transform, which can leave it partly drawn (clipped) in some browsers. */
+        @keyframes examBurst { 0%,32% { r: 10px; stroke-width: 1.5px; opacity: 0 } 34% { opacity: 1 } 50%,100% { r: 88px; stroke-width: 13px; opacity: 0 } }
       `}</style>
 
       {/* Ring sent out from the peak when the light reaches it. */}
