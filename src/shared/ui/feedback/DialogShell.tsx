@@ -41,7 +41,8 @@ export default function DialogShell({
         role="dialog"
         aria-modal="true"
         aria-labelledby={labelledBy}
-        style={{ width: '100%', maxWidth }}
+        // A solid page color under the clear glass keeps dialog text readable.
+        style={{ width: '100%', maxWidth, background: 'var(--page-bg)', borderRadius: 18 }}
       >
         {children}
       </div>

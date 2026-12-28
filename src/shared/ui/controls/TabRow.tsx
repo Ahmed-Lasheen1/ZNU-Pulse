@@ -234,8 +234,8 @@ export default function TabRow({
   const solidFillMV = useTransform(colorsMV, ([a, b]: number[][]) => `linear-gradient(90deg, ${rgba(a, 1)}, ${rgba(b, 1)})`)
   const lensFillMV = useTransform(colorsMV, ([a, b]: number[][]) =>
     `${LENS_SHEEN}, linear-gradient(90deg, ${rgba(a, 0.42)}, ${rgba(b, 0.42)})`)
-  const solidShadowMV = useTransform(colorsMV, ([a]: number[][]) =>
-    `0 8px 24px ${rgba(a, 0.4)}, inset 0 1px 0 rgba(255,255,255,0.45)`)
+  const solidShadowMV = useTransform(colorsMV, () =>
+    'inset 0 1px 0 rgba(255,255,255,0.45)')
   const lensShadowMV = useTransform(colorsMV, ([a, b]: number[][]) => 
     `0 10px 28px ${rgba(a, 0.45)}, inset 0 1.5px 1px rgba(255,255,255,0.9), inset 0 -1.5px 1px rgba(255,255,255,0.55), inset 0 0 16px ${rgba(b, 0.6)}`)
   const leftControls = useRef<ReturnType<typeof animate> | null>(null)

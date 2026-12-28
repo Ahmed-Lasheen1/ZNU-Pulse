@@ -1,13 +1,12 @@
 "use client"
 
-import { useContext } from "react"
 
 import type { CSSProperties, ReactNode, KeyboardEvent } from "react"
 import { motion } from "framer-motion"
 import { ENTRANCE_PAUSE } from "@/shared/theme/pulseMotion"
 import { PRESS_TOUCH_DELAY_MS } from "@/shared/theme/tokens"
 import { getPulseTheme } from "@/shared/theme/premiumTheme"
-import { liquidGlassShadow, liquidGlassTint, glassLift, glassCardBackdrop, glassRim, SUPPORTS_GLASS_RIM } from "@/shared/theme/liquidGlass"
+import { liquidGlassShadow, liquidGlassTint, liquidGlassBackdrop } from "@/shared/theme/liquidGlass"
 import { useLiquidPress, LiquidPressLens, pressClassName } from "@/shared/ui/glass/liquidPress"
 import { GlassDepthContext } from '@/shared/ui/glass/GlassDepth'
 
@@ -51,8 +50,6 @@ export default function LiquidGlassCard({
 }: LiquidGlassCardProps) {
   const interactive = !!onClick
   const pt = getPulseTheme(!!dark)
-  // Only outer cards catch the light; a card inside a card stays plain.
-  const nested = useContext(GlassDepthContext)
   const press = useLiquidPress({ disabled: !interactive, touchDelayMs: PRESS_TOUCH_DELAY_MS })
 
   // Activates a clickable card from the keyboard (Enter or Space) and shows the press.
@@ -81,7 +78,7 @@ export default function LiquidGlassCard({
       onClick={onClick}
       onKeyDown={handleKeyDown}
       className={rootClassName}
-      style={{ position: 'relative', cursor: interactive ? 'pointer' : 'default', borderRadius, boxShadow: glassLift(!!dark, tone) }}
+      style={{ position: 'relative', cursor: interactive ? 'pointer' : 'default', borderRadius }}
       initial={instant ? false : { opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       transition={instant ? { duration: 0 } : { duration: 0.75, delay: entranceDelay, ease: [0.34, 1.56, 0.64, 1] }}
@@ -95,7 +92,7 @@ export default function LiquidGlassCard({
           overflow: 'hidden',
           borderRadius,
           height: '100%',
-          ...glassCardBackdrop(),
+          ...liquidGlassBackdrop(),
         }}
       >
         <div
@@ -114,11 +111,6 @@ export default function LiquidGlassCard({
             background: liquidGlassTint(!!dark, tone),
           }}
         />
-
-        {/* Soft white rim; sits under the content and never takes taps. */}
-        {!nested && SUPPORTS_GLASS_RIM && (
-          <div aria-hidden style={{ position: 'absolute', inset: 0, zIndex: 0, borderRadius: 'inherit', pointerEvents: 'none', ...glassRim(!!dark) }} />
-        )}
 
         <div style={{ position: 'relative', zIndex: 10, ...contentStyle }}>
           <GlassDepthContext.Provider value>{children}</GlassDepthContext.Provider>
