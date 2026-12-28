@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { animate, useMotionValue, useTransform } from 'framer-motion'
 import { PRESS_STRETCH_START_PX } from '@/shared/theme/tokens'
-import { useLiquidPress } from '@/shared/ui/glass/liquidPress'
+import { useLiquidPress, releasedWithoutPointerUp } from '@/shared/ui/glass/liquidPress'
 import { useLiquidThumbMotion, THUMB_TRAVEL_MS, HOLD_LIFT_MS } from '@/shared/ui/glass/useLiquidThumbMotion'
 import { useLiquidStretch } from '@/shared/ui/glass/useLiquidStretch'
 import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion'
@@ -18,7 +18,9 @@ const DEFAULT_SETTLE_SPRING = { stiffness: 400, damping: 28 }
 // After a drag toggles the switch, the thumb returns to the real state if the parent has not confirmed it by then.
 const RESYNC_MS = 900
 
+// A press on the switch that may turn into a drag of the thumb.
 interface DragState {
+  pointerId: number
   startX: number
   startY: number
   startThumb: number
@@ -26,6 +28,7 @@ interface DragState {
   dragging: boolean
 }
 
+// Inputs of the switch thumb hook.
 interface UseSwitchThumbOptions {
   on: boolean
   // Distance the thumb travels from the off side to the on side.
@@ -136,6 +139,18 @@ export function useSwitchThumb({ on, travel, thumbSize, onToggle, disabled = fal
     return () => el.removeEventListener('touchmove', blockPan)
   }, [])
 
+  // A switch disabled mid-press gets no pointerup, so the press and any drag are dropped here.
+  useEffect(() => {
+    if (!disabled) return
+    drag.current = null
+    clearTimeout(holdTimer.current)
+    setHolding(false)
+    setDragging(false)
+    stretch.release()
+    settle()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [disabled])
+
   // Starts waiting for a hold: after HOLD_LIFT_MS the thumb lifts fully, like a drag.
   function startHold() {
     clearTimeout(holdTimer.current)
@@ -153,11 +168,13 @@ export function useSwitchThumb({ on, travel, thumbSize, onToggle, disabled = fal
 
   // Starts a press, remembering where the drag would begin.
   function handlePointerDown(e: PointerEvent<HTMLElement>) {
+    // A second finger must not take over a press that is already running.
+    if (!e.isPrimary) return
     press.handlers.onPointerDown(e)
     if (disabled || e.button !== 0) return
     const el = trackRef.current
     const unit = el ? el.getBoundingClientRect().width / (el.offsetWidth || 1) : 1
-    drag.current = { startX: e.clientX, startY: e.clientY, startThumb: x.get(), unit: unit || 1, dragging: false }
+    drag.current = { pointerId: e.pointerId, startX: e.clientX, startY: e.clientY, startThumb: x.get(), unit: unit || 1, dragging: false }
     startHold()
   }
 
@@ -173,7 +190,12 @@ export function useSwitchThumb({ on, travel, thumbSize, onToggle, disabled = fal
   // Turns the press into a drag once the pointer has moved far enough, then moves the thumb with it.
   function handlePointerMove(e: PointerEvent<HTMLElement>) {
     const d = drag.current
-    if (!d) return
+    if (!d || d.pointerId !== e.pointerId) return
+    // Drops a press whose release was missed, so hovering never drags the thumb.
+    if (releasedWithoutPointerUp(e)) {
+      endPress(e, true)
+      return
+    }
     const dx = (e.clientX - d.startX) / d.unit
     const dy = (e.clientY - d.startY) / d.unit
     pullThumb(d, dx, dy)
@@ -214,17 +236,31 @@ export function useSwitchThumb({ on, travel, thumbSize, onToggle, disabled = fal
     }
   }
 
+  // Ends everything a press started; a cancelled press never toggles the switch.
+  function endPress(e: PointerEvent<HTMLElement>, cancelled: boolean) {
+    if (drag.current && drag.current.pointerId !== e.pointerId) return
+    endHold()
+    if (cancelled) press.handlers.onPointerCancel()
+    else press.handlers.onPointerUp()
+    finishDrag(e, cancelled)
+    stretch.release()
+  }
+
   // A tap or key press toggles the switch; the click after a drag is ignored.
   function handleClick() {
     if (suppressClick.current) return
     onToggle()
   }
 
+  // Event handlers for the switch track.
   const trackHandlers = {
     onPointerDown: handlePointerDown,
     onPointerMove: handlePointerMove,
-    onPointerUp: (e: PointerEvent<HTMLElement>) => { endHold(); press.handlers.onPointerUp(); finishDrag(e, false); stretch.release() },
-    onPointerCancel: (e: PointerEvent<HTMLElement>) => { endHold(); press.handlers.onPointerCancel(); finishDrag(e, true); stretch.release() },
+    // Completes a tap or drag.
+    onPointerUp: (e: PointerEvent<HTMLElement>) => endPress(e, false),
+    // Drops the press when the browser takes the pointer over.
+    onPointerCancel: (e: PointerEvent<HTMLElement>) => endPress(e, true),
+    // Ends the visual press when the pointer leaves before a drag starts.
     onPointerLeave: () => {
       press.handlers.onPointerLeave()
       if (!drag.current?.dragging) endHold()
