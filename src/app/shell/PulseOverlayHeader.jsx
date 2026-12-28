@@ -41,7 +41,7 @@ export default function PulseOverlayHeader({ dark, toggleTheme }) {
         paddingBottom: 16,
         pointerEvents: 'none'
       }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+        <div style={{ position: 'relative', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
           <div style={{ pointerEvents: brandLocked ? 'none' : 'auto' }}>
             <PulseBrand
               key={`brand-${entranceRun}`}
@@ -54,7 +54,8 @@ export default function PulseOverlayHeader({ dark, toggleTheme }) {
 
           <motion.div
             key={`nav-${entranceRun}`}
-            initial={playEntrance ? { opacity: 0, x: 20 } : false}
+            // The top bar only fades: a sliding transform would move its centred dock.
+            initial={playEntrance ? { opacity: 0, x: wideScreen ? 0 : 20 } : false}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.7, delay: LOGO_DELAY }}
             // The top bar fills the row and stays click-through between its controls.

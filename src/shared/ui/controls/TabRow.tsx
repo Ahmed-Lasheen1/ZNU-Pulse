@@ -33,6 +33,10 @@ interface TabRowProps {
   size?: 'md' | 'lg'
   allowDeselect?: boolean
   ariaLabel?: string
+  // Shows icons only, naming just the selected tab (the desktop top bar).
+  compact?: boolean
+  // Extra styles of the glass surface behind the tabs.
+  surfaceStyle?: CSSProperties
 }
 
 interface HighlightBox {
@@ -133,7 +137,7 @@ function edgeTransitions(direction: 1 | -1) {
 // the lens part of the way, while a swipe, or holding the selected tab down for HOLD_LIFT_MS, lifts it fully.
 // The lens also stretches like a pressed button when a swipe is pulled past the outer tabs or up or down (useLiquidStretch).
 export default function TabRow({
-  items, active, onSelect, dark, accentColor, style, size = 'md', allowDeselect = false, ariaLabel,
+  items, active, onSelect, dark, accentColor, style, size = 'md', allowDeselect = false, ariaLabel, compact = false, surfaceStyle,
 }: TabRowProps) {
   const pt = getPulseTheme(dark)
   const reduced = usePrefersReducedMotion()
@@ -648,7 +652,7 @@ export default function TabRow({
   const outerBase: CSSProperties = { display: 'flex', marginBottom: 16, minWidth: 0, maxWidth: '100%', ...style }
   if (items.length === 0) return <div style={outerBase} />
 
-  const trackClass = ['tab-row-track', large ? 'tab-row-lg' : '', overflowing ? '' : 'tab-row-fit', swiping ? 'tab-row-swiping' : '']
+  const trackClass = ['tab-row-track', large ? 'tab-row-lg' : '', overflowing ? '' : 'tab-row-fit', swiping ? 'tab-row-swiping' : '', compact ? 'tab-row-compact' : '']
     .filter(Boolean)
     .join(' ')
 
@@ -690,6 +694,7 @@ export default function TabRow({
           -webkit-tap-highlight-color: transparent;
         }
         .tab-row-lg .tab-row-btn { height: 50px; padding: 0 22px; font-weight: 800; font-size: 14.5px; letter-spacing: 0.2px; }
+        .tab-row-compact .tab-row-btn { padding: 0 12px; }
         .tab-row-label { display: inline-flex; align-items: center; gap: 6px; }
         .tab-row-lg .tab-row-label { gap: 9px; }
         .tab-row-icon { display: inline-flex; }
@@ -707,7 +712,7 @@ export default function TabRow({
       <PulseGlassRow
         dark={dark}
         radius={999}
-        style={{ maxWidth: '100%', minWidth: 0, ['--tab-row-hover' as string]: dark ? 'rgba(255,255,255,0.10)' : 'rgba(255,255,255,0.55)' }}
+        style={{ maxWidth: '100%', minWidth: 0, ...surfaceStyle, ['--tab-row-hover' as string]: dark ? 'rgba(255,255,255,0.10)' : 'rgba(255,255,255,0.55)' }}
       >
         <div
           ref={trackRef}
@@ -752,6 +757,8 @@ export default function TabRow({
                 ref={el => { buttons.current[item.value] = el }}
                 type="button"
                 aria-pressed={isActive}
+                aria-label={compact ? item.label : undefined}
+                title={compact ? item.label : undefined}
                 onClick={() => handleTabClick(item, isActive)}
                 className="tab-row-btn glass-focus-ring"
                 whileTap={reduced || swiping ? undefined : { scale: 0.92 }}
@@ -768,7 +775,7 @@ export default function TabRow({
                       <ModuleIcon value={item.icon} size={iconSize} color={iconColor} />
                     </motion.span>
                   ) : null}
-                  {item.label}
+                  {(!compact || isActive) && item.label}
                   {item.completed && <span aria-hidden style={{ fontSize: 10, opacity: 0.7 }}>✓</span>}
                 </span>
               </motion.button>

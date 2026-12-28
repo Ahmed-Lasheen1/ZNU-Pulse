@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
+import TabRow from '@/shared/ui/controls/TabRow'
 import { Search as SearchIcon } from 'lucide-react'
 import { useAuth } from '@/core/contexts'
 import { navItems } from '@/app/shell/navItems'
@@ -11,8 +12,10 @@ import { getPulseTheme, pulseFonts } from '@/shared/theme/premiumTheme'
 import { liquidGlassShadow, liquidGlassLift, liquidGlassTint } from '@/shared/theme/liquidGlass'
 import { useLiquidPress, LiquidPressLens, pressClassName } from '@/shared/ui/glass/liquidPress'
 
-const HEIGHT = 44
-const SEARCH_W = 220
+// Height shared by every control of the bar, and the switch scale that matches it (the switch is 64px tall unscaled).
+const HEIGHT = 46
+const SWITCH_SCALE = HEIGHT / 64
+const BAR_BLUR = 'blur(14px)'
 const SPRING = { type: 'spring', stiffness: 420, damping: 34 } as const
 
 // The shared glass with a stronger blur, because page text scrolls underneath the fixed bar.
@@ -21,7 +24,7 @@ function barGlass(dark: boolean): Record<string, string | number> {
     height: HEIGHT, borderRadius: 999, boxSizing: 'border-box',
     background: liquidGlassTint(dark),
     boxShadow: `${liquidGlassShadow(dark)}, ${liquidGlassLift(dark)}`,
-    backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)',
+    backdropFilter: BAR_BLUR, WebkitBackdropFilter: BAR_BLUR,
   }
 }
 
@@ -31,13 +34,12 @@ interface BarButtonProps {
   secondary: string
   onClick: () => void
   style?: CSSProperties
-  current?: boolean
   expanded?: boolean
   children: ReactNode
 }
 
 // Round button of the bar with the shared liquid press.
-function BarButton({ label, accent, secondary, onClick, style, current, expanded, children }: BarButtonProps) {
+function BarButton({ label, accent, secondary, onClick, style, expanded, children }: BarButtonProps) {
   const press = useLiquidPress()
   return (
     <button
@@ -48,7 +50,6 @@ function BarButton({ label, accent, secondary, onClick, style, current, expanded
       onClick={onClick}
       title={label}
       aria-label={label}
-      aria-current={current ? 'page' : undefined}
       aria-expanded={expanded}
       style={{
         position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7,
@@ -80,6 +81,11 @@ export default function TopBar({ dark, toggleTheme }: { dark: boolean; toggleThe
   const profileRef = useRef<HTMLDivElement>(null)
   const colors = { accent: pt.cobalt, secondary: pt.indigo }
   const points = (profile?.semester_points ?? profile?.points) || 0
+
+  // The listed page that is open, if any.
+  const current = navItems.find(({ href }) => href === pathname + search || (href === pathname && !search))?.href ?? null
+  // Fades the controls that the open search covers.
+  const behindSearch = { initial: false, animate: { opacity: searching ? 0 : 1 } } as const
 
   // Closes the search and the profile menu after moving to another page.
   useEffect(() => {
@@ -124,30 +130,31 @@ export default function TopBar({ dark, toggleTheme }: { dark: boolean; toggleThe
   return (
     <MotionConfig reducedMotion="user">
       <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 12, fontFamily: pulseFonts.body }}>
-        <motion.nav layout transition={SPRING} aria-label="Main" style={{ ...barGlass(dark), display: 'flex', alignItems: 'center', gap: 4, padding: '0 4px', margin: '0 auto', pointerEvents: 'auto' }}>
-          {navItems.map(({ label, href, Icon, accent }) => {
-            const active = href === pathname + search || (href === pathname && !search)
-            return (
-              <motion.div layout transition={SPRING} key={href} style={{ position: 'relative' }}>
-                {active && (
-                  <motion.span layoutId="topbar-active" transition={SPRING} style={{ position: 'absolute', inset: 0, borderRadius: 999, background: `${pt[accent]}2e`, boxShadow: `inset 0 0 0 1px ${pt[accent]}55` }} />
-                )}
-                <BarButton {...colors} label={label} current={active} onClick={() => navigate(href)} style={{ color: pt.text }}>
-                  <Icon color={pt[accent]} size={17} />
-                  {active && <motion.span initial={{ opacity: 0 }} animate={{ opacity: 1 }} style={{ position: 'relative', whiteSpace: 'nowrap' }}>{label}</motion.span>}
-                </BarButton>
-              </motion.div>
-            )
-          })}
-        </motion.nav>
+        {/* Centred on the page: its containing block is the header row. */}
+        <div style={{ position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%, -50%)', pointerEvents: 'none' }}>
+          <nav aria-label="Main" style={{ pointerEvents: 'auto' }}>
+            <TabRow
+              compact
+              dark={dark}
+              items={navItems.map(({ label, href, Icon, accent }) => ({ value: href, label, Icon, color: pt[accent] }))}
+              active={current}
+              onSelect={href => { if (href && href !== current) navigate(href) }}
+              style={{ marginBottom: 0 }}
+              surfaceStyle={{ backdropFilter: BAR_BLUR, WebkitBackdropFilter: BAR_BLUR, boxShadow: liquidGlassLift(dark) }}
+            />
+          </nav>
+        </div>
 
+        {/* Search stretches over the switch and the profile chip, never over the dock. */}
+        <div style={{ position: 'relative', marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 12 }}>
+          <div aria-hidden style={{ width: HEIGHT, height: HEIGHT }} />
         <motion.form
           role="search"
           onSubmit={submitSearch}
           initial={false}
-          animate={{ width: searching ? SEARCH_W : HEIGHT }}
+          animate={{ width: searching ? '100%' : HEIGHT }}
           transition={SPRING}
-          style={{ ...barGlass(dark), display: 'flex', alignItems: 'center', padding: '0 3px', overflow: 'hidden', flexShrink: 0, pointerEvents: 'auto' }}
+          style={{ ...barGlass(dark), position: 'absolute', left: 0, top: 0, zIndex: 1, display: 'flex', alignItems: 'center', padding: '0 3px', overflow: 'hidden', pointerEvents: 'auto' }}
         >
           <BarButton {...colors} label="Search" expanded={searching} onClick={() => setSearching(s => !s)} style={{ color: pt.text, padding: 0, width: 36 }}>
             <motion.span animate={{ rotate: searching ? 90 : 0 }} style={{ display: 'flex' }}><SearchIcon size={17} /></motion.span>
@@ -172,16 +179,16 @@ export default function TopBar({ dark, toggleTheme }: { dark: boolean; toggleThe
           </AnimatePresence>
         </motion.form>
 
-        <motion.div layout transition={SPRING} style={{ pointerEvents: 'auto', display: 'flex' }}>
-          <ThemeSwitch dark={dark} onToggle={toggleTheme} scale={0.55} />
+        <motion.div {...behindSearch} style={{ pointerEvents: searching ? 'none' : 'auto', display: 'flex' }}>
+          <ThemeSwitch dark={dark} onToggle={toggleTheme} scale={SWITCH_SCALE} />
         </motion.div>
 
-        <div ref={profileRef} style={{ position: 'relative', pointerEvents: 'auto' }}>
+        <motion.div ref={profileRef} {...behindSearch} style={{ position: 'relative', pointerEvents: searching ? 'none' : 'auto' }}>
           <div style={{ ...barGlass(dark), display: 'flex', alignItems: 'center', padding: '0 4px' }}>
             {user ? (
               <BarButton {...colors} label="Account" expanded={menuOpen} onClick={() => setMenuOpen(o => !o)} style={{ color: pt.text }}>
                 <UserIcon color={pt.text} size={14} />
-                <span style={{ maxWidth: 110, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Dr. {profile?.name || '...'}</span>
+                <span style={{ maxWidth: 90, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Dr. {profile?.name || '...'}</span>
                 <StarFilledIcon color={pt.amber} size={12} />
                 <span style={{ color: pt.amber }}>{points.toLocaleString()}</span>
               </BarButton>
@@ -207,6 +214,8 @@ export default function TopBar({ dark, toggleTheme }: { dark: boolean; toggleThe
               </motion.div>
             )}
           </AnimatePresence>
+        </motion.div>
+
         </div>
 
         <ConfirmDialog
