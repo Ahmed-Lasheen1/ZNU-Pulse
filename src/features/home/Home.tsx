@@ -413,18 +413,19 @@ export default function Home({ dark }: { dark: boolean }) {
         fontFamily: pulseFonts.body
       }}>
         <style>{`
+          /* --fold-gap spaces the sections and the room under the footer, so both sides of the footer match. */
           .pulse-fold {
+            --fold-gap: clamp(16px, 3vh, 40px);
             display: flex;
             flex-direction: column;
-            gap: clamp(16px, 3vh, 40px);
-            padding: clamp(14px, 2.5vh, 28px) 0 clamp(24px, 4vh, 56px);
+            gap: var(--fold-gap);
+            padding: clamp(14px, 2.5vh, 28px) 0 var(--fold-gap);
             box-sizing: border-box;
           }
 
           .pulse-tools { margin-top: clamp(8px, 2vh, 24px); }
-          /* Tighter spacing on wide screens, so the completed-modules button fits under the footer. */
+          /* No extra Tools margin on wide screens, so the completed-modules button fits under the footer. */
           @media (min-width: 1001px) {
-            .pulse-fold { padding-bottom: 12px; }
             .pulse-tools { margin-top: 0; }
           }
 
@@ -474,7 +475,7 @@ export default function Home({ dark }: { dark: boolean }) {
           }
 
           @media (max-width: 640px) {
-            .pulse-fold { gap: 12px; padding-top: 0; }
+            .pulse-fold { --fold-gap: 12px; padding-top: 0; }
             .pulse-report-grid { gap: 8px; }
             .pulse-hero-panel { margin-top: -30px; min-height: clamp(90px, 38vw, 190px); }
           }
