@@ -104,3 +104,28 @@ export function glassRowBorder(dark) {
 export function glassTrack(dark) {
   return dark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.07)'
 }
+
+// The rim needs mask compositing; without it the gradient would cover the whole card.
+export const SUPPORTS_GLASS_RIM =
+  typeof CSS !== 'undefined' && typeof CSS.supports === 'function' &&
+  (CSS.supports('mask-composite', 'exclude') || CSS.supports('-webkit-mask-composite', 'xor'))
+
+// Light from above, shared with the sphere and calendar: a faint sheen on top and the accent rising from below.
+export function glassLight(dark, accent) {
+  const sheen = dark ? 'rgba(255,255,255,0.09)' : 'rgba(255,255,255,0.55)'
+  return `linear-gradient(180deg, ${sheen}, transparent 42%), radial-gradient(120% 70% at 50% 115%, ${accent}30, transparent 70%)`
+}
+
+// One-pixel rim: bright at the top left, fading, then picking up the accent at the bottom right.
+export function glassRim(dark, accent) {
+  const cut = 'linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0)'
+  const bright = dark ? 0.55 : 0.95
+  return {
+    padding: 1,
+    background: `linear-gradient(135deg, rgba(255,255,255,${bright}), rgba(255,255,255,0.10) 50%, ${accent}99)`,
+    WebkitMask: cut,
+    mask: cut,
+    WebkitMaskComposite: 'xor',
+    maskComposite: 'exclude',
+  }
+}

@@ -5,7 +5,7 @@ import { motion } from "framer-motion"
 import { ENTRANCE_PAUSE } from "@/shared/theme/pulseMotion"
 import { PRESS_TOUCH_DELAY_MS } from "@/shared/theme/tokens"
 import { getPulseTheme } from "@/shared/theme/premiumTheme"
-import { liquidGlassShadow, liquidGlassBackdrop, liquidGlassTint, glassLift } from "@/shared/theme/liquidGlass"
+import { liquidGlassShadow, liquidGlassBackdrop, liquidGlassTint, glassLift, glassLight, glassRim, SUPPORTS_GLASS_RIM } from "@/shared/theme/liquidGlass"
 import { useLiquidPress, LiquidPressLens, pressClassName } from "@/shared/ui/glass/liquidPress"
 import { GlassDepthContext } from '@/shared/ui/glass/GlassDepth'
 
@@ -29,6 +29,8 @@ interface LiquidGlassCardProps {
   instant?: boolean
   // Defaults to 'standard', which looks exactly like cards did before tones existed.
   tone?: GlassTone
+  // Adds the directional sheen, accent glow and rim; off by default.
+  lit?: boolean
   // Accessible name and expanded state, for a clickable card that acts as a labelled toggle.
   'aria-label'?: string
   'aria-expanded'?: boolean
@@ -45,6 +47,7 @@ export default function LiquidGlassCard({
   style = {},
   instant = true,
   tone = "standard",
+  lit = false,
   ...aria
 }: LiquidGlassCardProps) {
   const interactive = !!onClick
@@ -110,6 +113,14 @@ export default function LiquidGlassCard({
             background: liquidGlassTint(!!dark, tone),
           }}
         />
+
+        {/* Light layers sit under the content and never take taps. */}
+        {lit && (
+          <div aria-hidden style={{ position: 'absolute', inset: 0, zIndex: 0, borderRadius: 'inherit', pointerEvents: 'none', background: glassLight(!!dark, pt.cobalt) }} />
+        )}
+        {lit && SUPPORTS_GLASS_RIM && (
+          <div aria-hidden style={{ position: 'absolute', inset: 0, zIndex: 0, borderRadius: 'inherit', pointerEvents: 'none', ...glassRim(!!dark, pt.cobalt) }} />
+        )}
 
         <div style={{ position: 'relative', zIndex: 10, ...contentStyle }}>
           <GlassDepthContext.Provider value>{children}</GlassDepthContext.Provider>

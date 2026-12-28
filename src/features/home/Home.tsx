@@ -495,7 +495,7 @@ export default function Home({ dark }: { dark: boolean }) {
           <div className="pulse-wide">
             <div className="pulse-dash-grid">
               <div className="pulse-dash-report" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-                <LiquidGlassCard dark={dark} tone="hero" delay={msFor(WEEKLY_REPORT_START)} instant={!playEntrance} style={{ padding: '18px 20px' }}>
+                <LiquidGlassCard dark={dark} tone="hero" lit delay={msFor(WEEKLY_REPORT_START)} instant={!playEntrance} style={{ padding: '18px 20px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16 }}>
                     <WeeklyReportIcon color={pt.text} size={16} />
                     <div style={{ ...pulseType.sectionLabel, fontSize: 16, color: pt.text }}>
