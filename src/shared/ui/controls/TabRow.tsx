@@ -4,6 +4,7 @@ import { getPulseTheme, pulseFonts } from '@/shared/theme/premiumTheme'
 import { adaptColor } from '@/shared/theme/adaptColor'
 import { ModuleIcon } from '@/shared/icons/medicalIcons'
 import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion'
+import { useCompactTabs } from '@/shared/ui/controls/useCompactTabs'
 import PulseGlassRow from '@/shared/ui/glass/PulseGlassRow'
 import { liquidGlassShadow, liquidGlassLift, liquidGlassTint, liquidGlassBackdrop } from '@/shared/theme/liquidGlass'
 import { LENS_SHEEN, LENS_BACKDROP } from '@/shared/ui/glass/liquidPress'
@@ -68,10 +69,6 @@ const EASE_OUT_EXPO: [number, number, number, number] = [0.16, 1, 0.3, 1]
 // The slower trailing edge stretches the highlight.
 const LEADING_SECONDS = 0.42
 const TRAILING_SECONDS = 0.65
-
-// Compact rows: names and highlight share this duration and ease-in-out curve, so they move as one piece.
-const NAME_SECONDS = 0.4
-const NAME_EASE: [number, number, number, number] = [0.45, 0, 0.2, 1]
 
 // Maximum squeeze of a stretched highlight, and how fast it is reached.
 const MAX_SQUASH = 0.14
@@ -163,6 +160,8 @@ export default function TabRow({
   const pressRef = useRef<PressState | null>(null)
   const swipeValueRef = useRef<string | null>(null)
   const suppressClickRef = useRef(false)
+  // Set when a tab of this row was chosen, so only then does a compact highlight lift into glass.
+  const chosenHereRef = useRef(false)
   const pointerXRef = useRef(0)
   const pointerYRef = useRef(0)
   const frameRef = useRef(0)
@@ -184,8 +183,6 @@ export default function TabRow({
   glassRef.current = glass
   const [swipeValue, setSwipeValue] = useState<string | null>(null)
   const [hint, setHint] = useState<Hint | null>(null)
-  // Set once a compact swipe has moved the lens, so it can be returned afterwards.
-  const compactSwipedRef = useRef(false)
   const [overflowing, setOverflowing] = useState(false)
 
   // Motion values animate outside React's render cycle.
@@ -415,24 +412,28 @@ export default function TabRow({
     leftControls.current?.stop()
     rightControls.current?.stop()
     topControls.current?.stop()
+    const chosenHere = chosenHereRef.current
+    chosenHereRef.current = false
     if (box.jump || reduced) {
-      leftMV.set(box.left)
-      rightMV.set(box.right)
+      if (!compact) {
+        leftMV.set(box.left)
+        rightMV.set(box.right)
+      }
       topMV.set(box.top)
       return
     }
-    // Compact rows move both edges with the names; other rows let the far edge trail behind.
-    const together: Transition = { duration: NAME_SECONDS, ease: NAME_EASE }
-    const leading: Transition = compact ? together : { duration: LEADING_SECONDS, ease: EASE_OUT_EXPO }
-    const edges = compact ? { left: together, right: together } : edgeTransitions(box.direction)
-    // Starts the highlight; compact rows wait one frame, which is when Framer Motion starts the name animations.
-    const start = () => {
+    const leading: Transition = { duration: LEADING_SECONDS, ease: EASE_OUT_EXPO }
+    const edges = edgeTransitions(box.direction)
+    // Compact rows move their highlight in useCompactTabs, in step with the names.
+    if (compact) {
+      topMV.set(box.top)
+      // A page opened from elsewhere changes quietly, without the glass lens.
+      if (!chosenHere) return
+    } else {
       leftControls.current = animate(leftMV, box.left, edges.left)
       rightControls.current = animate(rightMV, box.right, edges.right)
       topControls.current = animate(topMV, box.top, leading)
     }
-    const startFrame = compact ? requestAnimationFrame(start) : 0
-    if (!compact) start()
     // Turns to glass for the trip (lifted part of the way, as for any tap), then lands solid.
     clearTimeout(travelTimer.current)
     setMoving(true)
@@ -441,28 +442,21 @@ export default function TabRow({
       setMoving(false)
       if (!pressRef.current) liftHighlight('rest')
     }, THUMB_TRAVEL_MS)
-    // Drops a pending start if the target changes first.
-    return () => cancelAnimationFrame(startFrame)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [box, reduced])
 
-  // Compact rows: the tab under the finger has just taken its name, so the lens moves onto its new box.
+  // Compact rows: one animation opens the pointed-at or selected name and moves the highlight with it.
+  const compactTarget = swipeValue ?? (shown ? active : null)
+  useCompactTabs({
+    enabled: compact, target: compactTarget, layout: box, reduced, buttons, trackRef, boxOf,
+    left: leftMV, right: rightMV,
+  })
+
+  // Keeps the colours and lens width matched to the tab under a compact swipe.
   useLayoutEffect(() => {
-    if (!compact) return
-    if (swipeValue) compactSwipedRef.current = true
-    else if (!compactSwipedRef.current) return
-    else compactSwipedRef.current = false
-    const value = swipeValue ?? active
-    const button = value ? buttons.current[value] : null
-    if (!button) return
-    updateStops(value as string)
-    const target = boxOf(value as string)
-    if (!target) return
-    targetWidthRef.current = target.width
-    stopHighlightAnimations()
-    const edge: Transition = reduced ? { duration: 0 } : { duration: NAME_SECONDS, ease: NAME_EASE }
-    leftControls.current = animate(leftMV, target.left, edge)
-    rightControls.current = animate(rightMV, target.left + target.width, edge)
+    if (!compact || !swipeValue) return
+    updateStops(swipeValue)
+    targetWidthRef.current = boxOf(swipeValue)?.width ?? targetWidthRef.current
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [swipeValue])
 
@@ -757,13 +751,17 @@ export default function TabRow({
     // Ignores the click that follows a swipe.
     setTimeout(() => { suppressClickRef.current = false }, 0)
 
-    if (target && target !== active) onSelect(target)
+    if (target && target !== active) {
+      chosenHereRef.current = true
+      onSelect(target)
+    }
     else settleOnActive()
   }
 
   // Selects a tab from a tap or click.
   function handleTabClick(item: TabRowItem, isActive: boolean) {
     if (suppressClickRef.current) return
+    chosenHereRef.current = !isActive
     onSelect(allowDeselect && isActive ? null : item.value)
   }
 
@@ -826,7 +824,7 @@ export default function TabRow({
         .tab-row-lg .tab-row-label { gap: 9px; }
         .tab-row-icon { display: inline-flex; }
         /* Compact names are clipped while they open and close. */
-        .tab-row-name { display: inline-block; overflow: hidden; }
+        .tab-row-name { display: inline-block; overflow: hidden; width: 0; margin-left: -6px; opacity: 0; }
         .tab-row-name > span { display: inline-block; }
       `}</style>
 
@@ -902,15 +900,8 @@ export default function TabRow({
                     </motion.span>
                   ) : null}
                   {compact ? (
-                    // Animated by Framer Motion, on the same clock as the highlight; the negative margin cancels the icon gap.
-                    <motion.span
-                      className="tab-row-name"
-                      initial={false}
-                      animate={{ width: isShownActive ? 'auto' : 0, marginLeft: isShownActive ? 0 : -6, opacity: isShownActive ? 1 : 0 }}
-                      transition={reduced ? instant : { duration: NAME_SECONDS, ease: NAME_EASE }}
-                    >
-                      <span>{item.label}</span>
-                    </motion.span>
+                    // Width, margin and opacity are driven by useCompactTabs.
+                    <span className="tab-row-name"><span>{item.label}</span></span>
                   ) : item.label}
                   {item.completed && <span aria-hidden style={{ fontSize: 10, opacity: 0.7 }}>✓</span>}
                 </span>

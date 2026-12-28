@@ -11,10 +11,11 @@ function widestDock(dock: HTMLElement) {
   const track = dock.querySelector<HTMLElement>('.tab-row-track')
   if (!track) return dock.offsetWidth
   const names = Array.from(dock.querySelectorAll<HTMLElement>('.tab-row-name'))
-  const open = names.reduce((sum, name) => sum + name.offsetWidth, 0)
+  // A closed name has a negative margin, which is part of what it takes up.
+  const open = names.reduce((sum, name) => sum + name.offsetWidth + (parseFloat(getComputedStyle(name).marginLeft) || 0), 0)
   const longest = Math.max(0, ...names.map(name => (name.firstElementChild as HTMLElement).offsetWidth))
   // The dock's own edges come on top of the track's content.
-  return dock.offsetWidth - track.clientWidth + track.scrollWidth - open + longest
+  return dock.offsetWidth - track.clientWidth + track.scrollWidth - open + longest - 6 * Math.max(0, names.length - 1)
 }
 
 // Measures the brand, dock and controls, and says how the top bar fits in the header row.
