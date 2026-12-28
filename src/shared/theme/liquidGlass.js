@@ -110,21 +110,18 @@ export const SUPPORTS_GLASS_RIM =
   typeof CSS !== 'undefined' && typeof CSS.supports === 'function' &&
   (CSS.supports('mask-composite', 'exclude') || CSS.supports('-webkit-mask-composite', 'xor'))
 
-// Light from above, shared with the sphere and calendar: a faint sheen on top and the accent rising from below.
-export function glassLight(dark, accent) {
-  const sheen = dark ? 'rgba(255,255,255,0.11)' : 'rgba(255,255,255,0.65)'
-  // A soft reflection from above.
-  const top = `linear-gradient(180deg, ${sheen}, transparent 34%)`
-  return accent ? `${top}, radial-gradient(120% 70% at 50% 115%, ${accent}30, transparent 70%)` : top
+// Soft white reflection from above.
+export function glassSheen(dark) {
+  return `linear-gradient(180deg, ${dark ? 'rgba(255,255,255,0.09)' : 'rgba(255,255,255,0.6)'}, transparent 34%)`
 }
 
-// One-pixel rim: bright at the top left, fading, then picking up the accent at the bottom right.
-export function glassRim(dark, accent) {
+// One-pixel white rim, brightest at the top left.
+export function glassRim(dark) {
   const cut = 'linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0)'
-  const bright = dark ? 0.75 : 1
+  const bright = dark ? 0.55 : 1
   return {
     padding: 1,
-    background: `linear-gradient(135deg, rgba(255,255,255,${bright}), rgba(255,255,255,0.12) 30%, rgba(255,255,255,0.08) 62%, ${accent}b3 88%, rgba(255,255,255,${bright * 0.8}))`,
+    background: `linear-gradient(135deg, rgba(255,255,255,${bright}), rgba(255,255,255,0.08) 45%, rgba(255,255,255,${bright * 0.5}))`,
     WebkitMask: cut,
     mask: cut,
     WebkitMaskComposite: 'xor',

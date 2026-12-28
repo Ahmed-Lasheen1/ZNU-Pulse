@@ -25,7 +25,6 @@ export default function HomeModuleCard({ dark, module, delay, instant, onOpen }:
       delay={delay}
       instant={instant}
       onClick={onOpen}
-      accent={module.color}
       aria-label={total > 0 ? `${module.name}, ${done} of ${total} lessons done` : module.name}
       style={{ borderRadius: 999, padding: '8px 18px 8px 8px', display: 'flex', alignItems: 'center', gap: 14 }}
     >

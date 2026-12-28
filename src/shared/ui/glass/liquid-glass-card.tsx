@@ -1,12 +1,13 @@
 "use client"
 
 import { useContext } from "react"
+
 import type { CSSProperties, ReactNode, KeyboardEvent } from "react"
 import { motion } from "framer-motion"
 import { ENTRANCE_PAUSE } from "@/shared/theme/pulseMotion"
 import { PRESS_TOUCH_DELAY_MS } from "@/shared/theme/tokens"
 import { getPulseTheme } from "@/shared/theme/premiumTheme"
-import { liquidGlassShadow, liquidGlassBackdrop, liquidGlassTint, glassLift, glassLight, glassRim, SUPPORTS_GLASS_RIM } from "@/shared/theme/liquidGlass"
+import { liquidGlassShadow, liquidGlassTint, glassLift, glassSheen, glassRim, SUPPORTS_GLASS_RIM } from "@/shared/theme/liquidGlass"
 import { useLiquidPress, LiquidPressLens, pressClassName } from "@/shared/ui/glass/liquidPress"
 import { GlassDepthContext } from '@/shared/ui/glass/GlassDepth'
 
@@ -30,10 +31,6 @@ interface LiquidGlassCardProps {
   instant?: boolean
   // Defaults to 'standard', which looks exactly like cards did before tones existed.
   tone?: GlassTone
-  // Marks the main card of a page, which also gets the accent glow.
-  lit?: boolean
-  // Color of the module or subject the card stands for; tints its glow and rim.
-  accent?: string
   // Accessible name and expanded state, for a clickable card that acts as a labelled toggle.
   'aria-label'?: string
   'aria-expanded'?: boolean
@@ -50,15 +47,12 @@ export default function LiquidGlassCard({
   style = {},
   instant = true,
   tone = "standard",
-  lit = false,
-  accent,
   ...aria
 }: LiquidGlassCardProps) {
   const interactive = !!onClick
   const pt = getPulseTheme(!!dark)
   // Only outer cards catch the light; a card inside a card stays plain.
   const nested = useContext(GlassDepthContext)
-  const glow = accent ?? (lit ? pt.cobalt : null)
   const press = useLiquidPress({ disabled: !interactive, touchDelayMs: PRESS_TOUCH_DELAY_MS })
 
   // Activates a clickable card from the keyboard (Enter or Space) and shows the press.
@@ -101,7 +95,7 @@ export default function LiquidGlassCard({
           overflow: 'hidden',
           borderRadius,
           height: '100%',
-          ...liquidGlassBackdrop(),
+          // No backdrop blur: it only appears once the page fade ends, so the card color would arrive late.
         }}
       >
         <div
@@ -121,12 +115,12 @@ export default function LiquidGlassCard({
           }}
         />
 
-        {/* Light layers sit under the content and never take taps. */}
+        {/* White light layers sit under the content and never take taps. */}
         {!nested && (
-          <div aria-hidden style={{ position: 'absolute', inset: 0, zIndex: 0, borderRadius: 'inherit', pointerEvents: 'none', background: glassLight(!!dark, glow) }} />
+          <div aria-hidden style={{ position: 'absolute', inset: 0, zIndex: 0, borderRadius: 'inherit', pointerEvents: 'none', background: glassSheen(!!dark) }} />
         )}
         {!nested && SUPPORTS_GLASS_RIM && (
-          <div aria-hidden style={{ position: 'absolute', inset: 0, zIndex: 0, borderRadius: 'inherit', pointerEvents: 'none', opacity: glow ? 1 : 0.8, ...glassRim(!!dark, glow ?? '#ffffff') }} />
+          <div aria-hidden style={{ position: 'absolute', inset: 0, zIndex: 0, borderRadius: 'inherit', pointerEvents: 'none', ...glassRim(!!dark) }} />
         )}
 
         <div style={{ position: 'relative', zIndex: 10, ...contentStyle }}>
