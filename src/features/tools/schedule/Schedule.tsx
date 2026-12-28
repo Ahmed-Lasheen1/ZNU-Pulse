@@ -27,8 +27,9 @@ import StudyPlanCard from '@/features/tools/schedule/StudyPlanCard'
 import ExamScheduleCard from '@/features/tools/schedule/ExamScheduleCard'
 import { examSlots, nextExamSlot, examSlotSortKey } from '@/features/tools/schedule/scheduleDates'
 import type { ScheduleRow } from '@/features/tools/schedule/types'
+import { VIOLET_ACCENT } from '@/shared/theme/accents'
 
-const SCHEDULE_ACCENT = '#a78bfa'
+const SCHEDULE_ACCENT = VIOLET_ACCENT
 
 const TASK_GAP = 16
 

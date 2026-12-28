@@ -38,7 +38,7 @@ export function ReviewOption({ dark, label, text, state }: { dark: boolean; labe
   return (
     <div style={{
       background, border: `1px solid ${accent ?? pt.border}`,
-      borderRadius: 10, padding: '10px 14px', marginBottom: 8,
+      borderRadius: 12, padding: '10px 14px', marginBottom: 8,
       display: 'flex', alignItems: 'flex-start', gap: 6, ...wrapText,
     }}>
       <span style={{ flexShrink: 0, color, fontSize: 13, fontWeight: 600 }}>{label.toUpperCase()}.</span>
@@ -55,7 +55,7 @@ export function ExplanationNote({ dark, children, style }: { dark: boolean; chil
   return (
     <div style={{
       background: dark ? 'rgba(56,189,248,0.10)' : 'rgba(2,132,199,0.06)',
-      borderRadius: 10, padding: '10px 14px', color: pt.sub, fontSize: 12,
+      borderRadius: 12, padding: '10px 14px', color: pt.sub, fontSize: 12,
       display: 'flex', alignItems: 'flex-start', gap: 8, ...style,
     }}>
       <LightbulbIcon color={pt.sub} size={14} />

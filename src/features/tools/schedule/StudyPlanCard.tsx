@@ -21,6 +21,8 @@ import { usePlanProgress } from '@/features/tools/schedule/usePlanProgress'
 import { usePlanLookups, type PlanLookups } from '@/features/tools/schedule/usePlanLookups'
 import { PLAN_TOOL_META, planToolColor, itemLessonId, itemTools } from '@/features/tools/schedule/planItems'
 import type { PlanItem, PlanLinkKind, ScheduleRow } from '@/features/tools/schedule/types'
+import { glassTrack } from '@/shared/theme/liquidGlass'
+import { SUBJECT_ACCENT } from '@/shared/theme/accents'
 
 interface StudyPlanCardProps {
   dark: boolean
@@ -64,7 +66,7 @@ function groupBySubject(items: PlanItem[], lookups: PlanLookups): SubjectGroup[]
 
   const groups: SubjectGroup[] = lookups.subjects
     .filter(s => buckets.has(s.id))
-    .map(s => ({ key: s.id, name: s.name, color: s.color || '#34d399', icon: s.icon || null, items: sortByDate(buckets.get(s.id) as PlanItem[]) }))
+    .map(s => ({ key: s.id, name: s.name, color: s.color || SUBJECT_ACCENT, icon: s.icon || null, items: sortByDate(buckets.get(s.id) as PlanItem[]) }))
   if (buckets.has(NO_SUBJECT)) groups.push({ key: NO_SUBJECT, name: 'General', color: null, icon: null, items: sortByDate(buckets.get(NO_SUBJECT) as PlanItem[]) })
   return groups
 }
@@ -246,7 +248,7 @@ export default function StudyPlanCard({ dark, schedule, accent, delay, defaultOp
           </span>
         ) : (
           <span style={{
-            background: accent, color: ON_ACCENT, borderRadius: 10, padding: '7px 13px',
+            background: accent, color: ON_ACCENT, borderRadius: 12, padding: '7px 13px',
             fontWeight: 700, fontSize: 12, flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 6,
           }}>
             <SearchIcon2 color={ON_ACCENT} size={13} /> View
@@ -257,7 +259,7 @@ export default function StudyPlanCard({ dark, schedule, accent, delay, defaultOp
       {hasItems && (
         <div
           role="progressbar" aria-label="Plan progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}
-          style={{ height: 4, borderRadius: 999, margin: open ? '0 18px 12px' : '0 18px 16px', background: dark ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.08)', overflow: 'hidden', transition: 'margin 0.25s ease' }}
+          style={{ height: 4, borderRadius: 999, margin: open ? '0 18px 12px' : '0 18px 16px', background: glassTrack(dark), overflow: 'hidden', transition: 'margin 0.25s ease' }}
         >
           <div style={{ height: '100%', width: `${percent}%`, background: accent, borderRadius: 999, transition: 'width 0.3s ease' }} />
         </div>

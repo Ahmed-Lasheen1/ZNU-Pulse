@@ -19,6 +19,8 @@ import { moduleKeyById, modulePath, modulePagePath } from '@/services/content/mo
 import { networkFirst } from '@/core/dataCache'
 import { MCQ_ACCENT } from '@/shared/theme/accents'
 import { escapeLikePattern } from '@/shared/utils/format'
+import { VIOLET_ACCENT } from '@/shared/theme/accents'
+import { SUBJECT_ACCENT } from '@/shared/theme/accents'
 
 interface SearchModule {
   id: string
@@ -43,8 +45,8 @@ const typeMeta: Record<SearchResult['type'], { Icon: ResultIcon; label: string; 
   module: { Icon: Building2, label: 'Module', color: '#38bdf8' },
   file: { Icon: DocumentIcon, label: 'File', color: '#60a5fa' },
   question: { Icon: FlaskConical, label: 'MCQ Question', color: MCQ_ACCENT },
-  summary: { Icon: BookOpenText, label: 'Summary', color: '#34d399' },
-  schedule: { Icon: CalendarDays, label: 'Schedule', color: '#a78bfa' },
+  summary: { Icon: BookOpenText, label: 'Summary', color: SUBJECT_ACCENT },
+  schedule: { Icon: CalendarDays, label: 'Schedule', color: VIOLET_ACCENT },
 }
 
 const TYPE_ORDER: SearchResult['type'][] = ['module', 'file', 'summary', 'schedule', 'question']
@@ -241,7 +243,7 @@ export default function Search({ dark }: { dark: boolean }) {
                 style={{ padding: '14px 16px', display: 'flex', alignItems: 'center', gap: 12 }}
               >
                 <div style={{
-                  width: 38, height: 38, borderRadius: 10, flexShrink: 0,
+                  width: 38, height: 38, borderRadius: 12, flexShrink: 0,
                   background: `${meta.color}20`, border: `1px solid ${meta.color}40`,
                   display: 'flex', alignItems: 'center', justifyContent: 'center'
                 }}><meta.Icon color={iconColor} size={18} /></div>

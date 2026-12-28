@@ -1,8 +1,10 @@
 import type { CSSProperties, ReactNode, KeyboardEvent } from 'react'
-import { liquidGlassBackdrop, liquidGlassShadow, liquidGlassTint } from '@/shared/theme/liquidGlass'
+import { liquidGlassBackdrop, liquidGlassShadow, liquidGlassTint, glassRowTint, glassRowBorder } from '@/shared/theme/liquidGlass'
 import { getPulseTheme } from '@/shared/theme/premiumTheme'
 import { PRESS_TOUCH_DELAY_MS } from '@/shared/theme/tokens'
 import { useLiquidPress, LiquidPressLens, pressClassName, type PressSize } from '@/shared/ui/glass/liquidPress'
+import { useContext } from 'react'
+import { GlassDepthContext } from '@/shared/ui/glass/GlassDepth'
 
 interface PulseGlassRowProps {
   dark: boolean
@@ -34,6 +36,8 @@ export default function PulseGlassRow({
   dark, radius = 16, active, activeTint, hoverTint: _hoverTint, pressScale, onClick, style = {}, children, role, tabIndex, onKeyDown, ...rest
 }: PulseGlassRowProps) {
   const interactive = !!onClick
+  // A row inside a card is flat: tint and edge only.
+  const nested = useContext(GlassDepthContext)
   const pt = getPulseTheme(dark)
   const press = useLiquidPress({ disabled: !interactive, touchDelayMs: PRESS_TOUCH_DELAY_MS })
   const size: PressSize = pressScale ?? (radius >= 999 ? 'pill' : 'wide')
@@ -68,9 +72,13 @@ export default function PulseGlassRow({
         cursor: interactive ? 'pointer' : 'default', ...style,
       }}
     >
-      <div aria-hidden style={{ position: 'absolute', inset: 0, borderRadius: 'inherit', ...liquidGlassBackdrop() }} />
-      <div aria-hidden style={{ position: 'absolute', inset: 0, borderRadius: 'inherit', boxShadow: liquidGlassShadow(dark) }} />
-      <div aria-hidden style={{ position: 'absolute', inset: 0, borderRadius: 'inherit', background: active && activeTint ? activeTint : liquidGlassTint(dark) }} />
+      {!nested && <div aria-hidden style={{ position: 'absolute', inset: 0, borderRadius: 'inherit', ...liquidGlassBackdrop() }} />}
+      {!nested && <div aria-hidden style={{ position: 'absolute', inset: 0, borderRadius: 'inherit', boxShadow: liquidGlassShadow(dark) }} />}
+      <div aria-hidden style={{
+        position: 'absolute', inset: 0, borderRadius: 'inherit',
+        background: active && activeTint ? activeTint : nested ? glassRowTint(dark) : liquidGlassTint(dark),
+        boxShadow: nested ? `inset 0 0 0 1px ${glassRowBorder(dark)}` : undefined,
+      }} />
       <div style={{ position: 'relative', zIndex: 1 }}>{children}</div>
       {interactive && <LiquidPressLens accent={pt.cobalt} secondary={pt.indigo} strength={LENS_STRENGTH[size]} />}
     </div>

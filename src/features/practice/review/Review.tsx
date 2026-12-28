@@ -530,7 +530,7 @@ export default function Review({ dark }: { dark: boolean }) {
                     )}
 
                     <div style={{ marginTop: 14 }}>
-                      <PulseGlassRow dark={dark} radius={10} hoverTint={hoverTint} onClick={() => retryAll([item])}>
+                      <PulseGlassRow dark={dark} radius={12} hoverTint={hoverTint} onClick={() => retryAll([item])}>
                         <div style={{ padding: '8px', textAlign: 'center', color: pt.sub, ...pulseType.small, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
                           <RefreshIcon color={pt.sub} size={13} /> Retry this one
                         </div>
@@ -629,7 +629,7 @@ export default function Review({ dark }: { dark: boolean }) {
                   )}
 
                   <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
-                    <PulseGlassRow dark={dark} radius={10} hoverTint={hoverTint} onClick={() => retryAll([item])} style={{ flex: 1 }}>
+                    <PulseGlassRow dark={dark} radius={12} hoverTint={hoverTint} onClick={() => retryAll([item])} style={{ flex: 1 }}>
                       <div style={{ padding: '8px', textAlign: 'center', color: pt.sub, ...pulseType.small, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
                         <RefreshIcon color={pt.sub} size={13} /> Retry this one
                       </div>

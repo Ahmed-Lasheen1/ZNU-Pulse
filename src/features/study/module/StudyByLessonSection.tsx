@@ -24,6 +24,7 @@ import { modulePagePath } from '@/services/content/modules'
 import { stageLessonTitle } from '@/services/content/lessonStages'
 import { useLessonStages } from '@/services/content/useLessonStages'
 import { WEAK_BELOW } from '@/services/history/weakSpots'
+import { SUBJECT_ACCENT } from '@/shared/theme/accents'
 
 interface AccordionSubject {
   id: string
@@ -268,7 +269,7 @@ export default function StudyByLessonSection({
               id: sub.id,
               name: sub.name,
               icon: sub.icon,
-              color: sub.color || '#34d399',
+              color: sub.color || SUBJECT_ACCENT,
               done: lessonsForSub.filter(l => isLessonDone(l.id)).length,
               total: lessonsForSub.length,
             }))}

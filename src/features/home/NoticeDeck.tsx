@@ -4,6 +4,7 @@ import { ChevronDown } from 'lucide-react'
 import { getPulseTheme, pulseType } from '@/shared/theme/premiumTheme'
 import PulseGlassRow from '@/shared/ui/glass/PulseGlassRow'
 import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion'
+import { glassRowTint } from '@/shared/theme/liquidGlass'
 
 // Settings handed to a card when the deck draws it.
 export interface DeckCardState {
@@ -70,7 +71,7 @@ export default function NoticeDeck({ dark, items, entrance }: NoticeDeckProps) {
             position: 'absolute', left: (i + 1) * 12, right: (i + 1) * 12, top: i * PEEK - 10, height: PEEK + 10,
             zIndex: MAX_PEEKS - i, borderRadius: '0 0 16px 16px', opacity: 1 - i * 0.35,
             border: `1px solid ${pt.border}`, borderTop: 'none',
-            background: dark ? 'rgba(255,255,255,0.09)' : 'rgba(255,255,255,0.7)',
+            background: glassRowTint(dark),
           }} />
         ))}
       </motion.div>

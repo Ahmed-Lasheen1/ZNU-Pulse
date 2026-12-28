@@ -7,6 +7,7 @@ import { PRESS_TOUCH_DELAY_MS } from "@/shared/theme/tokens"
 import { getPulseTheme } from "@/shared/theme/premiumTheme"
 import { liquidGlassShadow, liquidGlassBackdrop, liquidGlassTint, glassLift } from "@/shared/theme/liquidGlass"
 import { useLiquidPress, LiquidPressLens, pressClassName } from "@/shared/ui/glass/liquidPress"
+import { GlassDepthContext } from '@/shared/ui/glass/GlassDepth'
 
 // Visual weight of a card: 'hero' is the one main card of a page, 'quiet' is for repeated or secondary rows.
 export type GlassTone = "standard" | "hero" | "quiet"
@@ -111,7 +112,7 @@ export default function LiquidGlassCard({
         />
 
         <div style={{ position: 'relative', zIndex: 10, ...contentStyle }}>
-          {children}
+          <GlassDepthContext.Provider value>{children}</GlassDepthContext.Provider>
         </div>
 
         {interactive && <LiquidPressLens accent={pt.cobalt} secondary={pt.indigo} strength={CARD_LENS_STRENGTH} style={{ zIndex: 20 }} />}

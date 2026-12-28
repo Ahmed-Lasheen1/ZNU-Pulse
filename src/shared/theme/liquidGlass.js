@@ -89,3 +89,18 @@ export function glassBorderColor(dark) {
 export function glassHoverTint(dark) {
   return dark ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.35)'
 }
+
+// Flat fill of rows and options that sit inside a glass card.
+export function glassRowTint(dark) {
+  return dark ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.45)'
+}
+
+// Thin edge of a flat row.
+export function glassRowBorder(dark) {
+  return dark ? 'rgba(255,255,255,0.10)' : 'rgba(6,43,80,0.10)'
+}
+
+// Empty part of a progress bar.
+export function glassTrack(dark) {
+  return dark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.07)'
+}

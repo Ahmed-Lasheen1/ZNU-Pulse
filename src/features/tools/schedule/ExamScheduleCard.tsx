@@ -48,7 +48,7 @@ export default function ExamScheduleCard({ dark, schedule, accent, delay, onView
       style={{ padding: '12px 16px', display: 'flex', alignItems: 'center', gap: 14, opacity: finished ? 0.75 : 1 }}
     >
       <div style={{
-        width: 52, height: 56, borderRadius: 14, flexShrink: 0,
+        width: 52, height: 56, borderRadius: 12, flexShrink: 0,
         background: `${accent}1f`, border: `1px solid ${accent}55`,
         display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', lineHeight: 1.1,
       }}>

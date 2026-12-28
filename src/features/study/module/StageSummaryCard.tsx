@@ -32,7 +32,7 @@ export default function StageSummaryCard({ dark, name, title, icon, color, onOpe
       }}
     >
       <div style={{
-        width: 48, height: 48, borderRadius: 14, flexShrink: 0,
+        width: 48, height: 48, borderRadius: 12, flexShrink: 0,
         background: `${color}20`, border: `1px solid ${color}40`,
         display: 'flex', alignItems: 'center', justifyContent: 'center',
       }}>

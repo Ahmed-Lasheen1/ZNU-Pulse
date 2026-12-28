@@ -1,3 +1,5 @@
+import { useContext } from 'react'
+import { GlassDepthContext } from '@/shared/ui/glass/GlassDepth'
 import { forwardRef, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from 'react'
 import { getPulseTheme, pulseFonts } from '@/shared/theme/premiumTheme'
 import { liquidGlassBackdrop, liquidGlassShadow, liquidGlassTint } from '@/shared/theme/liquidGlass'
@@ -44,6 +46,8 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
   const filled = variant === 'solid' || variant === 'primary'
   const wide = fullWidth || size === 'lg' || size === 'field'
   const press = useLiquidPress({ disabled })
+  // Inside a card the card already blurs, so the button adds none.
+  const blur = useContext(GlassDepthContext) ? {} : liquidGlassBackdrop()
 
   const looks: Record<ButtonVariant, CSSProperties> = {
     solid: { background: accent, color: onColor ?? ON_ACCENT, border: 'none' },
@@ -52,11 +56,11 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
     ghost: { background: 'transparent', color: pt.sub, border: `1px solid ${pt.border}` },
     primary: {
       background: `linear-gradient(135deg, ${pt.cobalt}cc, ${pt.indigo}cc)`, color: onColor ?? '#fff', border: 'none',
-      boxShadow: `0 8px 28px ${pt.cobalt}35`, ...liquidGlassBackdrop(),
+      boxShadow: `0 8px 28px ${pt.cobalt}35`, ...blur,
     },
     glass: {
       overflow: 'hidden', isolation: 'isolate',
-      background: 'transparent', color: color ?? pt.sub, border: 'none', ...liquidGlassBackdrop(),
+      background: 'transparent', color: color ?? pt.sub, border: 'none', ...blur,
     },
   }
 

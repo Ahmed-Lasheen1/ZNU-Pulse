@@ -14,7 +14,7 @@ function PointsTile({ value, label, delay, dark }: { value: number; label: strin
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={reduced ? { duration: 0 } : { type: 'spring', stiffness: 320, damping: 26, delay }}
       style={{
-        flex: '1 1 0', minWidth: 0, textAlign: 'center', padding: '16px 10px', borderRadius: 16,
+        flex: '1 1 0', minWidth: 0, textAlign: 'center', padding: '16px 10px', borderRadius: 18,
         background: dark ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.55)', border: `1px solid ${pt.border}`,
       }}
     >

@@ -29,6 +29,7 @@ import { useOnlineStatus } from '@/shared/hooks/useOnlineStatus'
 import { ChecklistIcon, CalendarDotIcon, WarningIcon, ClockIcon, CelebrationIcon, TrashIcon, BookIcon, CheckCircleIcon } from '@/shared/icons/tool-icons'
 import type { ChecklistTask } from '@/features/tools/checklist/types'
 import { SECTION_GAP } from '@/shared/theme/layout'
+import { glassTrack } from '@/shared/theme/liquidGlass'
 
 const statNumStyle = { fontFamily: pulseFonts.display, fontWeight: 800, fontSize: 30 }
 
@@ -410,7 +411,7 @@ export default function Checklist({ dark }: { dark: boolean }) {
                 <span style={{ ...statNumStyle, fontSize: 20, color: pt.amber }}>{doneTasks}/{totalTasks}</span>
               </div>
               <div style={{
-                background: dark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)',
+                background: glassTrack(dark),
                 borderRadius: 20, height: 7, overflow: 'hidden',
                 boxShadow: dark ? 'inset 0 1px 2px rgba(0,0,0,0.4)' : 'inset 0 1px 2px rgba(0,0,0,0.08)'
               }}>

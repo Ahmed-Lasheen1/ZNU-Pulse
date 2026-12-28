@@ -23,6 +23,7 @@ import {
 import { MCQ_ACCENT } from '@/shared/theme/accents'
 import { ON_ACCENT } from '@/shared/theme/tokens'
 import { accuracyTier, accuracyColor } from '@/shared/utils/accuracy'
+import { SUBJECT_ACCENT } from '@/shared/theme/accents'
 
 interface MCQExamFlowProps {
   dark: boolean
@@ -244,7 +245,7 @@ export default function MCQExamFlow({
                   color: accentText, fontWeight: 800, fontSize: 12, whiteSpace: 'nowrap'
                 }}>Q{safeIndex + 1}</span>
                 {showCurrentSubjectTag && (
-                  <Badge variant="neutral" dark={dark} color={currentSubject.color || '#34d399'} dot={currentSubject.color || '#34d399'}>{currentSubject.name}</Badge>
+                  <Badge variant="neutral" dark={dark} color={currentSubject.color || SUBJECT_ACCENT} dot={currentSubject.color || SUBJECT_ACCENT}>{currentSubject.name}</Badge>
                 )}
                 {showCurrentLessonTag && <Badge variant="neutral" dark={dark} color="#818cf8" dot="#818cf8">{currentLesson.title}</Badge>}
                 {currentQuestion.source && <QuestionSourceBadge source={currentQuestion.source} dark={dark} />}
@@ -319,7 +320,7 @@ export default function MCQExamFlow({
                             ['--opt-hover-bg' as any]: hoverBgFinal,
                             display: 'flex', alignItems: 'flex-start', gap: 12, flexShrink: 0, minWidth: 0,
                             background: bg, border: `1.5px solid ${border}`,
-                            borderRadius: 14, padding: 'clamp(14px, 1.8vh, 20px) clamp(16px, 2vw, 24px)', marginBottom: 12,
+                            borderRadius: 12, padding: 'clamp(14px, 1.8vh, 20px) clamp(16px, 2vw, 24px)', marginBottom: 12,
                             cursor: revealed ? 'default' : 'pointer', opacity: isStruck && !revealed ? 0.5 : 1,
                             transition: 'opacity 0.15s ease'
                           }}>
@@ -496,7 +497,7 @@ export default function MCQExamFlow({
                     <Badge color={isCorrect ? okColor : badColor} size="sm">
                       {isCorrect ? '✓ CORRECT' : userAnswer ? '✕ INCORRECT' : '— UNANSWERED'}
                     </Badge>
-                    {showSubjectTag && <Badge variant="neutral" dark={dark} color={subj.color || '#34d399'} dot={subj.color || '#34d399'}>{subj.name}</Badge>}
+                    {showSubjectTag && <Badge variant="neutral" dark={dark} color={subj.color || SUBJECT_ACCENT} dot={subj.color || SUBJECT_ACCENT}>{subj.name}</Badge>}
                     {showLessonTag && <Badge variant="neutral" dark={dark} color="#818cf8" dot="#818cf8">{lesson.title}</Badge>}
                     {q.source && <QuestionSourceBadge source={q.source} dark={dark} />}
                   </div>

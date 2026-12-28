@@ -21,6 +21,7 @@ import { getGuestToken } from '@/features/tools/pulse-check/pollIdentity'
 import { wrapText } from '@/shared/utils/textStyles'
 import { isArabicText, textDir, ARABIC_FONT } from '@/shared/utils/bidi'
 import { PlusIcon, TrashIcon, CheckCircleIcon, ClockIcon, EmptyBoxIcon } from '@/shared/icons/tool-icons'
+import { glassRowTint } from '@/shared/theme/liquidGlass'
 
 interface PollOption {
   id: string
@@ -352,7 +353,7 @@ export default function PollsSection({ dark, accent, isAdmin }: PollsSectionProp
                         display: 'flex', alignItems: 'center', gap: 10, padding: '11px 14px', marginBottom: 8,
                         borderRadius: 12, fontFamily: rtl ? ARABIC_FONT : pulseFonts.body, color: pt.textPrimary,
                         cursor: poll.closed ? 'default' : 'pointer', opacity: isVoting ? 0.7 : 1,
-                        background: dark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.03)',
+                        background: glassRowTint(dark),
                         border: `1.5px solid ${selected ? accentText : pt.border}`,
                       }}
                     >

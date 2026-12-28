@@ -32,8 +32,9 @@ import { getSwRegistration } from '@/services/notifications/pushNotifications'
 import { isArabicText, textDir, ARABIC_FONT } from '@/shared/utils/bidi'
 import { AnonQAIcon, QuestionMarkIcon, ClockIcon, CheckCircleIcon, TrashIcon, LightbulbIcon, EmptyBoxIcon, ChartBarIcon } from '@/shared/icons/tool-icons'
 import { Lock } from 'lucide-react'
+import { VIOLET_ACCENT } from '@/shared/theme/accents'
 
-const QUESTIONS_ACCENT = '#a78bfa'
+const QUESTIONS_ACCENT = VIOLET_ACCENT
 const POLLS_ACCENT = '#2dd4bf'
 
 const RECENT_QUESTIONS_LIMIT = 300
@@ -399,7 +400,7 @@ export default function PulseCheck({ dark }: { dark: boolean }) {
                       {q.answered && q.answer && (
                         <div dir={textDir(q.answer)} style={{
                           background: okSoft, border: `1px solid ${okBorder}`,
-                          borderRadius: 10, padding: '10px 14px', marginTop: 10
+                          borderRadius: 12, padding: '10px 14px', marginTop: 10
                         }}>
                           <AutoDirText text={q.answer} style={{ color: pt.textPrimary, fontSize: 13 }} />
                         </div>
@@ -488,7 +489,7 @@ export default function PulseCheck({ dark }: { dark: boolean }) {
                     </div>
                     <div dir={textDir(q.answer || '')} style={{
                       background: okSoft, border: `1px solid ${okBorder}`,
-                      borderRadius: 10, padding: '12px 16px'
+                      borderRadius: 12, padding: '12px 16px'
                     }}>
                       <div style={{ color: okColor, fontSize: 12, fontWeight: 700, marginBottom: 4, display: 'flex', alignItems: 'center', gap: 5 }}>
                         <LightbulbIcon color={okColor} size={12} /> Answer
