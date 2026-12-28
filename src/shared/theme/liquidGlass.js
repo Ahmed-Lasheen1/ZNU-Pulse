@@ -25,7 +25,7 @@ const SUPPORTS_BACKDROP_FILTER =
 export function liquidGlassBackdrop() {
   if (!SUPPORTS_BACKDROP_FILTER) return {}
   return {
-    backdropFilter: 'blur(2px) saturate(180%) brightness(1.06)',
+    backdropFilter: 'blur(2px) saturate(120%) brightness(1.04)',
     WebkitBackdropFilter: 'blur(2px) saturate(180%) brightness(1.06)',
   }
 }
@@ -34,9 +34,9 @@ export function liquidGlassBackdrop() {
 // the light tint is white over the pale-blue page.
 const TINTS = {
   dark: {
-    standard: 'rgba(110, 140, 195, 0.10)',
-    hero: 'rgba(125, 160, 215, 0.17)',
-    quiet: 'rgba(110, 140, 195, 0.05)',
+    standard: 'rgba(255,255,255,0.065)',
+    hero: 'rgba(255,255,255,0.11)',
+    quiet: 'rgba(255,255,255,0.035)',
   },
   light: {
     standard: 'rgba(255,255,255,0.34)',
@@ -113,9 +113,8 @@ export const SUPPORTS_GLASS_RIM =
 // Light from above, shared with the sphere and calendar: a faint sheen on top and the accent rising from below.
 export function glassLight(dark, accent) {
   const sheen = dark ? 'rgba(255,255,255,0.11)' : 'rgba(255,255,255,0.65)'
-  const streak = dark ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.45)'
-  // A soft top reflection plus one sharper diagonal streak, which reads as shine rather than frost.
-  const top = `linear-gradient(115deg, transparent 18%, ${streak} 27%, transparent 36%), linear-gradient(180deg, ${sheen}, transparent 34%)`
+  // A soft reflection from above.
+  const top = `linear-gradient(180deg, ${sheen}, transparent 34%)`
   return accent ? `${top}, radial-gradient(120% 70% at 50% 115%, ${accent}30, transparent 70%)` : top
 }
 
