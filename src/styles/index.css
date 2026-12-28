@@ -140,6 +140,9 @@ h1, h2, h3 {
   .admin-list-grid { grid-template-columns: 1fr 1fr; }
 }
 
+/* Drop shadow of glass buttons; kept before the focus ring so the ring wins. */
+.glass-lift { box-shadow: var(--glass-lift); }
+
 .glass-focus-ring:focus-visible {
   outline: none;
   box-shadow:

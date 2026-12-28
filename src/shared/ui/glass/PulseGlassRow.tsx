@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode, KeyboardEvent } from 'react'
-import { liquidGlassBackdrop, liquidGlassShadow, liquidGlassTint, glassRowTint, glassRowBorder } from '@/shared/theme/liquidGlass'
+import { liquidGlassBackdrop, liquidGlassShadow, liquidGlassLift, liquidGlassTint, glassRowTint, glassRowBorder } from '@/shared/theme/liquidGlass'
 import { getPulseTheme } from '@/shared/theme/premiumTheme'
 import { PRESS_TOUCH_DELAY_MS } from '@/shared/theme/tokens'
 import { useLiquidPress, LiquidPressLens, pressClassName, type PressSize } from '@/shared/ui/glass/liquidPress'
@@ -28,8 +28,7 @@ interface PulseGlassRowProps {
 // Lens strength per size: pill rows are small, so the tint can be full; wide rows hold more content.
 const LENS_STRENGTH: Record<PressSize, number> = { pill: 1, wide: 0.7, card: 0.45 }
 
-// Same three-layer glass recipe already used by NavMenu's pills (backdrop blur + shadow + neutral tint),
-// pulled out here so other pages can reuse the identical treatment.
+// Glass row with the shared recipe (backdrop blur, inner edge, neutral tint and, outside cards, a drop shadow).
 // A row with an onClick is a keyboard-accessible button by default (role, tab stop, Enter/Space) and
 // shares the liquid press (hover hint, scale and clear lens); callers may still pass their own role, tabIndex or onKeyDown.
 export default function PulseGlassRow({
@@ -69,7 +68,9 @@ export default function PulseGlassRow({
       data-pressed={interactive ? press.pressed : undefined}
       style={{
         position: 'relative', overflow: 'hidden', borderRadius: radius,
-        cursor: interactive ? 'pointer' : 'default', ...style,
+        cursor: interactive ? 'pointer' : 'default',
+        boxShadow: nested ? undefined : liquidGlassLift(dark),
+        ...style,
       }}
     >
       {!nested && <div aria-hidden style={{ position: 'absolute', inset: 0, borderRadius: 'inherit', ...liquidGlassBackdrop() }} />}

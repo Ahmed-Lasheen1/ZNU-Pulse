@@ -6,7 +6,7 @@ import { motion } from "framer-motion"
 import { ENTRANCE_PAUSE } from "@/shared/theme/pulseMotion"
 import { PRESS_TOUCH_DELAY_MS } from "@/shared/theme/tokens"
 import { getPulseTheme } from "@/shared/theme/premiumTheme"
-import { liquidGlassShadow, liquidGlassTint, liquidGlassBackdrop } from "@/shared/theme/liquidGlass"
+import { liquidGlassShadow, liquidGlassLift, liquidGlassTint, liquidGlassBackdrop } from "@/shared/theme/liquidGlass"
 import { useLiquidPress, LiquidPressLens, pressClassName } from "@/shared/ui/glass/liquidPress"
 import { GlassDepthContext } from '@/shared/ui/glass/GlassDepth'
 
@@ -92,6 +92,7 @@ export default function LiquidGlassCard({
           overflow: 'hidden',
           borderRadius,
           height: '100%',
+          boxShadow: liquidGlassLift(!!dark),
           ...liquidGlassBackdrop(),
         }}
       >

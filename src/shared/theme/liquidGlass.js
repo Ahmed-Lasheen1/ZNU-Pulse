@@ -1,17 +1,26 @@
 // Shared "liquid glass" recipe used by cards, rows, glass buttons, inputs and the nav menu — tune the look only here.
 //
-// Every surface uses the same tint, blur and edge.
+// Every surface uses the same tint, blur, edge and lift. Depth comes from one light above:
+// a bright top edge, light gathering along the bottom, and a soft shadow underneath. No sheen across the face.
 
-// A faint inset rim and inner glow, then a soft drop shadow.
+// Inner layers that give the glass its thickness, drawn inside the surface.
 export const LIQUID_GLASS_SHADOW_DARK =
-  'inset 0 0 0 1px rgba(255,255,255,0.06), inset 0 1px 0 rgba(255,255,255,0.20), inset 1px 0 0 rgba(255,255,255,0.07), inset 0 -1px 0 rgba(255,255,255,0.09), inset 0 0 16px rgba(255,255,255,0.03), 0 2px 8px rgba(0,0,0,0.12)'
+  'inset 0 0 0 1px rgba(255,255,255,0.06), inset 0 1.5px 0 rgba(255,255,255,0.26), inset 0 14px 18px -14px rgba(255,255,255,0.20), inset 0 -1px 0 rgba(255,255,255,0.11), inset 0 -16px 20px -16px rgba(125,180,255,0.36)'
 
 export const LIQUID_GLASS_SHADOW_LIGHT =
-  'inset 0 0 0 1px rgba(255,255,255,0.35), inset 0 1px 0 rgba(255,255,255,0.55), inset 1px 0 0 rgba(255,255,255,0.35), inset 0 -1px 0 rgba(255,255,255,0.40), inset 0 0 16px rgba(255,255,255,0.20), 0 2px 8px rgba(6,43,80,0.10)'
+  'inset 0 0 0 1px rgba(255,255,255,0.55), inset 0 1.5px 0 rgba(255,255,255,1), inset 0 14px 18px -14px rgba(255,255,255,1), inset 0 -1px 0 rgba(6,43,80,0.10), inset 0 -16px 20px -16px rgba(37,99,200,0.26)'
 
-// Shadow layers that give glass panels their edge and lift.
+// Inner shadow layers of a glass surface.
 export function liquidGlassShadow(dark) {
   return dark ? LIQUID_GLASS_SHADOW_DARK : LIQUID_GLASS_SHADOW_LIGHT
+}
+
+// Drop shadow that lifts a surface off the page. It must sit on the element that clips the glass,
+// not on a layer inside it, or overflow: hidden cuts it off.
+export function liquidGlassLift(dark) {
+  return dark
+    ? '0 2px 4px rgba(0,0,0,0.28), 0 14px 28px -12px rgba(0,0,0,0.60)'
+    : '0 1px 3px rgba(6,43,80,0.10), 0 14px 28px -12px rgba(6,43,80,0.26)'
 }
 
 // Whether the browser can blur what is behind a surface.

@@ -2,7 +2,7 @@ import { useContext } from 'react'
 import { GlassDepthContext } from '@/shared/ui/glass/GlassDepth'
 import { forwardRef, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from 'react'
 import { getPulseTheme, pulseFonts } from '@/shared/theme/premiumTheme'
-import { liquidGlassBackdrop, liquidGlassShadow, liquidGlassTint } from '@/shared/theme/liquidGlass'
+import { liquidGlassBackdrop, liquidGlassShadow, liquidGlassLift, liquidGlassTint } from '@/shared/theme/liquidGlass'
 import { ON_ACCENT, DISABLED_OPACITY, RADIUS } from '@/shared/theme/tokens'
 import { useLiquidPress, LiquidPressLens, pressClassName } from '@/shared/ui/glass/liquidPress'
 
@@ -46,8 +46,11 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
   const filled = variant === 'solid' || variant === 'primary'
   const wide = fullWidth || size === 'lg' || size === 'field'
   const press = useLiquidPress({ disabled })
-  // Inside a card the card already blurs, so the button adds none.
-  const blur = useContext(GlassDepthContext) ? {} : liquidGlassBackdrop()
+  // Inside a card the card already blurs, so the button adds no blur and no drop shadow.
+  const nested = useContext(GlassDepthContext)
+  const blur = nested ? {} : liquidGlassBackdrop()
+  // Set through a class and a variable, so the focus ring can still replace the shadow.
+  const lifted = glass && !nested
 
   const looks: Record<ButtonVariant, CSSProperties> = {
     solid: { background: accent, color: onColor ?? ON_ACCENT, border: 'none' },
@@ -80,7 +83,7 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
       onKeyDown={e => { press.handlers.onKeyDown(e); onKeyDown?.(e) }}
       onKeyUp={e => { press.handlers.onKeyUp(); onKeyUp?.(e) }}
       onBlur={e => { press.handlers.onBlur(); onBlur?.(e) }}
-      className={['study-btn', 'glass-focus-ring', pressClassName(wide ? 'wide' : 'pill'), 'liquid-press-btn', className].filter(Boolean).join(' ')}
+      className={['study-btn', 'glass-focus-ring', pressClassName(wide ? 'wide' : 'pill'), 'liquid-press-btn', lifted ? 'glass-lift' : '', className].filter(Boolean).join(' ')}
       style={{
         position: 'relative',
         display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6,
@@ -90,6 +93,7 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
         width: fullWidth ? '100%' : undefined,
         ...SIZES[size],
         ...looks[variant],
+        ...(lifted ? ({ '--glass-lift': liquidGlassLift(dark) } as CSSProperties) : {}),
         ...style,
       }}
     >

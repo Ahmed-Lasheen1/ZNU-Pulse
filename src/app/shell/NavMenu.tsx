@@ -6,7 +6,7 @@ import { MenuToggleIcon } from '@/shared/ui/controls/menu-toggle-icon'
 import ThemeSwitch from '@/shared/ui/controls/theme-switch'
 import { HomeIcon, ScheduleIcon, ChecklistIcon, AnonQAIcon, LeaderboardIcon, BookIcon, SignOutIcon, UserIcon, StarFilledIcon } from '@/shared/icons/tool-icons'
 import { getPulseTheme, pulseFonts, ON_BACKGROUND } from '@/shared/theme/premiumTheme'
-import { liquidGlassShadow, liquidGlassBackdrop, liquidGlassTint } from '@/shared/theme/liquidGlass'
+import { liquidGlassShadow, liquidGlassLift, liquidGlassBackdrop, liquidGlassTint } from '@/shared/theme/liquidGlass'
 import { PRESS_TOUCH_DELAY_MS } from '@/shared/theme/tokens'
 import { useLiquidPress, LiquidPressLens, pressClassName, PRESS_SCALE_TRANSITION } from '@/shared/ui/glass/liquidPress'
 import ConfirmDialog from '@/shared/ui/feedback/ConfirmDialog'
@@ -84,7 +84,7 @@ function signInTint(pt: PulseTheme) {
 }
 
 // Base look shared by every glass pill: same width, same height, content aligned to the left.
-// The glass itself (blur, shadow, tint) comes from the .nav-glass class below.
+// The glass itself (blur, edge, lift, tint) comes from the .nav-glass class below.
 function pillStyle(pt: PulseTheme): CSSProperties {
   return {
     display: 'flex', alignItems: 'center', justifyContent: 'flex-start', gap: 10,
@@ -367,6 +367,7 @@ export default function NavMenu({ dark, toggleTheme, align = 'left' }: NavMenuPr
     zIndex: 1999,
   } as CSSProperties
 
+  // Layout of the pill column and the CSS variables its styles read.
   const panelStyle: CSSProperties = {
     position: 'relative',
     display: 'flex', flexDirection: 'column',
@@ -384,6 +385,7 @@ export default function NavMenu({ dark, toggleTheme, align = 'left' }: NavMenuPr
     ['--nav-pill-backdrop' as string]: liquidGlassBackdrop().backdropFilter || 'none',
     ['--nav-pill-tint' as string]: liquidGlassTint(dark),
     ['--nav-pill-shadow' as string]: liquidGlassShadow(dark),
+    ['--nav-pill-lift' as string]: liquidGlassLift(dark),
     ['--nav-placeholder' as string]: pt.faint,
   } as CSSProperties
 
@@ -460,12 +462,13 @@ export default function NavMenu({ dark, toggleTheme, align = 'left' }: NavMenuPr
           transition: opacity ${FADE_MS}ms linear calc(var(--open-delay) + ${FADE_DELAY_MS}ms), ${PRESS_SCALE_TRANSITION};
         }
 
-        /* Glass pill, same three layers as PulseGlassRow: blur on the pill, then shadow, then tint, all under the content.
-           overflow hidden clips the outer glow exactly like the cards do. The hover and press hint comes from the shared lens. */
+        /* Glass pill, same recipe as PulseGlassRow: blur and drop shadow on the pill, inner edge and tint under the content.
+           The hover and press hint comes from the shared lens. */
         .nav-glass {
           position: relative;
           isolation: isolate;
           overflow: hidden;
+          box-shadow: var(--nav-pill-lift);
           -webkit-backdrop-filter: var(--nav-pill-backdrop);
           backdrop-filter: var(--nav-pill-backdrop);
         }
@@ -527,6 +530,7 @@ export default function NavMenu({ dark, toggleTheme, align = 'left' }: NavMenuPr
         confirmLabel="Sign Out"
         confirmColor={pt.danger}
         onCancel={() => setShowSignOutConfirm(false)}
+        // Closes the dialog, then signs out.
         onConfirm={async () => {
           setShowSignOutConfirm(false)
           await handleSignOut()
