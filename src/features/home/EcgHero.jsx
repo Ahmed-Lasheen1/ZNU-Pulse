@@ -15,8 +15,8 @@ import { URGENCY_COLORS, useExamLight } from '@/features/home/examUrgency'
 // traveling beam layers, since stroke-dasharray only works on strokes
 // — both of those layers are blurred anyway, which hides any seam.
 const PULSE_VIEWBOX = '118 173 821 563'
-// Taller box used with an exam, so the names under the line stay inside the artwork's own space.
-const COUNTDOWN_VIEWBOX = '118 150 821 710'
+// Taller box used with an exam: it holds the burst ring above the peak at full size (top edge at y≈96) and the names under the line.
+const COUNTDOWN_VIEWBOX = '118 92 821 768'
 // Widest the artwork with a countdown may be drawn, which also limits its height.
 const COUNTDOWN_MAX_WIDTH = 560
 
