@@ -7,7 +7,7 @@ import { motion } from "framer-motion"
 import { ENTRANCE_PAUSE } from "@/shared/theme/pulseMotion"
 import { PRESS_TOUCH_DELAY_MS } from "@/shared/theme/tokens"
 import { getPulseTheme } from "@/shared/theme/premiumTheme"
-import { liquidGlassShadow, liquidGlassTint, glassLift, glassSheen, glassRim, SUPPORTS_GLASS_RIM } from "@/shared/theme/liquidGlass"
+import { liquidGlassShadow, liquidGlassTint, glassLift, glassCardBackdrop, glassRim, SUPPORTS_GLASS_RIM } from "@/shared/theme/liquidGlass"
 import { useLiquidPress, LiquidPressLens, pressClassName } from "@/shared/ui/glass/liquidPress"
 import { GlassDepthContext } from '@/shared/ui/glass/GlassDepth'
 
@@ -95,7 +95,7 @@ export default function LiquidGlassCard({
           overflow: 'hidden',
           borderRadius,
           height: '100%',
-          // No backdrop blur: it only appears once the page fade ends, so the card color would arrive late.
+          ...glassCardBackdrop(),
         }}
       >
         <div
@@ -115,10 +115,7 @@ export default function LiquidGlassCard({
           }}
         />
 
-        {/* White light layers sit under the content and never take taps. */}
-        {!nested && (
-          <div aria-hidden style={{ position: 'absolute', inset: 0, zIndex: 0, borderRadius: 'inherit', pointerEvents: 'none', background: glassSheen(!!dark) }} />
-        )}
+        {/* Soft white rim; sits under the content and never takes taps. */}
         {!nested && SUPPORTS_GLASS_RIM && (
           <div aria-hidden style={{ position: 'absolute', inset: 0, zIndex: 0, borderRadius: 'inherit', pointerEvents: 'none', ...glassRim(!!dark) }} />
         )}

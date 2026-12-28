@@ -35,7 +35,7 @@ export function liquidGlassBackdrop() {
 const TINTS = {
   dark: {
     standard: 'rgba(255,255,255,0.065)',
-    hero: 'rgba(255,255,255,0.11)',
+    hero: 'rgba(255,255,255,0.085)',
     quiet: 'rgba(255,255,255,0.035)',
   },
   light: {
@@ -110,15 +110,10 @@ export const SUPPORTS_GLASS_RIM =
   typeof CSS !== 'undefined' && typeof CSS.supports === 'function' &&
   (CSS.supports('mask-composite', 'exclude') || CSS.supports('-webkit-mask-composite', 'xor'))
 
-// Soft white reflection from above.
-export function glassSheen(dark) {
-  return `linear-gradient(180deg, ${dark ? 'rgba(255,255,255,0.09)' : 'rgba(255,255,255,0.6)'}, transparent 34%)`
-}
-
 // One-pixel white rim, brightest at the top left.
 export function glassRim(dark) {
   const cut = 'linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0)'
-  const bright = dark ? 0.55 : 1
+  const bright = dark ? 0.22 : 0.7
   return {
     padding: 1,
     background: `linear-gradient(135deg, rgba(255,255,255,${bright}), rgba(255,255,255,0.08) 45%, rgba(255,255,255,${bright * 0.5}))`,
@@ -127,4 +122,10 @@ export function glassRim(dark) {
     WebkitMaskComposite: 'xor',
     maskComposite: 'exclude',
   }
+}
+
+// Blur of cards, without a color boost: it can start after a page fade without the card changing color.
+export function glassCardBackdrop() {
+  if (!SUPPORTS_BACKDROP_FILTER) return {}
+  return { backdropFilter: 'blur(3px)', WebkitBackdropFilter: 'blur(3px)' }
 }
