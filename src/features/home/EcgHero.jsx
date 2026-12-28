@@ -83,12 +83,12 @@ export default function EcgHero({ height = 220, dark = true, exam = null, onOpen
   const glowId = `pulseBeamGlow-${uid}`
 
   return (
-    // will-change gives the artwork its own compositor layer, so the beam's repaints stay inside it
-    // and never invalidate the glass cards and menu around it.
+    // Without an exam, will-change gives the artwork its own compositor layer, so the beam's repaints stay inside it.
+    // With a countdown it is left off: the burst ring reaches past the artwork, and that layer may cut it after a resize.
     <div style={{
       position: 'relative', width: '100%', height: light ? 'auto' : height, maxHeight: light ? undefined : '100%',
       display: 'flex', alignItems: 'center', justifyContent: 'center',
-      willChange: 'transform',
+      willChange: light ? undefined : 'transform',
     }}>
       <style>{`
         @keyframes pulseHeroDash {
