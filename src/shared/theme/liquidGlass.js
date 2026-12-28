@@ -33,12 +33,15 @@ const SUPPORTS_BACKDROP_FILTER =
 // One filter for both the standard and -webkit- properties. No saturate(): it tints the clear glass with the colors behind it.
 const GLASS_FILTER = 'blur(2px) brightness(1.06)'
 
+// Stronger blur of the navigation (top bar and menu), which floats over scrolling text. Higher values cost more to paint.
+export const NAV_BLUR = 'blur(8px) brightness(1.06)'
+
 // Backdrop blur styles, or none when the browser lacks backdrop-filter.
-export function liquidGlassBackdrop() {
+export function liquidGlassBackdrop(filter = GLASS_FILTER) {
   if (!SUPPORTS_BACKDROP_FILTER) return {}
   return {
-    backdropFilter: GLASS_FILTER,
-    WebkitBackdropFilter: GLASS_FILTER,
+    backdropFilter: filter,
+    WebkitBackdropFilter: filter,
   }
 }
 

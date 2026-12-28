@@ -7,7 +7,7 @@ import ThemeSwitch from '@/shared/ui/controls/theme-switch'
 import { navItems } from '@/app/shell/navItems'
 import { SignOutIcon, UserIcon, StarFilledIcon } from '@/shared/icons/tool-icons'
 import { getPulseTheme, pulseFonts, ON_BACKGROUND } from '@/shared/theme/premiumTheme'
-import { liquidGlassShadow, liquidGlassLift, liquidGlassBackdrop, liquidGlassTint } from '@/shared/theme/liquidGlass'
+import { liquidGlassShadow, liquidGlassLift, liquidGlassBackdrop, liquidGlassTint, NAV_BLUR } from '@/shared/theme/liquidGlass'
 import { PRESS_TOUCH_DELAY_MS } from '@/shared/theme/tokens'
 import { useLiquidPress, LiquidPressLens, pressClassName, PRESS_SCALE_TRANSITION } from '@/shared/ui/glass/liquidPress'
 import ConfirmDialog from '@/shared/ui/feedback/ConfirmDialog'
@@ -367,7 +367,7 @@ export default function NavMenu({ dark, toggleTheme, align = 'left' }: NavMenuPr
     ['--step' as string]: `${PILL_STEP}px`,
     ['--nav-align' as string]: cornerSide === 'right' ? 'flex-end' : 'flex-start',
     // Same glass recipe as LiquidGlassCard / PulseGlassRow (see theme/liquidGlass.js).
-    ['--nav-pill-backdrop' as string]: liquidGlassBackdrop().backdropFilter || 'none',
+    ['--nav-pill-backdrop' as string]: liquidGlassBackdrop(NAV_BLUR).backdropFilter || 'none',
     ['--nav-pill-tint' as string]: liquidGlassTint(dark),
     ['--nav-pill-shadow' as string]: liquidGlassShadow(dark),
     ['--nav-pill-lift' as string]: liquidGlassLift(dark),

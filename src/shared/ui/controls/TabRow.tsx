@@ -35,8 +35,8 @@ interface TabRowProps {
   ariaLabel?: string
   // Shows icons only, naming just the selected tab (the desktop top bar).
   compact?: boolean
-  // Extra styles of the glass surface behind the tabs.
-  surfaceStyle?: CSSProperties
+  // Replaces the standard backdrop blur of the glass behind the tabs.
+  blur?: string
 }
 
 interface HighlightBox {
@@ -137,7 +137,7 @@ function edgeTransitions(direction: 1 | -1) {
 // the lens part of the way, while a swipe, or holding the selected tab down for HOLD_LIFT_MS, lifts it fully.
 // The lens also stretches like a pressed button when a swipe is pulled past the outer tabs or up or down (useLiquidStretch).
 export default function TabRow({
-  items, active, onSelect, dark, accentColor, style, size = 'md', allowDeselect = false, ariaLabel, compact = false, surfaceStyle,
+  items, active, onSelect, dark, accentColor, style, size = 'md', allowDeselect = false, ariaLabel, compact = false, blur,
 }: TabRowProps) {
   const pt = getPulseTheme(dark)
   const reduced = usePrefersReducedMotion()
@@ -417,7 +417,8 @@ export default function TabRow({
 
   // Gives the bar a soft bulge while the lens is up, and re-centers it after a swipe.
   useEffect(() => {
-    if (reduced) {
+    // The compact bar stays still: scaling a blurred surface repaints the blur on every frame.
+    if (reduced || compact) {
       barScaleMV.set(1)
       leanMV.set(0)
       return
@@ -428,7 +429,7 @@ export default function TabRow({
       bulge.stop()
       center?.stop()
     }
-  }, [glass, swiping, reduced, barScaleMV, leanMV])
+  }, [glass, swiping, reduced, compact, barScaleMV, leanMV])
 
   // Stops the running highlight animations.
   function stopHighlightAnimations() {
@@ -570,7 +571,7 @@ export default function TabRow({
     rightMV.set(center + width / 2)
     // The bar leans a little toward the finger.
     const { min, max } = boundsRef.current
-    leanMV.set(reduced ? 0 : Math.max(-1, Math.min(1, (x - (min + max) / 2) / ((max - min) / 2 || 1))) * BAR_LEAN)
+    leanMV.set(reduced || compact ? 0 : Math.max(-1, Math.min(1, (x - (min + max) / 2) / ((max - min) / 2 || 1))) * BAR_LEAN)
 
     // The pull is measured from the press point, and the lens stretches by its own size.
     const press = pressRef.current
@@ -712,7 +713,8 @@ export default function TabRow({
       <PulseGlassRow
         dark={dark}
         radius={999}
-        style={{ maxWidth: '100%', minWidth: 0, ...surfaceStyle, ['--tab-row-hover' as string]: dark ? 'rgba(255,255,255,0.10)' : 'rgba(255,255,255,0.55)' }}
+        blur={blur}
+        style={{ maxWidth: '100%', minWidth: 0, ['--tab-row-hover' as string]: dark ? 'rgba(255,255,255,0.10)' : 'rgba(255,255,255,0.55)' }}
       >
         <div
           ref={trackRef}
