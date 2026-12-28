@@ -58,7 +58,7 @@ export default function ThemeSwitch({ dark, onToggle, scale = 1, stretchX = 1 }:
     particleTimeoutRef.current = setTimeout(() => { setIsAnimating(false); setParticles([]) }, 1000)
   }
 
-  // Plays the particles and switches the theme (used by taps and key presses).
+  // Plays the particles and switches the theme (used by taps, keys and drags alike).
   function handleToggle() {
     generateParticles()
     onToggle()
