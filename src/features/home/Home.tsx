@@ -13,7 +13,6 @@ import { fetchLessonStageMap } from '@/services/content/lessonStages'
 import HomeNoticeCard from '@/features/home/HomeNoticeCard'
 import HomeModuleCard from '@/features/home/HomeModuleCard'
 import NoticeDeck, { type DeckItem } from '@/features/home/NoticeDeck'
-import ClampedText from '@/features/home/ClampedText'
 import {
   getSharedSnapshot, saveSharedSnapshot, getUserSnapshot, saveUserSnapshot,
   type PausedExamInfo, type WeeklySummary,
@@ -67,9 +66,6 @@ const NOTICE_WAIT_MS = 2000
 
 // Seconds after the weekly report that the notice deck enters.
 const NOTICE_STAGGER = 0.15
-
-// Announcement height shown while the notice deck is closed (about three lines).
-const ANNOUNCEMENT_CLOSED_HEIGHT = 70
 
 // Picks the encouragement label and color for the week's accuracy.
 function weeklyAccuracyFeedback(accuracy: number, pt: ReturnType<typeof getPulseTheme>) {
@@ -317,27 +313,12 @@ export default function Home({ dark }: { dark: boolean }) {
   // Notices show together once every source has settled (due also waits for modules), or after the wait cap.
   const noticesReady = noticeWaitOver || (announcementLoaded && pausedLoaded && dueLoaded)
 
-  // Builds the notice deck: announcement, paused exam, then due flashcards.
+  // Builds the notices: the full announcement in its own card, then a deck of the paused exam and due flashcards.
   function renderNotices() {
     if (!noticesReady) return null
 
+    const entrance = cardEntrance(WEEKLY_REPORT_START + NOTICE_STAGGER)
     const notices: DeckItem[] = []
-
-    if (announcement) {
-      notices.push({
-        key: 'announcement',
-        render: ({ expanded, onStackTap, onLongChange, delay, instant }) => (
-          <LiquidGlassCard dark={dark} delay={delay} instant={instant} onClick={onStackTap} style={{ padding: '16px 20px' }}>
-            <ClampedText expanded={expanded} height={ANNOUNCEMENT_CLOSED_HEIGHT} onLongChange={onLongChange}>
-              <AutoDirText text={announcement} style={{
-                ...pulseType.bodyEmphasis, fontSize: 13, color: pt.textPrimary,
-                lineHeight: 1.5, wordBreak: 'break-word'
-              }} />
-            </ClampedText>
-          </LiquidGlassCard>
-        ),
-      })
-    }
 
     const paused = pausedExam
     if (paused) {
@@ -376,7 +357,19 @@ export default function Home({ dark }: { dark: boolean }) {
       })
     })
 
-    return <NoticeDeck dark={dark} items={notices} entrance={cardEntrance(WEEKLY_REPORT_START + NOTICE_STAGGER)} />
+    return (
+      <>
+        {announcement && (
+          <LiquidGlassCard dark={dark} delay={entrance.delay} instant={entrance.instant} style={{ padding: '16px 20px' }}>
+            <AutoDirText text={announcement} style={{
+              ...pulseType.bodyEmphasis, fontSize: 13, color: pt.textPrimary,
+              lineHeight: 1.5, wordBreak: 'break-word'
+            }} />
+          </LiquidGlassCard>
+        )}
+        <NoticeDeck dark={dark} items={notices} entrance={entrance} />
+      </>
+    )
   }
 
   // Section heading with an optional icon that fades in during the entrance.

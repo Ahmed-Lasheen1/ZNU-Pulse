@@ -7,11 +7,8 @@ import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion'
 
 // Settings handed to a card when the deck draws it.
 export interface DeckCardState {
-  expanded: boolean
   // Set on the top card of a closed deck: tapping it opens the deck instead of its own action.
   onStackTap?: () => void
-  // Lets a card report that it has more text than it shows while closed.
-  onLongChange: (long: boolean) => void
   instant: boolean
   delay: number
 }
@@ -42,23 +39,20 @@ export default function NoticeDeck({ dark, items, entrance }: NoticeDeckProps) {
   const pt = getPulseTheme(dark)
   const reduced = usePrefersReducedMotion()
   const [open, setOpen] = useState(false)
-  const [topIsLong, setTopIsLong] = useState(false)
 
   if (items.length === 0) return null
 
   const [top, ...rest] = items
-  const canOpen = rest.length > 0 || topIsLong
+  const canOpen = rest.length > 0
   const expanded = open && canOpen
   const peeks = expanded ? 0 : Math.min(rest.length, MAX_PEEKS)
-  const label = expanded ? 'Show less' : rest.length > 0 ? `Show all · ${rest.length} more` : 'Read more'
+  const label = expanded ? 'Show less' : `Show all · ${rest.length} more`
 
   return (
     <div>
       <div style={{ position: 'relative', zIndex: MAX_PEEKS + 1 }}>
         {top.render({
-          expanded,
           onStackTap: canOpen && !expanded ? () => setOpen(true) : undefined,
-          onLongChange: setTopIsLong,
           ...entrance,
         })}
       </div>
@@ -94,7 +88,7 @@ export default function NoticeDeck({ dark, items, entrance }: NoticeDeckProps) {
             style={{ transformOrigin: 'top center', transformPerspective: 800 }}
           >
             <div style={{ paddingTop: GAP }}>
-              {item.render({ expanded: true, onLongChange: () => {}, instant: true, delay: 0 })}
+              {item.render({ instant: true, delay: 0 })}
             </div>
           </motion.div>
         ))}
