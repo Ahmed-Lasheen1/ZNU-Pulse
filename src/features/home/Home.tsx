@@ -466,6 +466,10 @@ export default function Home({ dark }: { dark: boolean }) {
             .pulse-report-grid { gap: 8px; }
             .pulse-hero-panel { margin-top: -30px; min-height: clamp(90px, 38vw, 190px); }
           }
+
+          /* The countdown sizes itself, so it is not nudged toward its neighbours. */
+          .pulse-hero-counting .pulse-hero-inner { transform: none; }
+          .pulse-hero-panel.pulse-hero-counting { margin-top: 0; }
         `}</style>
 
         <div style={{ height: 'calc(76px + env(safe-area-inset-top, 0px))' }} />
@@ -550,7 +554,7 @@ export default function Home({ dark }: { dark: boolean }) {
                 {renderNotices()}
               </div>
 
-              <motion.div className="pulse-hero-panel"
+              <motion.div className={`pulse-hero-panel${upcomingExam ? ' pulse-hero-counting' : ''}`}
                 initial={playEntrance ? { opacity: 0, scale: 0.85 } : false}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ duration: 0.85, delay: HERO_DELAY }}

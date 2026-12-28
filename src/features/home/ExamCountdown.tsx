@@ -4,21 +4,8 @@ import { parseLocalDate } from '@/features/tools/schedule'
 import { cairoDaysFromToday, cairoToday, formatExamTime } from '@/shared/utils/cairoTime'
 import type { UpcomingExam } from '@/features/home/upcomingExam'
 import { CLOCK_WINDOW_MS, useSecondClock } from '@/features/home/examUrgency'
-
-// Handwritten strokes in a 100 x 160 box: a heart (exam day), then the digits 1 to 7.
-const GLYPHS = [
-  'M50 140C-30 80 10 0 50 50C90 0 130 80 50 140',
-  'M25 35L55 10V150',
-  'M15 40C20 0 90 0 85 45C82 80 30 110 12 150H90',
-  'M15 25C40 -5 90 5 85 40C82 68 55 75 40 75C65 75 92 90 88 115C82 158 30 160 12 130',
-  'M70 150V10L10 105H92',
-  'M82 10H25L18 75C45 55 90 65 88 108C86 155 30 162 12 132',
-  'M75 10C30 30 12 70 14 110C18 165 88 160 86 108C84 65 30 65 16 100',
-  'M12 10H88L40 150',
-]
-
-// Horizontal centers of the hours, minutes and seconds of the clock.
-const CLOCK_X = [630, 760, 890]
+import ExamClock from '@/features/home/ExamClock'
+import { DIGITS, HEART } from '@/features/home/examGlyphs'
 
 interface ExamCountdownProps {
   dark: boolean
@@ -28,12 +15,6 @@ interface ExamCountdownProps {
   seconds: number
   animate: boolean
   onOpen: () => void
-}
-
-// Splits the remaining time into two-digit hours, minutes and seconds.
-function clockParts(ms: number) {
-  const total = Math.max(0, Math.ceil(ms / 1000))
-  return [Math.floor(total / 3600), Math.floor(total / 60) % 60, total % 60].map(n => String(n).padStart(2, '0'))
 }
 
 // Month, day and weekday of a calendar date.
@@ -54,12 +35,15 @@ export default function ExamCountdown({ dark, exam, color, seconds, animate, onO
   const showClock = left !== null && !started && left <= CLOCK_WINDOW_MS
   // Counted from the current time, so the number is right after midnight too.
   const days = Math.max(0, cairoDaysFromToday(exam.date, new Date(now)))
-  const glyph = started || days === 0 ? GLYPHS[0] : GLYPHS[days]
+  const glyph = started || days === 0 ? HEART : DIGITS[days]
   const caption = started ? 'good luck' : days === 0 ? 'exam day' : days === 1 ? 'day left' : 'days left'
   const examDay = dateParts(exam.date)
   const today = dateParts(cairoToday(new Date(now)))
   const time = exam.time ? formatExamTime(exam.time) : ''
   const ink = ON_BACKGROUND.primary
+  // Glass pane: a light-to-clear fill with a bright rim.
+  const glassTop = dark ? 0.24 : 0.85
+  const glassBottom = dark ? 0.07 : 0.45
   const anim = (name: string) => (animate ? `exam-anim ${name}` : undefined)
 
   // Opens the schedule with Enter or Space.
@@ -82,50 +66,49 @@ export default function ExamCountdown({ dark, exam, color, seconds, animate, onO
         .exam-burst { animation-name: examBurst; transform-box: fill-box; transform-origin: center; }
         .exam-flip { animation-name: examFlip; transform-box: fill-box; transform-origin: 50% 0; }
         .exam-old { animation-name: examOld; }
-        .exam-tick { animation: examTick 0.45s ease-out; transform-box: fill-box; transform-origin: center; }
         @keyframes examWrite { 0%,33% { stroke-dashoffset: 1; opacity: 0 } 34% { opacity: 1 } 58%,92% { stroke-dashoffset: 0; opacity: 1 } 100% { stroke-dashoffset: 0; opacity: 0 } }
         @keyframes examBurst { 0%,32% { transform: scale(0.3); opacity: 0 } 34% { opacity: 1 } 50%,100% { transform: scale(2.6); opacity: 0 } }
         @keyframes examFlip { 0%,38% { transform: scaleY(0) } 46% { transform: scaleY(1.08) } 50%,92% { transform: scaleY(1) } 100% { transform: scaleY(0) } }
-        @keyframes examOld { 0%,38% { opacity: 1 } 44%,95% { opacity: 0 } 100% { opacity: 1 } }
-        @keyframes examTick { from { opacity: 0.25; transform: translateY(-14px) } }
+        @keyframes examOld { 0%,30% { opacity: 1 } 38%,95% { opacity: 0 } 100% { opacity: 1 } }
       `}</style>
 
       {/* Ring sent out from the peak when the light reaches it. */}
       {animate && <circle className="exam-anim exam-burst" cx="527" cy="191" r="34" fill="none" stroke={color} strokeWidth="5" />}
 
-      {/* Calendar leaf that flips from today to the exam date. */}
+      {/* Glass calendar leaf that flips from today to the exam date. */}
+      <defs>
+        <linearGradient id="examGlass" x1="0" y1="0" x2="0.6" y2="1">
+          <stop offset="0" stopColor="#ffffff" stopOpacity={glassTop} />
+          <stop offset="1" stopColor="#ffffff" stopOpacity={glassBottom} />
+        </linearGradient>
+        <linearGradient id="examRim" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#ffffff" stopOpacity="0.85" />
+          <stop offset="0.5" stopColor="#ffffff" stopOpacity="0.15" />
+          <stop offset="1" stopColor={color} stopOpacity="0.8" />
+        </linearGradient>
+      </defs>
       <g textAnchor="middle" fontWeight={700}>
-        <rect x="170" y="200" width="170" height="180" rx="22" fill={dark ? '#1b3157' : '#ffffff'} stroke={color} strokeOpacity="0.4" strokeWidth="2" />
+        <rect x="170" y="200" width="170" height="180" rx="30" fill="url(#examGlass)" stroke="url(#examRim)" strokeWidth="3" />
         {animate && (
-          <g className="exam-anim exam-old" fill={ink} opacity="0.7">
+          <g className="exam-anim exam-old" fill={ink} opacity="0.8">
             <text x="255" y="260" fontSize="30">Today</text>
             <text x="255" y="345" fontSize="76">{today.day}</text>
           </g>
         )}
         <g className={anim('exam-flip')}>
-          <rect x="170" y="200" width="170" height="180" rx="22" fill="#f4f9ff" />
-          <path d="M170 254V222Q170 200 192 200H318Q340 200 340 222V254Z" fill={color} />
+          <path d="M170 254V230Q170 200 200 200H310Q340 200 340 230V254Z" fill={color} fillOpacity="0.55" />
           <text x="255" y="239" fontSize="30" fill="#ffffff">{examDay.month}</text>
-          <text x="255" y="330" fontSize="76" fill="#0f1f3a">{examDay.day}</text>
-          <text x="255" y="365" fontSize="21" fill="#4a6387">{time ? `${examDay.weekday} · ${time}` : examDay.weekday}</text>
+          <text x="255" y="330" fontSize="76" fill={ink}>{examDay.day}</text>
+          <text x="255" y="365" fontSize="21" fill={ink} opacity="0.75">{time ? `${examDay.weekday} · ${time}` : examDay.weekday}</text>
         </g>
-        <circle cx="210" cy="200" r="9" fill="#8fa9cc" />
-        <circle cx="300" cy="200" r="9" fill="#8fa9cc" />
+        {/* Reflection across the upper half. */}
+        <path d="M178 228Q180 208 200 207H310Q330 208 332 228Q260 244 178 282Z" fill="#ffffff" opacity="0.12" pointerEvents="none" />
+        <circle cx="210" cy="200" r="9" fill="url(#examGlass)" stroke="url(#examRim)" strokeWidth="3" />
+        <circle cx="300" cy="200" r="9" fill="url(#examGlass)" stroke="url(#examRim)" strokeWidth="3" />
       </g>
 
       {showClock ? (
-        <g textAnchor="middle" fill={ink} fontWeight={700} style={{ fontVariantNumeric: 'tabular-nums' }}>
-          <rect x="570" y="255" width="370" height="145" fill="transparent" />
-          {clockParts(left).map((part, i) => (
-            // Keyed by value, so each changed number drops in again.
-            <text key={`${i}-${part}`} className={animate ? 'exam-tick' : undefined} x={CLOCK_X[i]} y="335" fontSize="72">{part}</text>
-          ))}
-          <text x="695" y="328" fontSize="60">:</text>
-          <text x="825" y="328" fontSize="60">:</text>
-          {['hours', 'min', 'sec'].map((unit, i) => (
-            <text key={unit} x={CLOCK_X[i]} y="385" fontSize="26" opacity="0.75">{unit}</text>
-          ))}
-        </g>
+        <ExamClock left={left} ink={ink} color={color} animate={animate} />
       ) : (
         <g fill="none" stroke={color} strokeLinecap="round" strokeLinejoin="round">
           <rect x="620" y="180" width="180" height="260" fill="transparent" stroke="none" />

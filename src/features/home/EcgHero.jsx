@@ -15,6 +15,10 @@ import { URGENCY_COLORS, useExamLight } from '@/features/home/examUrgency'
 // traveling beam layers, since stroke-dasharray only works on strokes
 // — both of those layers are blurred anyway, which hides any seam.
 const PULSE_VIEWBOX = '118 173 821 563'
+// Taller box used with an exam, so the names under the line stay inside the artwork's own space.
+const COUNTDOWN_VIEWBOX = '118 150 821 750'
+// Widest the artwork with a countdown may be drawn, which also limits its height.
+const COUNTDOWN_MAX_WIDTH = 560
 
 const PULSE_CENTERLINE = `M134 536
   H193
@@ -82,7 +86,7 @@ export default function EcgHero({ height = 220, dark = true, exam = null, onOpen
     // will-change gives the artwork its own compositor layer, so the beam's repaints stay inside it
     // and never invalidate the glass cards and menu around it.
     <div style={{
-      position: 'relative', width: '100%', height, maxHeight: '100%',
+      position: 'relative', width: '100%', height: light ? 'auto' : height, maxHeight: light ? undefined : '100%',
       display: 'flex', alignItems: 'center', justifyContent: 'center',
       willChange: 'transform',
     }}>
@@ -98,10 +102,10 @@ export default function EcgHero({ height = 220, dark = true, exam = null, onOpen
       `}</style>
 
       <svg
-        viewBox={PULSE_VIEWBOX}
+        viewBox={light ? COUNTDOWN_VIEWBOX : PULSE_VIEWBOX}
         preserveAspectRatio="xMidYMid meet"
-        width="100%" height="100%"
-        style={{ display: 'block', overflow: 'visible' }}
+        width="100%" height={light ? undefined : '100%'}
+        style={{ display: 'block', overflow: 'visible', maxWidth: light ? COUNTDOWN_MAX_WIDTH : undefined }}
       >
         {/* Filter regions are sized to the path box plus the stroke, blur (about 3.5 sigma) and, for the shadow, its offset.
             The beam filters are recomputed every update, so the tight regions keep that work small. */}
