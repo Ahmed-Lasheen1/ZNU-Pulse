@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useLayoutEffect } from 'react'
 
 const DEFAULT_MAX_SHOWS = 3
 // key -> whether this session already resolved (and possibly spent) its slot
@@ -9,7 +9,8 @@ export function useLimitedAppearance(key, active, maxShows = DEFAULT_MAX_SHOWS) 
   const [allowed, setAllowed] = useState(() => sessionState.get(key) === true)
   const countedRef = useRef(false)
 
-  useEffect(() => {
+  // Resolves before the browser paints, so an allowed prompt never pushes content down afterwards.
+  useLayoutEffect(() => {
     if (!active || countedRef.current) return
     countedRef.current = true
 

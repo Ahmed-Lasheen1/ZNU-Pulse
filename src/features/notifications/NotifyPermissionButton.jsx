@@ -25,7 +25,9 @@ export default function NotifyPermissionButton({ dark, label = 'Enable notificat
   const canToastUnsupported = useOncePerSession('znu_notif_unsupported_toast')
   const canToastDenied = useOncePerSession('znu_notif_denied_toast')
 
-  const wouldShow = checked && supported && permission !== 'denied' && !enabled
+  // A never-asked permission cannot have a subscription, so it needs no async check and shows on the first paint.
+  // Granted permission still waits for the check, to avoid flashing the button at subscribed users.
+  const wouldShow = supported && (permission === 'default' || (checked && permission !== 'denied' && !enabled))
   const allowedByBudget = useLimitedAppearance('znu_notif_prompt', wouldShow, MAX_PROMPT_SHOWS)
 
   // Explains once per session when this browser can't do push notifications.

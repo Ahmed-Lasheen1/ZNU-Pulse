@@ -1,17 +1,13 @@
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { LogIn } from 'lucide-react'
 import { ON_BACKGROUND } from '@/shared/theme/premiumTheme'
 import { useAuth } from '@/core/contexts'
+import { readStoredUser } from '@/app/session'
 import { useLimitedAppearance } from '@/shared/hooks/useLimitedAppearance'
 import Button from '@/shared/ui/controls/Button'
 
-// Same reload budget as NotifyPermissionButton (see useLimitedAppearance)
-// — deliberately identical, per design decision: a guest gets nudged
-// toward signing in on the first few page loads, then this disappears
-// for good. Signing in is never actually blocked by that — it's one
-// tap away in the nav menu (and via the "Sign In" row there) at any
-// time, so there's no need to keep re-asking once the person hasn't
-// bitten in the first few visits.
+// Same page-load budget as NotifyPermissionButton: guests are nudged a few times; signing in stays available in the menu.
 const MAX_PROMPT_SHOWS = 3
 
 // Pill that invites guests to sign in (shown only a few times); uses the shared Button for the liquid press.
@@ -19,12 +15,11 @@ export default function GuestSignInButton({ dark }) {
   const navigate = useNavigate()
   const { user, authLoaded } = useAuth()
 
-  // Guard on authLoaded so a guest's budget isn't accidentally spent
-  // during the brief window before the initial session check
-  // resolves (see App.jsx's authLoaded) — otherwise a signed-in user
-  // could flash this for a frame on every load and eat into a count
-  // that should only ever apply to actual guests.
-  const wouldShow = authLoaded && !user
+  // Known before the session check ends: no saved user and no sign-in code in the address means a guest.
+  // Deciding this early lets the button take its space on the first paint instead of pushing the page down.
+  const [likelyGuest] = useState(() => !readStoredUser() && !new URLSearchParams(window.location.search).has('code'))
+  // Signed-in users never match, so they never spend the guest budget.
+  const wouldShow = !user && (authLoaded || likelyGuest)
   const allowedByBudget = useLimitedAppearance('znu_guest_cta', wouldShow, MAX_PROMPT_SHOWS)
 
   if (!wouldShow || !allowedByBudget) return null
