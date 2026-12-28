@@ -1,14 +1,13 @@
 // Shared "liquid glass" recipe used by cards, rows, glass buttons, inputs and the nav menu — tune the look only here.
 //
-// Every surface uses the same tint, blur and edge.
+// Every surface uses the same tint, blur and shadow.
 
-export const LIQUID_GLASS_SHADOW_DARK =
-  'inset 0 0 0 1px rgba(255,255,255,0.14), inset 0 1px 0 rgba(255,255,255,0.45), inset 1px 0 0 rgba(255,255,255,0.16), inset 0 -1px 0 rgba(255,255,255,0.20), inset 0 0 16px rgba(255,255,255,0.07), 0 2px 8px rgba(0,0,0,0.12)'
+// Soft drop shadow only: no inset layers, so glass panels have no bright rim.
+export const LIQUID_GLASS_SHADOW_DARK = '0 2px 8px rgba(0,0,0,0.12)'
 
-export const LIQUID_GLASS_SHADOW_LIGHT =
-  'inset 0 0 0 1px rgba(255,255,255,0.7), inset 0 1px 0 rgba(255,255,255,1), inset 1px 0 0 rgba(255,255,255,0.7), inset 0 -1px 0 rgba(255,255,255,0.8), inset 0 0 16px rgba(255,255,255,0.45), 0 2px 8px rgba(6,43,80,0.10)'
+export const LIQUID_GLASS_SHADOW_LIGHT = '0 2px 8px rgba(6,43,80,0.10)'
 
-// Shadow layers that give glass panels their edge highlight.
+// Drop shadow that separates glass panels from the page.
 export function liquidGlassShadow(dark) {
   return dark ? LIQUID_GLASS_SHADOW_DARK : LIQUID_GLASS_SHADOW_LIGHT
 }
