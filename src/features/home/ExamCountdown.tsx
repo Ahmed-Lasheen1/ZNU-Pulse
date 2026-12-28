@@ -52,7 +52,8 @@ export default function ExamCountdown({ dark, exam, color, seconds, animate, onO
         .exam-anim { animation: var(--exam-t) linear infinite; }
         .exam-write { stroke-dasharray: 1 2; animation-name: examWrite; }
         .exam-burst { animation-name: examBurst; transform-box: fill-box; transform-origin: center; }
-        @keyframes examWrite { 0%,33% { stroke-dashoffset: 1; opacity: 0 } 34% { opacity: 1 } 58%,92% { stroke-dashoffset: 0; opacity: 1 } 100% { stroke-dashoffset: 0; opacity: 0 } }
+        /* The colored line writes the number in from the path's start, holds, then runs out through its end. */
+        @keyframes examWrite { 0%,33% { stroke-dashoffset: 1; opacity: 0 } 34% { opacity: 1 } 58%,72% { stroke-dashoffset: 0 } 99% { stroke-dashoffset: -1; opacity: 1 } 100% { stroke-dashoffset: -1; opacity: 0 } }
         @keyframes examBurst { 0%,32% { transform: scale(0.3); opacity: 0 } 34% { opacity: 1 } 50%,100% { transform: scale(2.6); opacity: 0 } }
       `}</style>
 
