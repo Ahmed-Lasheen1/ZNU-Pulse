@@ -418,8 +418,14 @@ export default function Home({ dark }: { dark: boolean }) {
             flex-direction: column;
             gap: clamp(16px, 3vh, 40px);
             padding: clamp(14px, 2.5vh, 28px) 0 clamp(24px, 4vh, 56px);
-            padding-bottom: clamp(24px, 4vh, 56px);
             box-sizing: border-box;
+          }
+
+          .pulse-tools { margin-top: clamp(8px, 2vh, 24px); }
+          /* Tighter spacing on wide screens, so the completed-modules button fits under the footer. */
+          @media (min-width: 1001px) {
+            .pulse-fold { padding-bottom: 12px; }
+            .pulse-tools { margin-top: 0; }
           }
 
           /* minmax(0, ...) lets a track shrink below its content, so long nowrap titles can't widen the column and push the page sideways. */
@@ -616,7 +622,7 @@ export default function Home({ dark }: { dark: boolean }) {
             </div>
           </div>
 
-          <div className="pulse-wide" style={{ marginTop: 'clamp(8px, 2vh, 24px)' }}>
+          <div className="pulse-wide pulse-tools">
             {sectionTitle('Tools', TOOLS_START, LightningIcon, true)}
             <div className="pulse-tools-grid">
               {toolCards.map((card, i) => {

@@ -16,7 +16,7 @@ import { URGENCY_COLORS, useExamLight } from '@/features/home/examUrgency'
 // — both of those layers are blurred anyway, which hides any seam.
 const PULSE_VIEWBOX = '118 173 821 563'
 // Taller box used with an exam, so the names under the line stay inside the artwork's own space.
-const COUNTDOWN_VIEWBOX = '118 150 821 750'
+const COUNTDOWN_VIEWBOX = '118 150 821 710'
 // Widest the artwork with a countdown may be drawn, which also limits its height.
 const COUNTDOWN_MAX_WIDTH = 560
 
