@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import { getPulseTheme } from '@/shared/theme/premiumTheme'
 import InlineMessage from '@/shared/ui/feedback/InlineMessage'
 import PillTabs from '@/shared/ui/controls/PillTabs'
@@ -15,6 +15,7 @@ import { useConfirmDelete } from '@/features/admin/common/useConfirmDelete'
 import { useAdminList } from '@/features/admin/common/useAdminList'
 import { PICK_MODULE_MESSAGE, REQUIRED_FIELDS_MESSAGE } from '@/features/admin/common/useAdminContext'
 import { plural } from '@/shared/utils/format'
+import { fetchModuleStages } from '@/services/content/moduleStages'
 import { PlusIcon, TrashIcon, ConstructionIcon, CalendarDotIcon, XCircleIcon } from '@/shared/icons/tool-icons'
 import { ExamIcon } from '@/shared/icons/medicalIcons'
 import { PLAN_TOOL_ORDER, PLAN_TOOL_META, planToolColor, itemTools, itemLessonId } from '@/features/tools/schedule/planItems'
@@ -93,6 +94,24 @@ export default function SchedulesTab({ dark, modules, subjects, lessons, context
   const [type, setType] = useState<ScheduleType>('study')
   const [dates, setDates] = useState<DateEntry[]>(() => [createDateEntry()])
   const [plan, setPlan] = useState<PlanDraft[]>(() => [createPlanDraft()])
+  // Exam stage chosen in the form ('' = none).
+  const [stage, setStage] = useState('')
+  // Stages of the selected module, tagged with their module so a stale list is never used.
+  const [stageList, setStageList] = useState<{ moduleId: string; stages: { value: string; title: string }[] } | null>(null)
+
+  // Loads the exam stages of the selected module.
+  useEffect(() => {
+    let ignore = false
+    const moduleId = context.moduleId
+    fetchModuleStages(moduleId).then((stages: { value: string; title: string }[]) => {
+      if (!ignore) setStageList({ moduleId, stages })
+    })
+    return () => { ignore = true }
+  }, [context.moduleId])
+
+  const stageOptions = stageList?.moduleId === context.moduleId ? stageList.stages : null
+  // A stage from another module is never saved; the saved one is kept while the list is still loading.
+  const examStage = !stageOptions || stageOptions.some(s => s.value === stage) ? stage : ''
 
   // Subjects and lessons of the selected module (the lists come from the Admin shell).
   const moduleSubjects = useMemo(() => subjects.filter(s => s.module_id === context.moduleId), [subjects, context.moduleId])
@@ -133,6 +152,7 @@ export default function SchedulesTab({ dark, modules, subjects, lessons, context
     setEditingType(schedule.type)
     setTitle(schedule.title)
     setUrl(schedule.url || '')
+    setStage(schedule.stage || '')
     setType(schedule.type)
     setDates((schedule.dates && schedule.dates.length > 0 ? schedule.dates : ['']).map(value => createDateEntry(value, schedule.exam_times?.[value] ?? '')))
     setPlan(schedule.items && schedule.items.length > 0 ? schedule.items.map(item => createPlanDraft(item)) : [createPlanDraft()])
@@ -146,6 +166,7 @@ export default function SchedulesTab({ dark, modules, subjects, lessons, context
     setEditingType(null)
     setTitle('')
     setUrl('')
+    setStage('')
     setDates([createDateEntry()])
     setPlan([createPlanDraft()])
   }
@@ -213,6 +234,7 @@ export default function SchedulesTab({ dark, modules, subjects, lessons, context
         url: url.trim() || null,
         type,
         module_id: context.moduleId,
+        stage: type === 'exam' ? examStage || null : null,
         dates: type === 'exam' && cleanedDates.length > 0 ? cleanedDates.map(d => d.date) : null,
         exam_times: type === 'exam' ? examTimesOf(cleanedDates) : null,
         items: type === 'study' && cleanedPlan.length > 0 ? cleanedPlan : null,
@@ -363,6 +385,12 @@ export default function SchedulesTab({ dark, modules, subjects, lessons, context
 
       {type === 'exam' && (
         <>
+          {/* Stage the exam covers; its flashcard reminders stop once the exam is over. */}
+          <label style={fieldLabel(pt)}>Exam stage — due flashcard reminders for this stage stop after the exam</label>
+          <select value={examStage} onChange={e => setStage(e.target.value)} aria-label="Exam stage" style={inStyle}>
+            <option value="">No stage</option>
+            {stageOptions?.map(s => <option key={s.value} value={s.value}>{s.title}</option>)}
+          </select>
           <label style={fieldLabel(pt)}>Exam date(s) and start time — time is optional and uses Egypt (Cairo) time. Also used for reminder notifications and the Home countdown</label>
           {dates.map(d => (
             <div key={d.id} style={{ display: 'flex', gap: 8, marginBottom: 8, flexWrap: 'wrap' }}>
@@ -433,6 +461,7 @@ export default function SchedulesTab({ dark, modules, subjects, lessons, context
           <span style={{ color: pt.text, fontWeight: 600 }}>{s.title}</span>
           <span style={{ color: pt.textMuted, fontSize: 12 }}>
             · {s.type}
+            {s.type === 'exam' ? ` · ${s.stage || 'no stage'}` : ''}
             {s.items && s.items.length > 0 ? ` · ${plural(s.items.length, 'item')}` : ''}
             {s.dates && s.dates.length > 0 ? ` · ${s.dates.slice().sort().map(d => s.exam_times?.[d] ? `${d} ${s.exam_times[d]}` : d).join(', ')}` : ''}
             {!s.url ? ' · no image' : ''}

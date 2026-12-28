@@ -8,6 +8,8 @@ import { adaptColor } from '@/shared/theme/adaptColor'
 import ErrorBanner from '@/shared/ui/feedback/ErrorBanner'
 import { computeStreak } from '@/features/home/streak'
 import { nextUpcomingExam } from '@/features/home/upcomingExam'
+import { dueReminderFilter } from '@/features/home/finishedExams'
+import { fetchLessonStageMap } from '@/services/content/lessonStages'
 import HomeNoticeCard from '@/features/home/HomeNoticeCard'
 import HomeModuleCard from '@/features/home/HomeModuleCard'
 import NoticeDeck, { type DeckItem } from '@/features/home/NoticeDeck'
@@ -246,16 +248,20 @@ export default function Home({ dark }: { dark: boolean }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId])
 
-  // Loads due flashcard counts for each active module, counting only cards that still exist.
+  // Loads due flashcard counts for each active module, skipping deleted cards and cards whose exams are over.
   useEffect(() => {
     if (!modulesLoaded) return
     let ignore = false
     async function loadDue() {
       const liveByModule: Record<string, Set<string>> = {}
+      const [{ data: exams }, { map: lessonStages }] = await Promise.all([fetchExamSchedules(), fetchLessonStageMap()])
       await Promise.all(
         modules.filter(m => m.status === 'active').map(async m => {
           const { data, error } = await fetchModuleFlashcards(m.id)
-          if (!error && data) liveByModule[m.id] = new Set((data as { id: string }[]).map(c => c.id))
+          if (error || !data) return
+          const needsReminder = dueReminderFilter(exams || [], m.id, lessonStages)
+          const cards = data as { id: string; lesson_id: string; stages?: string[] }[]
+          liveByModule[m.id] = new Set(cards.filter(needsReminder).map(c => c.id))
         })
       )
       const counts = await loadDueCounts(userId ?? null, liveByModule)

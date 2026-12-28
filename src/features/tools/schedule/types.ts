@@ -32,5 +32,7 @@ export interface ScheduleRow {
   url: string | null
   type: 'study' | 'exam'
   module_id: string
+  // Exam stage an exam schedule covers (null = not set).
+  stage?: string | null
   items?: PlanItem[] | null
 }
