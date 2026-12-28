@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { motion } from 'framer-motion'
 import NavMenu from '@/app/shell/NavMenu'
 import TopBar from '@/app/shell/TopBar'
@@ -16,6 +16,9 @@ const BRAND_ANIMATION = {
   taglineDelay: BRAND_TAGLINE_DELAY,
 }
 
+// Fade used when resizing swaps the top bar and the menu button.
+const SWAP_SECONDS = 0.5
+
 // The one site header, mounted once in App.jsx on every page (Home included).
 // The brand and menu animate in only when `entranceRun` flips to 1 (first Home
 // visit per page load); it is used as a key so they re-mount exactly then.
@@ -32,7 +35,12 @@ export default function PulseOverlayHeader({ dark, toggleTheme }) {
   const brandRef = useRef(null)
   const barRef = useRef(null)
   const fit = useTopBarFit(rowRef, brandRef, barRef, `${entranceRun}-${user?.id ?? ''}`)
-  const showBar = fit !== 'none'
+  const showBar = fit === 'centred' || fit === 'between'
+
+  // True once the first measurement is on screen; later swaps come from resizing and animate.
+  const measuredRef = useRef(false)
+  useEffect(() => { if (fit) measuredRef.current = true }, [fit])
+  const resized = measuredRef.current
 
   return (
     <div style={{
@@ -67,15 +75,19 @@ export default function PulseOverlayHeader({ dark, toggleTheme }) {
             // The top bar fills the row and stays click-through between its controls.
             style={showBar ? { flex: 1, minWidth: 0 } : { position: 'absolute', left: 0, right: 0, top: 0, visibility: 'hidden' }}
           >
-            <TopBar dark={dark} toggleTheme={toggleTheme} centred={fit !== 'between'} />
+            <TopBar
+              dark={dark} toggleTheme={toggleTheme} centred={fit !== 'between'}
+              shown={showBar} swapSeconds={resized ? SWAP_SECONDS : 0}
+            />
           </motion.div>
 
-          {!showBar && (
+          {fit === 'none' && (
             <motion.div
               key={`nav-${entranceRun}`}
-              initial={playEntrance ? { opacity: 0, x: 20 } : false}
+              initial={resized || playEntrance ? { opacity: 0, x: 20 } : false}
               animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.7, delay: LOGO_DELAY }}
+              // A resize swaps at once; the first Home visit waits for the logo.
+              transition={resized ? { duration: SWAP_SECONDS } : { duration: 0.7, delay: LOGO_DELAY }}
               style={{ pointerEvents: 'auto' }}
             >
               <NavMenu dark={dark} toggleTheme={toggleTheme} align="right" />

@@ -24,7 +24,8 @@ export function useTopBarFit(
   // Changes when the header re-mounts its brand and bar.
   remountKey: unknown,
 ) {
-  const [fit, setFit] = useState<TopBarFit>('none')
+  // null until the first measurement, so a first paint is never mistaken for a resize.
+  const [fit, setFit] = useState<TopBarFit | null>(null)
 
   // Re-measures whenever any of the parts changes size (window, fonts, sign-in, points).
   useLayoutEffect(() => {

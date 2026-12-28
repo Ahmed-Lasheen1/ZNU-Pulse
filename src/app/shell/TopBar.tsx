@@ -72,7 +72,15 @@ function BarButton({ label, accent, secondary, onClick, style, expanded, dark, c
 }
 
 // Desktop navigation: an icon dock that names the current page, a jelly search, the theme switch and a profile button.
-export default function TopBar({ dark, toggleTheme, centred }: { dark: boolean; toggleTheme: () => void; centred: boolean }) {
+export default function TopBar({ dark, toggleTheme, centred, shown, swapSeconds }: {
+  dark: boolean
+  toggleTheme: () => void
+  centred: boolean
+  // False while the bar is hidden because it does not fit.
+  shown: boolean
+  // Length of the entrance when the bar becomes shown; 0 appears at once.
+  swapSeconds: number
+}) {
   const pt = getPulseTheme(dark)
   const navigate = useNavigate()
   const { pathname, search } = useLocation()
@@ -90,6 +98,9 @@ export default function TopBar({ dark, toggleTheme, centred }: { dark: boolean; 
 
   // The listed page that is open, if any.
   const current = navItems.find(({ href }) => href === pathname + search || (href === pathname && !search))?.href ?? null
+  // The bar's entrance, matching the menu button's: the tabs drop in and the controls slide from the right.
+  const entrance = { duration: shown ? swapSeconds : 0 }
+
   // Fades the controls that the open search covers.
   const behindSearch = { initial: false, animate: { opacity: searching ? 0 : 1 }, transition: { duration: 0.18, delay: searching ? 0 : 0.14 } } as const
 
@@ -118,7 +129,13 @@ export default function TopBar({ dark, toggleTheme, centred }: { dark: boolean; 
             ? { position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%, -50%)', width: 'max-content', pointerEvents: 'none' }
             : { margin: '0 auto', flexShrink: 0, pointerEvents: 'none' }}
         >
-          <nav aria-label="Main" style={{ pointerEvents: 'auto' }}>
+          <motion.nav
+            aria-label="Main"
+            initial={false}
+            animate={shown ? { opacity: 1, y: 0 } : { opacity: 0, y: -12 }}
+            transition={entrance}
+            style={{ pointerEvents: 'auto' }}
+          >
             <TabRow
               compact
               dark={dark}
@@ -128,11 +145,18 @@ export default function TopBar({ dark, toggleTheme, centred }: { dark: boolean; 
               style={{ marginBottom: 0 }}
               blur={NAV_BLUR}
             />
-          </nav>
+          </motion.nav>
         </div>
 
         {/* Search stretches over the switch and the profile chip, never over the dock. */}
-        <div ref={groupRef} data-bar-side style={{ position: 'relative', marginLeft: 'auto', flexShrink: 0, display: 'flex', alignItems: 'center', gap: 12 }}>
+        <motion.div
+          ref={groupRef}
+          data-bar-side
+          initial={false}
+          animate={shown ? { opacity: 1, x: 0 } : { opacity: 0, x: 20 }}
+          transition={entrance}
+          style={{ position: 'relative', marginLeft: 'auto', flexShrink: 0, display: 'flex', alignItems: 'center', gap: 12 }}
+        >
           {/* Holds the closed search's place while the search itself floats above. */}
           <div aria-hidden style={{ width: HEIGHT, height: HEIGHT }} />
         {/* The wrapper stretches like jelly as the search opens or closes. */}
@@ -203,7 +227,7 @@ export default function TopBar({ dark, toggleTheme, centred }: { dark: boolean; 
               <BarButton {...colors} dark={dark} label="Sign In" onClick={() => navigate('/auth')} style={{ color: pt.text, height: HEIGHT, padding: '0 18px' }}>Sign In →</BarButton>
             )}
           </motion.div>
-        </div>
+        </motion.div>
 
       </div>
     </MotionConfig>
