@@ -1,0 +1,40 @@
+name: Publish Content
+
+on:
+  schedule:
+    # Twice an hour, away from the busy start of the hour
+    - cron: '13,43 * * * *'
+  workflow_dispatch:
+
+# Never runs two publishes at once
+concurrency:
+  group: publish-content
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      SITE_URL: ${{ secrets.SITE_URL }}
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+    steps:
+      # Fails early with a clear message when a secret is missing
+      - name: Check required secrets are set
+        run: |
+          [ -z "$SITE_URL" ] && echo "❌ Missing repo secret: SITE_URL" && exit 1
+          [ -z "$CRON_SECRET" ] && echo "❌ Missing repo secret: CRON_SECRET" && exit 1
+          echo "✅ Required secrets are present"
+
+      # Rewrites only the published files that are older than the database
+      - name: Publish changed content
+        run: |
+          status=$(curl -sS -o response.txt -w "%{http_code}" --max-time 90 -X POST \
+            -H "x-cron-secret: $CRON_SECRET" \
+            "${SITE_URL%/}/api/admin/publish-content")
+          echo "HTTP status: $status"
+          echo "Response body:"
+          cat response.txt
+          echo
+          if [ "$status" -lt 200 ] || [ "$status" -ge 300 ]; then
+            echo "❌ Request failed"
+            exit 1
+          fi
