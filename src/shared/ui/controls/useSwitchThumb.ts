@@ -18,7 +18,9 @@ const DEFAULT_SETTLE_SPRING = { stiffness: 400, damping: 28 }
 // After a drag toggles the switch, the thumb returns to the real state if the parent has not confirmed it by then.
 const RESYNC_MS = 900
 
+// One press on the switch, which becomes a drag once the pointer travels far enough.
 interface DragState {
+  pointerId: number
   startX: number
   startY: number
   startThumb: number
@@ -26,6 +28,7 @@ interface DragState {
   dragging: boolean
 }
 
+// Settings each switch passes to the hook.
 interface UseSwitchThumbOptions {
   on: boolean
   // Distance the thumb travels from the off side to the on side.
@@ -154,10 +157,10 @@ export function useSwitchThumb({ on, travel, thumbSize, onToggle, disabled = fal
   // Starts a press, remembering where the drag would begin.
   function handlePointerDown(e: PointerEvent<HTMLElement>) {
     press.handlers.onPointerDown(e)
-    if (disabled || e.button !== 0) return
+    if (disabled || e.button !== 0 || !e.isPrimary) return
     const el = trackRef.current
     const unit = el ? el.getBoundingClientRect().width / (el.offsetWidth || 1) : 1
-    drag.current = { startX: e.clientX, startY: e.clientY, startThumb: x.get(), unit: unit || 1, dragging: false }
+    drag.current = { pointerId: e.pointerId, startX: e.clientX, startY: e.clientY, startThumb: x.get(), unit: unit || 1, dragging: false }
     startHold()
   }
 
@@ -173,7 +176,12 @@ export function useSwitchThumb({ on, travel, thumbSize, onToggle, disabled = fal
   // Turns the press into a drag once the pointer has moved far enough, then moves the thumb with it.
   function handlePointerMove(e: PointerEvent<HTMLElement>) {
     const d = drag.current
-    if (!d) return
+    if (!d || d.pointerId !== e.pointerId) return
+    // The release was missed (let go outside the switch, a menu or another window took over): a hovering mouse or pen must not drag.
+    if (e.pointerType !== 'touch' && (e.buttons & 1) === 0) {
+      abandonPress(e)
+      return
+    }
     const dx = (e.clientX - d.startX) / d.unit
     const dy = (e.clientY - d.startY) / d.unit
     pullThumb(d, dx, dy)
@@ -214,20 +222,40 @@ export function useSwitchThumb({ on, travel, thumbSize, onToggle, disabled = fal
     }
   }
 
+  // Drops a press or drag that will get no release: the thumb returns to the real state without toggling.
+  function abandonPress(e: PointerEvent<HTMLElement>) {
+    endHold()
+    press.handlers.onBlur()
+    finishDrag(e, true)
+    stretch.release()
+  }
+
+  // As in TabRow, a mouse or pen that leaves before dragging ends the press; a drag holds the pointer capture and carries on.
+  function handlePointerLeave(e: PointerEvent<HTMLElement>) {
+    press.handlers.onPointerLeave()
+    if (drag.current?.dragging) return
+    endHold()
+    if (e.pointerType === 'touch' || !drag.current) return
+    drag.current = null
+    stretch.release()
+  }
+
   // A tap or key press toggles the switch; the click after a drag is ignored.
   function handleClick() {
     if (suppressClick.current) return
     onToggle()
   }
 
+  // Pointer, key and focus handlers for the switch button.
   const trackHandlers = {
     onPointerDown: handlePointerDown,
     onPointerMove: handlePointerMove,
     onPointerUp: (e: PointerEvent<HTMLElement>) => { endHold(); press.handlers.onPointerUp(); finishDrag(e, false); stretch.release() },
     onPointerCancel: (e: PointerEvent<HTMLElement>) => { endHold(); press.handlers.onPointerCancel(); finishDrag(e, true); stretch.release() },
-    onPointerLeave: () => {
-      press.handlers.onPointerLeave()
-      if (!drag.current?.dragging) endHold()
+    onPointerLeave: handlePointerLeave,
+    // Losing the capture mid-drag ends the drag (events bubbling up from the thumb are ignored).
+    onLostPointerCapture: (e: PointerEvent<HTMLElement>) => {
+      if (e.target === e.currentTarget && drag.current) abandonPress(e)
     },
     onKeyDown: press.handlers.onKeyDown,
     onKeyUp: press.handlers.onKeyUp,
