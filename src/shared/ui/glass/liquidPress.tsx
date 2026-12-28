@@ -281,12 +281,6 @@ function startedOnSelf(e: { target: EventTarget | null; currentTarget: EventTarg
   return !nearest || nearest === self || !self.contains(nearest)
 }
 
-// True when a mouse or pen press is over but its pointerup never reached the element (released outside it or outside the window).
-// Touch is left to pointerup and pointercancel, which the browser delivers to the pressed element.
-export function releasedWithoutPointerUp(e: PointerEvent<HTMLElement>) {
-  return e.pointerType !== 'touch' && (e.buttons & 1) === 0
-}
-
 // Tracks the pressed state and the drag stretch of one element and returns the handlers to attach to it.
 // Set data-pressed on the element (the one with the liquid-press class) from `pressed`.
 export function useLiquidPress({
@@ -448,11 +442,6 @@ export function useLiquidPress({
     // Stretches the surface with the pointer; a touch that moves before it is held is a scroll, so the press is dropped.
     onPointerMove(e: PointerEvent<HTMLElement>) {
       const d = drag.current
-      // Without this, a plain hover would carry on a drag whose release was missed.
-      if (d && e.pointerId === d.pointerId && releasedWithoutPointerUp(e)) {
-        cancel()
-        return
-      }
       const armed = !!d && d.armed
       if (d && armed && e.pointerId === d.pointerId) updateDrag(d, e)
       const start = touchStart.current
