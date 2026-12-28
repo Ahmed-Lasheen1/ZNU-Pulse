@@ -1,5 +1,7 @@
 import { motion } from 'framer-motion'
 import NavMenu from '@/app/shell/NavMenu'
+import TopBar from '@/app/shell/TopBar'
+import { useMediaQuery } from '@/shared/hooks/useMediaQuery'
 import PulseBrand from '@/shared/ui/display/PulseBrand'
 import { useHomeEntrance } from '@/core/contexts'
 import { useBrandLocked } from '@/shared/hooks/useBrandLock'
@@ -13,6 +15,9 @@ const BRAND_ANIMATION = {
   taglineDelay: BRAND_TAGLINE_DELAY,
 }
 
+// Width from which the menu button gives way to the full top bar.
+const TOP_BAR_QUERY = '(min-width: 1200px)'
+
 // The one site header, mounted once in App.jsx on every page (Home included).
 // The brand and menu animate in only when `entranceRun` flips to 1 (first Home
 // visit per page load); it is used as a key so they re-mount exactly then.
@@ -23,6 +28,7 @@ export default function PulseOverlayHeader({ dark, toggleTheme }) {
   const { entranceRun } = useHomeEntrance()
   const brandLocked = useBrandLocked()
   const playEntrance = entranceRun > 0
+  const wideScreen = useMediaQuery(TOP_BAR_QUERY)
 
   return (
     <div style={{
@@ -51,9 +57,12 @@ export default function PulseOverlayHeader({ dark, toggleTheme }) {
             initial={playEntrance ? { opacity: 0, x: 20 } : false}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.7, delay: LOGO_DELAY }}
-            style={{ pointerEvents: 'auto' }}
+            // The top bar fills the row and stays click-through between its controls.
+            style={wideScreen ? { flex: 1, minWidth: 0 } : { pointerEvents: 'auto' }}
           >
-            <NavMenu dark={dark} toggleTheme={toggleTheme} align="right" />
+            {wideScreen
+              ? <TopBar dark={dark} toggleTheme={toggleTheme} />
+              : <NavMenu dark={dark} toggleTheme={toggleTheme} align="right" />}
           </motion.div>
         </div>
       </div>

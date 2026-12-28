@@ -4,7 +4,8 @@ import { Search as SearchIcon } from 'lucide-react'
 import { useAuth } from '@/core/contexts'
 import { MenuToggleIcon } from '@/shared/ui/controls/menu-toggle-icon'
 import ThemeSwitch from '@/shared/ui/controls/theme-switch'
-import { HomeIcon, ScheduleIcon, ChecklistIcon, AnonQAIcon, LeaderboardIcon, BookIcon, SignOutIcon, UserIcon, StarFilledIcon } from '@/shared/icons/tool-icons'
+import { navItems } from '@/app/shell/navItems'
+import { SignOutIcon, UserIcon, StarFilledIcon } from '@/shared/icons/tool-icons'
 import { getPulseTheme, pulseFonts, ON_BACKGROUND } from '@/shared/theme/premiumTheme'
 import { liquidGlassShadow, liquidGlassLift, liquidGlassBackdrop, liquidGlassTint } from '@/shared/theme/liquidGlass'
 import { PRESS_TOUCH_DELAY_MS } from '@/shared/theme/tokens'
@@ -24,22 +25,6 @@ interface AuthProfile {
   semester_points?: number | null
   role?: string | null
 }
-
-interface NavItem {
-  label: string
-  href: string
-  Icon: (props: { color: string; size?: number }) => JSX.Element
-  accent: 'cobalt' | 'indigo' | 'amber'
-}
-
-const navItems: NavItem[] = [
-  { label: 'Home', href: '/', Icon: HomeIcon, accent: 'cobalt' },
-  { label: 'Schedules', href: '/schedule', Icon: ScheduleIcon, accent: 'indigo' },
-  { label: 'Checklist', href: '/checklist', Icon: ChecklistIcon, accent: 'amber' },
-  { label: 'Pulse Check', href: '/pulse-check', Icon: AnonQAIcon, accent: 'indigo' },
-  { label: 'Leaderboard', href: '/profile?tab=leaderboard', Icon: LeaderboardIcon, accent: 'amber' },
-  { label: 'Review', href: '/review', Icon: BookIcon, accent: 'indigo' },
-]
 
 const BUTTON_SIZE = 44
 
