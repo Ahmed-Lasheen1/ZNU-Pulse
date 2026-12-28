@@ -1,5 +1,6 @@
 "use client"
 
+import { useContext } from "react"
 import type { CSSProperties, ReactNode, KeyboardEvent } from "react"
 import { motion } from "framer-motion"
 import { ENTRANCE_PAUSE } from "@/shared/theme/pulseMotion"
@@ -29,8 +30,10 @@ interface LiquidGlassCardProps {
   instant?: boolean
   // Defaults to 'standard', which looks exactly like cards did before tones existed.
   tone?: GlassTone
-  // Adds the directional sheen, accent glow and rim; off by default.
+  // Marks the main card of a page, which also gets the accent glow.
   lit?: boolean
+  // Color of the module or subject the card stands for; tints its glow and rim.
+  accent?: string
   // Accessible name and expanded state, for a clickable card that acts as a labelled toggle.
   'aria-label'?: string
   'aria-expanded'?: boolean
@@ -48,10 +51,14 @@ export default function LiquidGlassCard({
   instant = true,
   tone = "standard",
   lit = false,
+  accent,
   ...aria
 }: LiquidGlassCardProps) {
   const interactive = !!onClick
   const pt = getPulseTheme(!!dark)
+  // Only outer cards catch the light; a card inside a card stays plain.
+  const nested = useContext(GlassDepthContext)
+  const glow = accent ?? (lit ? pt.cobalt : null)
   const press = useLiquidPress({ disabled: !interactive, touchDelayMs: PRESS_TOUCH_DELAY_MS })
 
   // Activates a clickable card from the keyboard (Enter or Space) and shows the press.
@@ -115,11 +122,11 @@ export default function LiquidGlassCard({
         />
 
         {/* Light layers sit under the content and never take taps. */}
-        {lit && (
-          <div aria-hidden style={{ position: 'absolute', inset: 0, zIndex: 0, borderRadius: 'inherit', pointerEvents: 'none', background: glassLight(!!dark, pt.cobalt) }} />
+        {!nested && (
+          <div aria-hidden style={{ position: 'absolute', inset: 0, zIndex: 0, borderRadius: 'inherit', pointerEvents: 'none', background: glassLight(!!dark, glow) }} />
         )}
-        {lit && SUPPORTS_GLASS_RIM && (
-          <div aria-hidden style={{ position: 'absolute', inset: 0, zIndex: 0, borderRadius: 'inherit', pointerEvents: 'none', ...glassRim(!!dark, pt.cobalt) }} />
+        {!nested && SUPPORTS_GLASS_RIM && (
+          <div aria-hidden style={{ position: 'absolute', inset: 0, zIndex: 0, borderRadius: 'inherit', pointerEvents: 'none', opacity: glow ? 1 : 0.6, ...glassRim(!!dark, glow ?? pt.cobalt) }} />
         )}
 
         <div style={{ position: 'relative', zIndex: 10, ...contentStyle }}>

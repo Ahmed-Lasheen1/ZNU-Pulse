@@ -307,7 +307,7 @@ export default function SubjectDeck({ dark, subjects, activeId, onSelect, allowD
       {middle && <div style={{ marginBottom: 16 }}>{middle}</div>}
 
       {active && (
-        <LiquidGlassCard dark={dark} delay={0} style={{ padding: 12, borderTop: `2px solid ${active.color}` }}>
+        <LiquidGlassCard dark={dark} delay={0} accent={active.color} style={{ padding: 12, borderTop: `2px solid ${active.color}` }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '2px 4px 12px' }}>
             <h3 dir="auto" title={active.name} style={{
               ...pulseType.cardTitle, fontSize: 'clamp(15px, 4.2vw, 17px)', color: pt.textPrimary, margin: 0,

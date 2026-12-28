@@ -113,7 +113,8 @@ export const SUPPORTS_GLASS_RIM =
 // Light from above, shared with the sphere and calendar: a faint sheen on top and the accent rising from below.
 export function glassLight(dark, accent) {
   const sheen = dark ? 'rgba(255,255,255,0.09)' : 'rgba(255,255,255,0.55)'
-  return `linear-gradient(180deg, ${sheen}, transparent 42%), radial-gradient(120% 70% at 50% 115%, ${accent}30, transparent 70%)`
+  const top = `linear-gradient(180deg, ${sheen}, transparent 42%)`
+  return accent ? `${top}, radial-gradient(120% 70% at 50% 115%, ${accent}30, transparent 70%)` : top
 }
 
 // One-pixel rim: bright at the top left, fading, then picking up the accent at the bottom right.
