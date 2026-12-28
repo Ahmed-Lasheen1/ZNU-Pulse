@@ -6,15 +6,15 @@ import { Search as SearchIcon } from 'lucide-react'
 import { useAuth } from '@/core/contexts'
 import { navItems } from '@/app/shell/navItems'
 import ThemeSwitch from '@/shared/ui/controls/theme-switch'
-import ConfirmDialog from '@/shared/ui/feedback/ConfirmDialog'
-import { SignOutIcon, UserIcon, StarFilledIcon } from '@/shared/icons/tool-icons'
+import { UserIcon, StarFilledIcon } from '@/shared/icons/tool-icons'
 import { getPulseTheme, pulseFonts } from '@/shared/theme/premiumTheme'
 import { liquidGlassShadow, liquidGlassLift, liquidGlassTint, liquidGlassBackdrop, NAV_BLUR } from '@/shared/theme/liquidGlass'
 import { useLiquidPress, LiquidPressLens, pressClassName } from '@/shared/ui/glass/liquidPress'
 
 // Height shared by every control of the bar, and the switch scale that matches it (the switch is 64px tall unscaled).
-// The search eases without a spring, which would squash the circle as it closes.
-const SEARCH_EASE = { duration: 0.28, ease: [0.22, 1, 0.36, 1] } as const
+// Jelly motion of the search: a loose width spring that overshoots, and a matching squash and stretch.
+const SEARCH_SPRING = { type: 'spring', stiffness: 340, damping: 20 } as const
+const SEARCH_WOBBLE = { duration: 0.55, ease: 'easeOut' } as const
 const HEIGHT = 46
 const SWITCH_SCALE = HEIGHT / 64
 const SPRING = { type: 'spring', stiffness: 420, damping: 34 } as const
@@ -68,21 +68,17 @@ function BarButton({ label, accent, secondary, onClick, style, expanded, dark, c
   )
 }
 
-// Desktop navigation: an icon dock that names the current page, an expanding search, the theme switch and a profile chip.
+// Desktop navigation: an icon dock that names the current page, a jelly search, the theme switch and a profile button.
 export default function TopBar({ dark, toggleTheme }: { dark: boolean; toggleTheme: () => void }) {
   const pt = getPulseTheme(dark)
   const navigate = useNavigate()
   const { pathname, search } = useLocation()
-  const { user, profile, signOut } = useAuth() as {
+  const { user, profile } = useAuth() as {
     user: { id: string } | null
     profile: { name?: string | null; points?: number | null; semester_points?: number | null } | null
-    signOut: () => Promise<void>
   }
   const [searching, setSearching] = useState(false)
   const [query, setQuery] = useState('')
-  const [menuOpen, setMenuOpen] = useState(false)
-  const [confirming, setConfirming] = useState(false)
-  const profileRef = useRef<HTMLDivElement>(null)
   const groupRef = useRef<HTMLDivElement>(null)
   // The closed search presses as one glass circle; the open field stays still.
   const searchPress = useLiquidPress({ stretch: !searching, target: el => el.closest('form') })
@@ -94,29 +90,11 @@ export default function TopBar({ dark, toggleTheme }: { dark: boolean; toggleThe
   // Fades the controls that the open search covers.
   const behindSearch = { initial: false, animate: { opacity: searching ? 0 : 1 }, transition: { duration: 0.18, delay: searching ? 0 : 0.14 } } as const
 
-  // Closes the search and the profile menu after moving to another page.
+  // Closes the search after moving to another page.
   useEffect(() => {
     setSearching(false)
     setQuery('')
-    setMenuOpen(false)
   }, [pathname, search])
-
-  // Closes the profile menu on an outside press or Escape.
-  useEffect(() => {
-    if (!menuOpen) return
-    // Closes on a press outside the chip and its menu.
-    function onPointerDown(e: PointerEvent) {
-      if (!profileRef.current?.contains(e.target as Node)) setMenuOpen(false)
-    }
-    // Closes on the Escape key.
-    function onKeyDown(e: KeyboardEvent) { if (e.key === 'Escape') setMenuOpen(false) }
-    document.addEventListener('pointerdown', onPointerDown)
-    document.addEventListener('keydown', onKeyDown)
-    return () => {
-      document.removeEventListener('pointerdown', onPointerDown)
-      document.removeEventListener('keydown', onKeyDown)
-    }
-  }, [menuOpen])
 
   // Opens the Search page with the typed query.
   function submitSearch(e: FormEvent) {
@@ -125,13 +103,6 @@ export default function TopBar({ dark, toggleTheme }: { dark: boolean; toggleThe
     setSearching(false)
     setQuery('')
     navigate('/search', q ? { state: { initialQuery: q } } : undefined)
-  }
-
-  // Signs out after confirmation and returns Home.
-  async function handleSignOut() {
-    setConfirming(false)
-    await signOut()
-    navigate('/')
   }
 
   return (
@@ -155,16 +126,20 @@ export default function TopBar({ dark, toggleTheme }: { dark: boolean; toggleThe
         {/* Search stretches over the switch and the profile chip, never over the dock. */}
         <div ref={groupRef} style={{ position: 'relative', marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 12 }}>
           <div aria-hidden style={{ width: HEIGHT, height: HEIGHT }} />
-        <motion.form
+        {/* The wrapper stretches like jelly as the search opens or closes. */}
+        <motion.div
+          initial={false}
+          // Two different keyframe lists, so each direction replays its own wobble.
+          animate={{ width: searching ? groupRef.current?.offsetWidth ?? HEIGHT : HEIGHT, scaleY: searching ? [1, 0.78, 1.16, 0.94, 1] : [1, 1.2, 0.84, 1.06, 1] }}
+          transition={{ width: SEARCH_SPRING, scaleY: SEARCH_WOBBLE }}
+          style={{ position: 'absolute', left: 0, top: 0, zIndex: 1, pointerEvents: 'auto' }}
+        >
+        <form
           role="search"
           onSubmit={submitSearch}
           className={searching ? undefined : pressClassName('pill')}
           data-pressed={!searching && searchPress.pressed}
-          initial={false}
-          // Animates between two pixel widths; a percentage cannot be interpolated smoothly.
-          animate={{ width: searching ? groupRef.current?.offsetWidth ?? HEIGHT : HEIGHT }}
-          transition={SEARCH_EASE}
-          style={{ ...barGlass(dark), position: 'absolute', left: 0, top: 0, zIndex: 1, display: 'flex', alignItems: 'center', padding: '0 3px', overflow: 'hidden', pointerEvents: 'auto' }}
+          style={{ ...barGlass(dark), width: '100%', display: 'flex', alignItems: 'center', padding: '0 3px', overflow: 'hidden' }}
         >
           <button
             type="button"
@@ -196,15 +171,16 @@ export default function TopBar({ dark, toggleTheme }: { dark: boolean; toggleThe
                 style={{ flex: 1, minWidth: 0, margin: 0, padding: '0 10px 0 6px', border: 'none', outline: 'none', background: 'transparent', color: pt.text, font: 'inherit', fontSize: 14 }}
               />
             )}
-        </motion.form>
+        </form>
+        </motion.div>
 
         <motion.div {...behindSearch} style={{ pointerEvents: searching ? 'none' : 'auto', display: 'flex' }}>
           <ThemeSwitch dark={dark} onToggle={toggleTheme} scale={SWITCH_SCALE} stretchX={1.3} />
         </motion.div>
 
-        <motion.div ref={profileRef} {...behindSearch} style={{ position: 'relative', pointerEvents: searching ? 'none' : 'auto' }}>
+        <motion.div {...behindSearch} style={{ pointerEvents: searching ? 'none' : 'auto' }}>
             {user ? (
-              <BarButton {...colors} dark={dark} label="Account" expanded={menuOpen} onClick={() => setMenuOpen(o => !o)} style={{ color: pt.text, height: HEIGHT, padding: '0 16px' }}>
+              <BarButton {...colors} dark={dark} label="Profile" onClick={() => navigate('/profile')} style={{ color: pt.text, height: HEIGHT, padding: '0 16px' }}>
                 <UserIcon color={pt.text} size={14} />
                 <span style={{ maxWidth: 90, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Dr. {profile?.name || '...'}</span>
                 <StarFilledIcon color={pt.amber} size={12} />
@@ -213,38 +189,9 @@ export default function TopBar({ dark, toggleTheme }: { dark: boolean; toggleThe
             ) : (
               <BarButton {...colors} dark={dark} label="Sign In" onClick={() => navigate('/auth')} style={{ color: pt.text, height: HEIGHT, padding: '0 18px' }}>Sign In →</BarButton>
             )}
-          <AnimatePresence>
-            {user && menuOpen && (
-              <motion.div
-                initial={{ opacity: 0, y: -8, scale: 0.95 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: -8, scale: 0.95 }}
-                transition={SPRING}
-                style={{ ...barGlass(dark), position: 'absolute', top: HEIGHT + 8, right: 0, width: 180, height: 'auto', borderRadius: 18, padding: 6, display: 'flex', flexDirection: 'column', transformOrigin: 'top right' }}
-              >
-                <BarButton {...colors} label="Profile" onClick={() => { setMenuOpen(false); navigate('/profile') }} style={{ color: pt.text }}>
-                  <UserIcon color={pt.text} size={15} />Profile
-                </BarButton>
-                <BarButton {...colors} label="Sign Out" onClick={() => { setMenuOpen(false); setConfirming(true) }} style={{ color: pt.danger }}>
-                  <SignOutIcon color={pt.danger} size={15} />Sign Out
-                </BarButton>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </motion.div>
-
+          </motion.div>
         </div>
 
-        <ConfirmDialog
-          dark={dark}
-          open={confirming}
-          title="Sign out?"
-          message="You'll need to sign in again to see your progress and points."
-          confirmLabel="Sign Out"
-          confirmColor={pt.danger}
-          onCancel={() => setConfirming(false)}
-          onConfirm={handleSignOut}
-        />
       </div>
     </MotionConfig>
   )

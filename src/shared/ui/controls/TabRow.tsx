@@ -172,8 +172,8 @@ export default function TabRow({
   const stopsKeyRef = useRef('')
   glassRef.current = glass
   const [swipeValue, setSwipeValue] = useState<string | null>(null)
-  // Tab under a resting mouse, named below the compact row.
-  const [hoverValue, setHoverValue] = useState<string | null>(null)
+  // Set once a compact swipe has moved the lens, so it can be returned afterwards.
+  const compactSwipedRef = useRef(false)
   const [overflowing, setOverflowing] = useState(false)
 
   // Motion values animate outside React's render cycle.
@@ -232,8 +232,6 @@ export default function TabRow({
   const lensShiftXMV = useTransform([lensXMV, stretch.shiftX], ([x, shift]: number[]) => x + shift)
   const lensShiftYMV = useTransform([lensYMV, stretch.shiftY], ([y, shift]: number[]) => y + shift)
   const lensScaleYMV = useTransform([scaleYMV, stretch.scaleY], ([lift, s]: number[]) => lift * s)
-  // Middle of the lens, where the compact row names the tab being swiped over.
-  const lensCenterMV = useTransform([lensShiftXMV, widthMV], ([x, width]: number[]) => x + width / 2)
   // Colours of the two ends: one colour at rest, a flowing gradient while stretched or travelling.
   const colorsMV = useTransform([centerMV, widthMV, stopsMV], ([center, width]: number[]) => {
     const spread = Math.max(0, (width - targetWidthRef.current) / 2)
@@ -258,6 +256,8 @@ export default function TabRow({
 
   // Measures the selected tab and updates the highlight target.
   function measure(jump: boolean) {
+    // A compact swipe resizes tabs on its own and places the lens itself.
+    if (compact && pressRef.current?.swiping) return
     const track = trackRef.current
     const button = active ? buttons.current[active] : null
     const item = items.find(i => i.value === active)
@@ -383,6 +383,31 @@ export default function TabRow({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [box, reduced])
 
+  // Compact rows: the tab under the finger has just taken its name, so the lens moves onto its new box.
+  useLayoutEffect(() => {
+    if (!compact) return
+    if (swipeValue) compactSwipedRef.current = true
+    else if (!compactSwipedRef.current) return
+    else compactSwipedRef.current = false
+    const value = swipeValue ?? active
+    const button = value ? buttons.current[value] : null
+    if (!button) return
+    const elements = items.map(item => buttons.current[item.value]).filter((el): el is HTMLButtonElement => !!el)
+    stopsRef.current = items.map((item, i) => ({
+      x: elements[i].offsetLeft + elements[i].offsetWidth / 2, w: elements[i].offsetWidth,
+      rgb: toRgb(item.color || accentColor || pt.cobalt),
+    }))
+    stopsMV.set(stopsMV.get() + 1)
+    const last = elements[elements.length - 1]
+    boundsRef.current = { min: elements[0].offsetLeft, max: last.offsetLeft + last.offsetWidth }
+    targetWidthRef.current = button.offsetWidth
+    stopHighlightAnimations()
+    const edge: Transition = reduced ? { duration: 0 } : { type: 'spring', stiffness: 520, damping: 32 }
+    leftControls.current = animate(leftMV, button.offsetLeft, edge)
+    rightControls.current = animate(rightMV, button.offsetLeft + button.offsetWidth, edge)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [swipeValue])
+
   // Clears the travel timer, hold timer and scroll loop on unmount.
   useEffect(() => () => {
     clearTimeout(travelTimer.current)
@@ -452,6 +477,8 @@ export default function TabRow({
 
   // Returns the highlight to the selected tab.
   function settleOnActive() {
+    // Compact rows settle once the names have moved back.
+    if (compact) return
     const button = active ? buttons.current[active] : null
     if (!button) return
     const left = button.offsetLeft
@@ -566,15 +593,25 @@ export default function TabRow({
     const x = trackX(clientX)
     const stops = stopsRef.current
     if (stops.length === 0) return
+    const { min, max } = boundsRef.current
+    if (compact) {
+      // Equal slices of the bar: tabs change width as names move, so their edges cannot be the hit targets.
+      const rect = trackRef.current!.getBoundingClientRect()
+      const slice = Math.floor(((clientX - rect.left) / rect.width) * items.length)
+      const value = items[Math.max(0, Math.min(items.length - 1, slice))].value
+      swipeValueRef.current = value
+      setSwipeValue(value)
+    }
     const center = Math.min(stops[stops.length - 1].x, Math.max(stops[0].x, x))
     // The lens takes the width of the tabs it passes over.
     const width = blendAt(stops, center).w
     targetWidthRef.current = width
     // Set directly, so the highlight follows the finger without lag.
-    leftMV.set(center - width / 2)
-    rightMV.set(center + width / 2)
+    if (!compact) {
+      leftMV.set(center - width / 2)
+      rightMV.set(center + width / 2)
+    }
     // The bar leans a little toward the finger.
-    const { min, max } = boundsRef.current
     leanMV.set(reduced || compact ? 0 : Math.max(-1, Math.min(1, (x - (min + max) / 2) / ((max - min) / 2 || 1))) * BAR_LEAN)
 
     // The pull is measured from the press point, and the lens stretches by its own size.
@@ -587,7 +624,7 @@ export default function TabRow({
       stretch.pull(overshoot, (clientY - press.startY) / press.scale, widthMV.get(), lensHeight)
     }
 
-    const value = nearestTab(x)
+    const value = compact ? swipeValueRef.current : nearestTab(x)
     if (value !== swipeValueRef.current) {
       swipeValueRef.current = value
       setSwipeValue(value)
@@ -652,12 +689,6 @@ export default function TabRow({
   const shownValue = swipeValue ?? active
   const shownIndex = items.findIndex(item => item.value === shownValue)
   const fade: Transition = reduced ? instant : { duration: 0.28, ease: 'easeInOut' }
-
-  // Compact rows name the tab inside the lens while swiping, or under it on mouse hover.
-  const namedValue = compact ? swipeValue ?? (hoverValue !== active ? hoverValue : null) : null
-  const named = items.find(item => item.value === namedValue)
-  const namedColor = named?.color || accentColor || pt.cobalt
-  const namedButton = named ? buttons.current[named.value] : null
 
   // Lets a long row scroll instead of widening the page.
   const outerBase: CSSProperties = { display: 'flex', marginBottom: 16, minWidth: 0, maxWidth: '100%', ...style }
@@ -770,9 +801,6 @@ export default function TabRow({
                 type="button"
                 aria-pressed={isActive}
                 aria-label={compact ? item.label : undefined}
-                // A mouse resting on a tab reveals its name; touch has the swipe lens instead.
-                onPointerEnter={e => { if (e.pointerType === 'mouse') setHoverValue(item.value) }}
-                onPointerLeave={() => setHoverValue(null)}
                 onClick={() => handleTabClick(item, isActive)}
                 className="tab-row-btn glass-focus-ring"
                 whileTap={reduced || swiping ? undefined : { scale: 0.92 }}
@@ -789,7 +817,7 @@ export default function TabRow({
                       <ModuleIcon value={item.icon} size={iconSize} color={iconColor} />
                     </motion.span>
                   ) : null}
-                  {(!compact || isActive) && item.label}
+                  {(!compact || isShownActive) && item.label}
                   {item.completed && <span aria-hidden style={{ fontSize: 10, opacity: 0.7 }}>✓</span>}
                 </span>
               </motion.button>
@@ -809,26 +837,6 @@ export default function TabRow({
           }}
           transition={fade}
         />
-      )}
-      {named && namedButton && (
-        <motion.span
-          aria-hidden
-          style={{
-            position: 'absolute', left: 0, zIndex: 3, pointerEvents: 'none',
-            top: swiping ? (box?.top ?? 5) : '100%', marginTop: swiping ? 0 : 6,
-            x: swiping ? lensCenterMV : originXMV.get() + namedButton.offsetLeft + namedButton.offsetWidth / 2,
-            y: swiping ? originYMV : 0,
-          }}
-        >
-          <span style={{
-            display: 'flex', alignItems: 'center', gap: 6, transform: 'translateX(-50%)', whiteSpace: 'nowrap',
-            height: swiping ? namedButton.offsetHeight : 28, padding: '0 14px', borderRadius: 999,
-            background: namedColor, color: readableOn(namedColor), fontFamily: pulseFonts.body, fontSize: 13, fontWeight: 700,
-          }}>
-            {swiping && named.Icon && <named.Icon color={readableOn(namedColor)} size={iconSize} />}
-            {named.label}
-          </span>
-        </motion.span>
       )}
       </motion.div>
     </div>
