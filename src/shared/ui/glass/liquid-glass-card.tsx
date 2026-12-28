@@ -126,7 +126,7 @@ export default function LiquidGlassCard({
           <div aria-hidden style={{ position: 'absolute', inset: 0, zIndex: 0, borderRadius: 'inherit', pointerEvents: 'none', background: glassLight(!!dark, glow) }} />
         )}
         {!nested && SUPPORTS_GLASS_RIM && (
-          <div aria-hidden style={{ position: 'absolute', inset: 0, zIndex: 0, borderRadius: 'inherit', pointerEvents: 'none', opacity: glow ? 1 : 0.6, ...glassRim(!!dark, glow ?? pt.cobalt) }} />
+          <div aria-hidden style={{ position: 'absolute', inset: 0, zIndex: 0, borderRadius: 'inherit', pointerEvents: 'none', opacity: glow ? 1 : 0.8, ...glassRim(!!dark, glow ?? pt.cobalt) }} />
         )}
 
         <div style={{ position: 'relative', zIndex: 10, ...contentStyle }}>

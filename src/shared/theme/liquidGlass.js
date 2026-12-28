@@ -5,10 +5,10 @@
 // more opaque and lifted) and 'quiet' (repeated shortcuts and secondary rows, more transparent).
 
 export const LIQUID_GLASS_SHADOW_DARK =
-  '0 0 6px rgba(0,0,0,0.03), 0 2px 6px rgba(0,0,0,0.08), inset 3px 3px 0.5px -3px rgba(0,0,0,0.9), inset -3px -3px 0.5px -3px rgba(0,0,0,0.85), inset 1px 1px 1px -0.5px rgba(0,0,0,0.6), inset -1px -1px 1px -0.5px rgba(0,0,0,0.6), inset 0 0 6px 6px rgba(0,0,0,0.12), inset 0 0 2px 2px rgba(0,0,0,0.06), 0 0 12px rgba(255,255,255,0.15)'
+  'inset 0 1px 0 rgba(255,255,255,0.45), inset 1px 0 0 rgba(255,255,255,0.16), inset 0 -1px 0 rgba(255,255,255,0.20), inset 0 0 16px rgba(255,255,255,0.07), 0 2px 8px rgba(0,0,0,0.12)'
 
 export const LIQUID_GLASS_SHADOW_LIGHT =
-  '0 0 8px rgba(0,0,0,0.03), 0 2px 6px rgba(0,0,0,0.08), inset 3px 3px 0.5px -3.5px rgba(255,255,255,0.09), inset -3px -3px 0.5px -3.5px rgba(255,255,255,0.85), inset 1px 1px 1px -0.5px rgba(255,255,255,0.6), inset -1px -1px 1px -0.5px rgba(255,255,255,0.6), inset 0 0 6px 6px rgba(255,255,255,0.12), inset 0 0 2px 2px rgba(255,255,255,0.06), 0 0 12px rgba(0,0,0,0.15)'
+  'inset 0 1px 0 rgba(255,255,255,1), inset 1px 0 0 rgba(255,255,255,0.7), inset 0 -1px 0 rgba(255,255,255,0.8), inset 0 0 16px rgba(255,255,255,0.45), 0 2px 8px rgba(6,43,80,0.10)'
 
 // Shadow layers that give glass panels their edge highlight.
 export function liquidGlassShadow(dark) {
@@ -25,8 +25,8 @@ const SUPPORTS_BACKDROP_FILTER =
 export function liquidGlassBackdrop() {
   if (!SUPPORTS_BACKDROP_FILTER) return {}
   return {
-    backdropFilter: 'blur(5px) saturate(100%)',
-    WebkitBackdropFilter: 'blur(5px) saturate(100%)',
+    backdropFilter: 'blur(2px) saturate(180%) brightness(1.06)',
+    WebkitBackdropFilter: 'blur(2px) saturate(180%) brightness(1.06)',
   }
 }
 
@@ -34,14 +34,14 @@ export function liquidGlassBackdrop() {
 // the light tint is white over the pale-blue page.
 const TINTS = {
   dark: {
-    standard: 'rgba(110, 140, 195, 0.16)',
-    hero: 'rgba(125, 160, 215, 0.26)',
-    quiet: 'rgba(110, 140, 195, 0.08)',
+    standard: 'rgba(110, 140, 195, 0.10)',
+    hero: 'rgba(125, 160, 215, 0.17)',
+    quiet: 'rgba(110, 140, 195, 0.05)',
   },
   light: {
-    standard: 'rgba(255,255,255,0.50)',
-    hero: 'rgba(255,255,255,0.70)',
-    quiet: 'rgba(255,255,255,0.28)',
+    standard: 'rgba(255,255,255,0.34)',
+    hero: 'rgba(255,255,255,0.52)',
+    quiet: 'rgba(255,255,255,0.20)',
   },
 }
 
@@ -112,18 +112,20 @@ export const SUPPORTS_GLASS_RIM =
 
 // Light from above, shared with the sphere and calendar: a faint sheen on top and the accent rising from below.
 export function glassLight(dark, accent) {
-  const sheen = dark ? 'rgba(255,255,255,0.09)' : 'rgba(255,255,255,0.55)'
-  const top = `linear-gradient(180deg, ${sheen}, transparent 42%)`
+  const sheen = dark ? 'rgba(255,255,255,0.11)' : 'rgba(255,255,255,0.65)'
+  const streak = dark ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.45)'
+  // A soft top reflection plus one sharper diagonal streak, which reads as shine rather than frost.
+  const top = `linear-gradient(115deg, transparent 18%, ${streak} 27%, transparent 36%), linear-gradient(180deg, ${sheen}, transparent 34%)`
   return accent ? `${top}, radial-gradient(120% 70% at 50% 115%, ${accent}30, transparent 70%)` : top
 }
 
 // One-pixel rim: bright at the top left, fading, then picking up the accent at the bottom right.
 export function glassRim(dark, accent) {
   const cut = 'linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0)'
-  const bright = dark ? 0.55 : 0.95
+  const bright = dark ? 0.75 : 1
   return {
     padding: 1,
-    background: `linear-gradient(135deg, rgba(255,255,255,${bright}), rgba(255,255,255,0.10) 50%, ${accent}99)`,
+    background: `linear-gradient(135deg, rgba(255,255,255,${bright}), rgba(255,255,255,0.12) 30%, rgba(255,255,255,0.08) 62%, ${accent}b3 88%, rgba(255,255,255,${bright * 0.8}))`,
     WebkitMask: cut,
     mask: cut,
     WebkitMaskComposite: 'xor',
