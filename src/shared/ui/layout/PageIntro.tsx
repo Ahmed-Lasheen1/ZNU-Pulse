@@ -12,11 +12,11 @@ interface PageIntroProps {
   paddingBottom?: number
 }
 
-// Shared "icon + title + optional subtitle" header used at the top of
-// Schedule, Checklist, FilesPage, PulseCheck, Search, and Review.
+// Shared "icon + title + optional subtitle" header used at the top of the
+// tool, practice and study pages.
 // Sits directly on the flat page background (no glass surface), so it
 // uses the ON_BACKGROUND text tokens, which follow the color mode.
-export default function PageIntro({ dark, emoji, title, subtitle, paddingBottom = 24 }: PageIntroProps) {
+export default function PageIntro({ emoji, title, subtitle, paddingBottom = 24 }: PageIntroProps) {
   return (
     <div style={{ textAlign: 'center', padding: `10px 0 ${paddingBottom}px` }}>
       <div style={{ fontSize: 40, marginBottom: 8 }}>{emoji}</div>

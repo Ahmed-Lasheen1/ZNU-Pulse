@@ -1,5 +1,5 @@
 import { useId } from "react"
-import { motion } from "framer-motion"
+import { motion, type Target } from "framer-motion"
 
 interface IconProps {
   color: string
@@ -10,6 +10,16 @@ interface IconProps {
 
 // Shared timing for the draw-in animation of the animated icons.
 const drawTransition = { duration: 1, ease: [0.65, 0, 0.35, 1] as const }
+
+// Returns the motion props that draw a stroke in after the given delay.
+// The casts are needed because the library types reject a numeric pathLength.
+function drawPath(delay = 0) {
+  return {
+    initial: { pathLength: 0, opacity: 0 } as unknown as Target,
+    animate: { pathLength: 1, opacity: 1 } as unknown as Target,
+    transition: { ...drawTransition, delay },
+  }
+}
 
 // ── Home "Tools" card icons (accent strokes draw in on mount) ──────
 
@@ -27,9 +37,7 @@ export function ScheduleIcon({ color, size = 20 }: IconProps) {
         strokeLinecap="round"
         strokeLinejoin="round"
         fill="none"
-        initial={{ pathLength: 0, opacity: 0 }}
-        animate={{ pathLength: 1, opacity: 1 }}
-        transition={{ ...drawTransition, delay: 0.15 }}
+        {...drawPath(0.15)}
       />
     </svg>
   )
@@ -53,9 +61,7 @@ export function ChecklistIcon({ color, size = 20 }: IconProps) {
         stroke={color}
         strokeWidth="1.6"
         strokeLinecap="round"
-        initial={{ pathLength: 0, opacity: 0 }}
-        animate={{ pathLength: 1, opacity: 1 }}
-        transition={{ ...drawTransition, delay: 0.1 }}
+        {...drawPath(0.1)}
       />
     </svg>
   )
@@ -78,9 +84,7 @@ export function AnonQAIcon({ color, size = 20 }: IconProps) {
         strokeWidth="1.6"
         strokeLinecap="round"
         fill="none"
-        initial={{ pathLength: 0, opacity: 0 }}
-        animate={{ pathLength: 1, opacity: 1 }}
-        transition={{ ...drawTransition, delay: 0.15 }}
+        {...drawPath(0.15)}
       />
       <motion.circle
         cx="12" cy="14.6" r="1"
@@ -151,9 +155,7 @@ export function StudyByLessonIcon({ color, size = 20 }: IconProps) {
         strokeWidth="1.8"
         strokeLinejoin="round"
         fill="none"
-        initial={{ pathLength: 0, opacity: 0 }}
-        animate={{ pathLength: 1, opacity: 1 }}
-        transition={{ ...drawTransition, delay: 0.15 }}
+        {...drawPath(0.15)}
       />
     </svg>
   )
@@ -176,9 +178,7 @@ export function StudyMaterialsIcon({ color, size = 20 }: IconProps) {
         strokeWidth="1.8"
         strokeLinecap="round"
         fill="none"
-        initial={{ pathLength: 0, opacity: 0 }}
-        animate={{ pathLength: 1, opacity: 1 }}
-        transition={{ ...drawTransition, delay: 0.15 }}
+        {...drawPath(0.15)}
       />
     </svg>
   )
@@ -196,9 +196,7 @@ export function SmartSummariesIcon({ color, size = 20 }: IconProps) {
         strokeWidth="1.8"
         strokeLinecap="round"
         fill="none"
-        initial={{ pathLength: 0, opacity: 0 }}
-        animate={{ pathLength: 1, opacity: 1 }}
-        transition={{ ...drawTransition, delay: 0.15 }}
+        {...drawPath(0.15)}
       />
     </svg>
   )
@@ -223,9 +221,7 @@ export function PracticeIcon({ color, size = 20 }: IconProps) {
         strokeWidth="1.8"
         strokeLinecap="round"
         fill="none"
-        initial={{ pathLength: 0, opacity: 0 }}
-        animate={{ pathLength: 1, opacity: 1 }}
-        transition={{ ...drawTransition, delay: 0.15 }}
+        {...drawPath(0.15)}
       />
     </svg>
   )
@@ -244,9 +240,7 @@ export function HomeIcon({ color, size = 20 }: IconProps) {
         strokeLinecap="round"
         strokeLinejoin="round"
         fill="none"
-        initial={{ pathLength: 0, opacity: 0 }}
-        animate={{ pathLength: 1, opacity: 1 }}
-        transition={{ ...drawTransition, delay: 0.15 }}
+        {...drawPath(0.15)}
       />
     </svg>
   )
@@ -264,9 +258,7 @@ export function SignOutIcon({ color, size = 20 }: IconProps) {
         strokeLinecap="round"
         strokeLinejoin="round"
         fill="none"
-        initial={{ pathLength: 0, opacity: 0 }}
-        animate={{ pathLength: 1, opacity: 1 }}
-        transition={{ ...drawTransition, delay: 0.15 }}
+        {...drawPath(0.15)}
       />
     </svg>
   )

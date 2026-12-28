@@ -2,7 +2,7 @@
 
 > A modern digital platform built for the students of the Faculty of Medicine — Zagazig National University.
 
-**ZNU Future Doctors** is a student-focused web platform designed to bring together essential academic resources, announcements, and useful tools in one organized and accessible place.
+**ZNU Pulse** is a student-focused web platform designed to bring together essential academic resources, announcements, and useful tools in one organized and accessible place.
 
 The project aims to provide medical students with a cleaner, faster, and more convenient digital experience throughout their university journey.
 
@@ -37,5 +37,5 @@ The project is actively being developed and improved, with new features and UI/U
 
 ### 👨‍💻 Developed for ZNU Medical Students
 
-**ZNU Future Doctors**  
+**ZNU Pulse**  
 Faculty of Medicine — Zagazig National University

@@ -18,9 +18,10 @@ export type PillTabSize = 'fixed' | 'auto' | 'compact'
 
 interface PillTabsProps<T extends string> {
   dark: boolean
-  tabs: readonly PillTab<T>[]
+  // T comes from `active` and `onSelect`, so tab lists typed with plain strings still work.
+  tabs: readonly PillTab<string>[]
   active: T
-  onSelect: (id: T) => void
+  onSelect: (id: NoInfer<T>) => void
   marginBottom: number
   size?: PillTabSize
   // center (default): centered row; scroll: left-aligned, scrolls sideways on phones and wraps from 720px up (admin tab bars).
@@ -77,7 +78,7 @@ export default function PillTabs<T extends string>({
             key={t.id} dark={dark} radius={999} active={isActive}
             activeTint={tint} hoverTint={hoverTint}
             pressScale="wide"
-            onClick={() => onSelect(t.id)}
+            onClick={() => onSelect(t.id as T)}
             aria-pressed={isActive}
             style={rowStyle}
           >

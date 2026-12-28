@@ -39,7 +39,8 @@ interface SearchResult {
 }
 
 // Any icon component (custom or lucide) that accepts a color and a size.
-type ResultIcon = ComponentType<{ color?: string; size?: number }>
+// Accepts both the app's own icons and Lucide icons.
+type ResultIcon = ComponentType<{ color?: string; size?: number | string }>
 
 const typeMeta: Record<SearchResult['type'], { Icon: ResultIcon; label: string; color: string }> = {
   module: { Icon: Building2, label: 'Module', color: '#38bdf8' },
@@ -64,6 +65,7 @@ function findModule(mods: SearchModule[], moduleId: string) {
 
 // Orders search results by type so modules and files appear before questions.
 function sortByType(list: SearchResult[]) {
+  // Position of a result type in the display order.
   const rank = (t: SearchResult['type']) => TYPE_ORDER.indexOf(t)
   return list
     .map((r, i) => ({ r, i }))

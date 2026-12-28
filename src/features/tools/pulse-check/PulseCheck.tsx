@@ -97,7 +97,7 @@ async function pingAsker(questionId: string) {
 
 // Pulse Check page: anonymous polls and questions, with admin tools to answer and manage them.
 export default function PulseCheck({ dark }: { dark: boolean }) {
-  const { user, profile } = useAuth() as { user: any; profile?: { role?: string } | null }
+  const { profile } = useAuth() as { profile?: { role?: string } | null }
   const isAdmin = profile?.role === 'admin'
   const pt = getPulseTheme(dark)
   const showToast = useToast() as (message: string, type?: 'success' | 'error' | 'info') => void
@@ -321,6 +321,7 @@ export default function PulseCheck({ dark }: { dark: boolean }) {
 
   const isSuccess = isSuccessMessage(msg)
   const inStyle = { ...glassInput(pt, dark), padding: '13px 20px', fontSize: INPUT_FONT_SIZE }
+  // Returns right-to-left Arabic font styles when the text is Arabic.
   const arabicFont = (text: string) => (isArabicText(text) ? { fontFamily: ARABIC_FONT } : {})
   const submitDisabled = cooldownRemaining > 0
   const cooldownSeconds = Math.ceil(cooldownRemaining / 1000)

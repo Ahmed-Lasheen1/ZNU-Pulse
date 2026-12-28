@@ -22,7 +22,7 @@ import { selectableModules, findModule, moduleKey, modulePagePath } from '@/serv
 import { useModuleRoute } from '@/services/content/useModuleRoute'
 import { getDriveOrRawUrl, getVideoEmbedUrl, isSafeExternalUrl } from '@/shared/utils/embedUrl'
 import { Z, ON_ACCENT } from '@/shared/theme/tokens'
-import { BookIcon, QuestionMarkIcon, VideoIcon, GraduationCapIcon, DocumentIcon, AudioIcon, FolderIcon } from '@/shared/icons/tool-icons'
+import { BookIcon, QuestionMarkIcon, VideoIcon, GraduationCapIcon, AudioIcon, FolderIcon } from '@/shared/icons/tool-icons'
 
 interface FilesModule {
   id: string

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
+import { MotionConfig, motion } from 'framer-motion'
 import TabRow from '@/shared/ui/controls/TabRow'
 import { Search as SearchIcon } from 'lucide-react'
 import { useAuth } from '@/core/contexts'

@@ -9,4 +9,3 @@ ZNU Pulse is an integrated medical study platform for students at the Faculty of
 - [Checklist](https://znu-pulse.vercel.app/checklist): Per-module study checklists with deadline reminders.
 - [MCQ Bank](https://znu-pulse.vercel.app/mcq): Practice questions and mock exams by module and subject.
 - [Pulse Check](https://znu-pulse.vercel.app/pulse-check): Ask questions or share suggestions anonymously, and vote in polls.
-- [Search](https://znu-pulse.vercel.app/search): Search across modules, files, questions, summaries, and schedules.
