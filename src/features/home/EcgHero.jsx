@@ -1,6 +1,6 @@
 import { Fragment, useId } from 'react'
-import { useMediaQuery } from '@/shared/hooks/useMediaQuery'
 import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion'
+import { useSettledWidth } from '@/shared/hooks/useSettledWidth'
 import ExamCountdown from '@/features/home/ExamCountdown'
 import { URGENCY_COLORS, useExamLight } from '@/features/home/examUrgency'
 
@@ -20,8 +20,6 @@ const PULSE_VIEWBOX = '118 173 821 563'
 const COUNTDOWN_VIEWBOX = '118 150 821 710'
 // Widest the artwork with a countdown may be drawn, which also limits its height.
 const COUNTDOWN_MAX_WIDTH = 560
-// Home switches between one and three columns here (see the media queries in Home.tsx).
-const STACKED_LAYOUT_QUERY = '(max-width: 1000px)'
 
 const PULSE_CENTERLINE = `M134 536
   H193
@@ -73,7 +71,7 @@ const BEAM_FPS = 30
 export default function EcgHero({ height = 220, dark = true, exam = null, onOpenExam }) {
   const reduced = usePrefersReducedMotion()
   const light = useExamLight(exam)
-  const stacked = useMediaQuery(STACKED_LAYOUT_QUERY)
+  const settledWidth = useSettledWidth()
   const mode = dark ? 'dark' : 'light'
   const beamColor = light ? URGENCY_COLORS[light.urgency][mode] : BEAM_COLORS[mode]
   const beamSeconds = light ? light.seconds : BEAM_DURATION_S
@@ -89,8 +87,8 @@ export default function EcgHero({ height = 220, dark = true, exam = null, onOpen
   return (
     // will-change gives the artwork its own compositor layer, so the beam's repaints stay inside it
     // and never invalidate the glass cards and menu around it.
-    // The key rebuilds the artwork when the layout switches: the browser can otherwise leave the burst ring cut off after a resize.
-    <div key={stacked ? 'stacked' : 'columns'} style={{
+    // With a countdown, the key rebuilds the artwork once a resize ends: Safari can otherwise leave the burst ring cut off.
+    <div key={light ? settledWidth : 'idle'} style={{
       position: 'relative', width: '100%', height: light ? 'auto' : height, maxHeight: light ? undefined : '100%',
       display: 'flex', alignItems: 'center', justifyContent: 'center',
       willChange: 'transform',
