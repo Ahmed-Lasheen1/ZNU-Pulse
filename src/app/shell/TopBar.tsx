@@ -17,9 +17,9 @@ const SWITCH_SCALE = HEIGHT / 64
 // Widens the theme switch a little beyond its natural shape.
 const SWITCH_STRETCH = 1.18
 
-// Soft jelly of the search: a small overshoot when opening, almost none when closing so the circle is never clipped.
-const SEARCH_OPEN_SPRING = { type: 'spring', stiffness: 340, damping: 27 } as const
-const SEARCH_CLOSE_SPRING = { type: 'spring', stiffness: 340, damping: 35 } as const
+// Jelly of the search: a visible overshoot when opening, less when closing; the minimum width keeps the circle from clipping.
+const SEARCH_OPEN_SPRING = { type: 'spring', stiffness: 340, damping: 23 } as const
+const SEARCH_CLOSE_SPRING = { type: 'spring', stiffness: 340, damping: 29 } as const
 const SEARCH_WOBBLE = { duration: 0.5, ease: 'easeOut' } as const
 
 // The shared glass with the navigation blur.
@@ -71,8 +71,8 @@ function BarButton({ label, accent, secondary, onClick, style, expanded, dark, c
   )
 }
 
-// Desktop navigation: an icon dock that names the current page, a soft jelly search, the theme switch and a profile button.
-export default function TopBar({ dark, toggleTheme }: { dark: boolean; toggleTheme: () => void }) {
+// Desktop navigation: an icon dock that names the current page, a jelly search, the theme switch and a profile button.
+export default function TopBar({ dark, toggleTheme, centred }: { dark: boolean; toggleTheme: () => void; centred: boolean }) {
   const pt = getPulseTheme(dark)
   const navigate = useNavigate()
   const { pathname, search } = useLocation()
@@ -111,8 +111,13 @@ export default function TopBar({ dark, toggleTheme }: { dark: boolean; toggleThe
   return (
     <MotionConfig reducedMotion="user">
       <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 12, fontFamily: pulseFonts.body }}>
-        {/* Centred on the page: its containing block is the header row. */}
-        <div style={{ position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%, -50%)', pointerEvents: 'none' }}>
+        {/* Centred on the page when there is room (its containing block is the header row), else between brand and controls. */}
+        <div
+          data-bar-dock
+          style={centred
+            ? { position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%, -50%)', width: 'max-content', pointerEvents: 'none' }
+            : { margin: '0 auto', flexShrink: 0, pointerEvents: 'none' }}
+        >
           <nav aria-label="Main" style={{ pointerEvents: 'auto' }}>
             <TabRow
               compact
@@ -127,14 +132,14 @@ export default function TopBar({ dark, toggleTheme }: { dark: boolean; toggleThe
         </div>
 
         {/* Search stretches over the switch and the profile chip, never over the dock. */}
-        <div ref={groupRef} style={{ position: 'relative', marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 12 }}>
+        <div ref={groupRef} data-bar-side style={{ position: 'relative', marginLeft: 'auto', flexShrink: 0, display: 'flex', alignItems: 'center', gap: 12 }}>
           {/* Holds the closed search's place while the search itself floats above. */}
           <div aria-hidden style={{ width: HEIGHT, height: HEIGHT }} />
         {/* The wrapper stretches like jelly as the search opens or closes. */}
         <motion.div
           initial={false}
           // Two different keyframe lists, so each direction replays its own wobble.
-          animate={{ width: searching ? groupRef.current?.offsetWidth ?? HEIGHT : HEIGHT, scaleY: searching ? [1, 0.9, 1.06, 0.98, 1] : [1, 1.08, 0.95, 1.01, 1] }}
+          animate={{ width: searching ? groupRef.current?.offsetWidth ?? HEIGHT : HEIGHT, scaleY: searching ? [1, 0.85, 1.1, 0.96, 1] : [1, 1.14, 0.9, 1.04, 1] }}
           transition={{ width: searching ? SEARCH_OPEN_SPRING : SEARCH_CLOSE_SPRING, scaleY: SEARCH_WOBBLE }}
           style={{ position: 'absolute', left: 0, top: 0, zIndex: 1, pointerEvents: 'auto', minWidth: HEIGHT }}
         >

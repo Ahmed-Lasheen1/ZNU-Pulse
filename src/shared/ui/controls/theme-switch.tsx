@@ -4,6 +4,7 @@ import { Sun, Moon } from 'lucide-react'
 import { useState, useEffect, useRef } from 'react'
 import { motion } from 'framer-motion'
 import { getPulseTheme } from '@/shared/theme/premiumTheme'
+import { liquidGlassShadow, liquidGlassLift, liquidGlassTint, liquidGlassBackdrop, NAV_BLUR } from '@/shared/theme/liquidGlass'
 import { LiquidPressLens, pressClassName } from '@/shared/ui/glass/liquidPress'
 import { useSwitchThumb } from '@/shared/ui/controls/useSwitchThumb'
 
@@ -21,7 +22,7 @@ interface ThemeSwitchProps {
 }
 
 // Dark/light switch that moves like the tab row highlight: the sun/moon thumb lifts into clear glass while pressed,
-// dragged or travelling, stretches like jelly, can be dragged, and lands solid; the track itself never scales or stretches.
+// dragged or travelling, stretches like jelly, can be dragged, and lands solid. The track is liquid glass and never scales or stretches.
 // The thumb also stretches like a pressed button when it is pulled past an end or the switch is pulled up or down.
 export default function ThemeSwitch({ dark, onToggle, scale = 1, stretchX = 1 }: ThemeSwitchProps) {
   const [particles, setParticles] = useState<Particle[]>([])
@@ -30,6 +31,7 @@ export default function ThemeSwitch({ dark, onToggle, scale = 1, stretchX = 1 }:
   const pt = getPulseTheme(dark)
   const particleTimeoutRef = useRef<ReturnType<typeof setTimeout>>()
 
+  // Clears the particle timer on unmount.
   useEffect(() => {
     return () => { if (particleTimeoutRef.current) clearTimeout(particleTimeoutRef.current) }
   }, [])
@@ -37,7 +39,7 @@ export default function ThemeSwitch({ dark, onToggle, scale = 1, stretchX = 1 }:
   const BASE_W = 104
   const BASE_H = 64
   const TRACK_PADDING = 6
-  const BORDER_WIDTH = 2
+  const BORDER_WIDTH = 2 // Edge space kept inside the track
   const THUMB_SIZE = BASE_H - TRACK_PADDING * 2
 
   const trackW = BASE_W * stretchX
@@ -81,16 +83,14 @@ export default function ThemeSwitch({ dark, onToggle, scale = 1, stretchX = 1 }:
           style={{
             position: 'relative',
             display: 'flex', height: BASE_H, width: trackW, alignItems: 'center',
-            borderRadius: 999, padding: TRACK_PADDING,
+            // The padding includes the old border width, so the thumb keeps its place.
+            borderRadius: 999, padding: TRACK_PADDING + BORDER_WIDTH, border: 'none',
             // Sideways drags belong to the thumb; vertical scrolling still works.
             touchAction: 'pan-y pinch-zoom',
-            background: isDark
-              ? `radial-gradient(ellipse at top left, ${pt.surfaceRaised} 0%, ${pt.surfaceFlat} 50%, ${pt.canvas} 100%)`
-              : `radial-gradient(ellipse at top left, #ffffff 0%, #ffffff 45%, ${pt.surfaceFlat} 100%)`,
-            boxShadow: isDark
-              ? `inset 3px 3px 8px rgba(0,0,0,0.5), inset -3px -3px 8px rgba(90,120,165,0.35), inset 0 2px 4px rgba(0,0,0,0.5), inset 0 -2px 4px rgba(90,120,165,0.3), 0 2px 4px rgba(0,0,0,0.3), 0 8px 16px rgba(0,0,0,0.25), 0 16px 32px rgba(0,0,0,0.18)`
-              : `inset 3px 3px 8px rgba(175,192,214,0.35), inset -3px -3px 8px rgba(255,255,255,1), inset 0 2px 4px rgba(175,192,214,0.3), inset 0 -2px 4px rgba(255,255,255,1), 0 2px 4px rgba(0,0,0,0.06), 0 8px 16px rgba(0,0,0,0.05), 0 16px 32px rgba(0,0,0,0.04)`,
-            border: `${BORDER_WIDTH}px solid ${pt.border}`,
+            // The track is the shared liquid glass.
+            background: liquidGlassTint(dark),
+            boxShadow: `${liquidGlassShadow(dark)}, ${liquidGlassLift(dark)}`,
+            ...liquidGlassBackdrop(NAV_BLUR),
             outline: 'none', cursor: 'pointer',
           }}
           aria-label={`Switch to ${isDark ? 'light' : 'dark'} mode`}
@@ -98,28 +98,8 @@ export default function ThemeSwitch({ dark, onToggle, scale = 1, stretchX = 1 }:
           aria-checked={isDark}
         >
           <div style={{
-            position: 'absolute', inset: 3, borderRadius: 999, pointerEvents: 'none',
-            boxShadow: isDark
-              ? 'inset 0 2px 5px rgba(0,0,0,0.5), inset 0 -1px 2px rgba(90,120,165,0.25)'
-              : 'inset 0 2px 5px rgba(175,192,214,0.3), inset 0 -1px 2px rgba(255,255,255,0.8)',
-          }} />
-
-          <div style={{
-            position: 'absolute', inset: 0, borderRadius: 999, pointerEvents: 'none',
-            background: isDark
-              ? `radial-gradient(ellipse at top, rgba(90,120,165,0.12) 0%, transparent 50%), linear-gradient(to bottom, rgba(90,120,165,0.15) 0%, transparent 30%, transparent 70%, rgba(0,0,0,0.15) 100%)`
-              : `radial-gradient(ellipse at top, rgba(255,255,255,0.8) 0%, transparent 50%), linear-gradient(to bottom, rgba(255,255,255,0.7) 0%, transparent 30%, transparent 70%, rgba(175,192,214,0.12) 100%)`,
-            mixBlendMode: 'overlay',
-          }} />
-
-          <div style={{
-            position: 'absolute', inset: 0, borderRadius: 999, pointerEvents: 'none',
-            boxShadow: isDark ? 'inset 0 0 12px rgba(0,0,0,0.3)' : 'inset 0 0 12px rgba(175,192,214,0.15)',
-          }} />
-
-          <div style={{
             position: 'absolute', inset: 0, display: 'flex', alignItems: 'center',
-            justifyContent: 'space-between', padding: '0 16px'
+            justifyContent: 'space-between', padding: '0 18px'
           }}>
             <Sun size={20} color={isDark ? pt.faint : pt.amber} />
             <Moon size={20} color={isDark ? pt.faint : pt.sub} />

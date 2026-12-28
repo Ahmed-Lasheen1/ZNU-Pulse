@@ -1,10 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
-import { animate, motion, useMotionValue, useTransform, type Transition } from 'framer-motion'
+import { AnimatePresence, animate, motion, useMotionValue, useTransform, type Transition } from 'framer-motion'
 import { getPulseTheme, pulseFonts } from '@/shared/theme/premiumTheme'
 import { adaptColor } from '@/shared/theme/adaptColor'
 import { ModuleIcon } from '@/shared/icons/medicalIcons'
 import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion'
 import PulseGlassRow from '@/shared/ui/glass/PulseGlassRow'
+import { liquidGlassShadow, liquidGlassLift, liquidGlassTint, liquidGlassBackdrop } from '@/shared/theme/liquidGlass'
 import { LENS_SHEEN, LENS_BACKDROP } from '@/shared/ui/glass/liquidPress'
 import { useLiquidThumbMotion, THUMB_TRAVEL_MS, HOLD_LIFT_MS } from '@/shared/ui/glass/useLiquidThumbMotion'
 import { useLiquidStretch } from '@/shared/ui/glass/useLiquidStretch'
@@ -84,6 +85,12 @@ const BAR_SCALE = 1.035
 const BAR_LEAN = 6
 const LABEL_NUDGE = 3
 const BAR_SPRING = { type: 'spring', stiffness: 300, damping: 16 } as const
+
+// Name shown under the tab a mouse or pen is pointing at; x is its centre within the row.
+interface Hint {
+  value: string
+  x: number
+}
 
 // Position, width and colour of one tab, used to blend the highlight between tabs.
 interface Stop {
@@ -176,6 +183,7 @@ export default function TabRow({
   const stopsKeyRef = useRef('')
   glassRef.current = glass
   const [swipeValue, setSwipeValue] = useState<string | null>(null)
+  const [hint, setHint] = useState<Hint | null>(null)
   // Set once a compact swipe has moved the lens, so it can be returned afterwards.
   const compactSwipedRef = useRef(false)
   const [overflowing, setOverflowing] = useState(false)
@@ -571,8 +579,32 @@ export default function TabRow({
     return best
   }
 
+  // Compact rows: names the unselected tab under a mouse, pen or keyboard focus, without moving any tab.
+  function showHint(target: EventTarget) {
+    const button = (target as HTMLElement).closest<HTMLElement>('.tab-row-btn')
+    const moved = movingRef.current
+    const value = button?.dataset.value
+    if (!compact || !button || !moved || !value || value === active) {
+      setHint(null)
+      return
+    }
+    const box = button.getBoundingClientRect()
+    const x = Math.round(box.left + box.width / 2 - moved.getBoundingClientRect().left)
+    setHint(prev => (prev && prev.value === value && prev.x === x ? prev : { value, x }))
+  }
+
+  // Hides the pointed-at name on Escape.
+  useEffect(() => {
+    if (!hint) return
+    // Closes only for the Escape key.
+    function onEscape(e: KeyboardEvent) { if (e.key === 'Escape') setHint(null) }
+    document.addEventListener('keydown', onEscape)
+    return () => document.removeEventListener('keydown', onEscape)
+  }, [hint])
+
   // Records a press that may become a swipe.
   function handlePointerDown(e: ReactPointerEvent<HTMLDivElement>) {
+    setHint(null)
     if (!shown || !e.isPrimary || pressRef.current?.swiping) return
     pressRef.current = null
     if (e.pointerType === 'mouse' && e.button !== 0) return
@@ -598,6 +630,8 @@ export default function TabRow({
   function handlePointerMove(e: ReactPointerEvent<HTMLDivElement>) {
     const press = pressRef.current
     const track = trackRef.current
+    // A hovering mouse or pen (nothing pressed) reveals the name it points at.
+    if (!press && e.pointerType !== 'touch' && e.buttons === 0) showHint(e.target)
     if (!press || !track || press.pointerId !== e.pointerId) return
 
     if (!press.swiping) {
@@ -776,6 +810,7 @@ export default function TabRow({
           -webkit-backdrop-filter: ${LENS_BACKDROP};
           backdrop-filter: ${LENS_BACKDROP};
         }
+        .tab-row-hint { position: absolute; top: calc(100% + 8px); left: 0; z-index: 3; pointer-events: none; }
         .tab-row-label { transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1); }
         .tab-row-btn {
           position: relative; z-index: 1; flex: 0 0 auto; height: 36px; padding: 0 16px;
@@ -813,7 +848,10 @@ export default function TabRow({
           onPointerUp={e => finishPress(e, false)}
           onPointerCancel={e => finishPress(e, true)}
           // Releases a held lens when the mouse leaves before swiping.
-          onPointerLeave={e => { if (e.pointerType === 'mouse' && pressRef.current && !pressRef.current.swiping) releaseHold() }}
+          // Keyboard focus reveals the name too.
+          onFocus={e => { if (e.target.matches(':focus-visible')) showHint(e.target) }}
+          onBlur={() => setHint(null)}
+          onPointerLeave={e => { setHint(null); if (e.pointerType === 'mouse' && pressRef.current && !pressRef.current.swiping) releaseHold() }}
           // Ignores this event when it bubbles up from a tab.
           onLostPointerCapture={e => { if (e.target === e.currentTarget) finishPress(e, true) }}
         >
@@ -844,6 +882,7 @@ export default function TabRow({
                 key={item.value}
                 ref={el => { buttons.current[item.value] = el }}
                 type="button"
+                data-value={item.value}
                 aria-pressed={isActive}
                 aria-label={compact ? item.label : undefined}
                 onClick={() => handleTabClick(item, isActive)}
@@ -893,6 +932,28 @@ export default function TabRow({
           transition={fade}
         />
       )}
+      {/* Slides from tab to tab under the bar; the buttons already carry these names for screen readers. */}
+      <AnimatePresence>
+        {hint && hint.value !== active && (
+          <motion.span
+            className="tab-row-hint"
+            aria-hidden
+            initial={{ opacity: 0, y: reduced ? 0 : -6, x: hint.x }}
+            animate={{ opacity: 1, y: 0, x: hint.x }}
+            exit={{ opacity: 0, transition: { duration: 0.12 } }}
+            transition={reduced ? instant : { type: 'spring', stiffness: 500, damping: 34 }}
+          >
+            <span style={{
+              display: 'block', transform: 'translateX(-50%)', whiteSpace: 'nowrap', padding: '5px 12px', borderRadius: 999,
+              fontFamily: pulseFonts.body, fontSize: 12, fontWeight: 700, color: pt.textPrimary,
+              background: liquidGlassTint(dark), boxShadow: `${liquidGlassShadow(dark)}, ${liquidGlassLift(dark)}`,
+              ...liquidGlassBackdrop(blur),
+            }}>
+              {items.find(item => item.value === hint.value)?.label}
+            </span>
+          </motion.span>
+        )}
+      </AnimatePresence>
       </motion.div>
     </div>
   )

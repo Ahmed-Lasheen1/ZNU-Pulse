@@ -1,9 +1,10 @@
+import { useRef } from 'react'
 import { motion } from 'framer-motion'
 import NavMenu from '@/app/shell/NavMenu'
 import TopBar from '@/app/shell/TopBar'
-import { useMediaQuery } from '@/shared/hooks/useMediaQuery'
+import { useTopBarFit } from '@/app/shell/useTopBarFit'
 import PulseBrand from '@/shared/ui/display/PulseBrand'
-import { useHomeEntrance } from '@/core/contexts'
+import { useAuth, useHomeEntrance } from '@/core/contexts'
 import { useBrandLocked } from '@/shared/hooks/useBrandLock'
 import { LOGO_DELAY, BRAND_WORDS_START, BRAND_WORD_STAGGER, BRAND_TAGLINE_DELAY } from '@/shared/theme/pulseMotion'
 import { Z } from '@/shared/theme/tokens'
@@ -15,20 +16,23 @@ const BRAND_ANIMATION = {
   taglineDelay: BRAND_TAGLINE_DELAY,
 }
 
-// Width from which the menu button gives way to the full top bar.
-const TOP_BAR_QUERY = '(min-width: 1200px)'
-
 // The one site header, mounted once in App.jsx on every page (Home included).
 // The brand and menu animate in only when `entranceRun` flips to 1 (first Home
 // visit per page load); it is used as a key so they re-mount exactly then.
 // The header strip itself is click-through: only the brand and the menu take pointer events,
 // so the empty space between them never blocks the page underneath.
 // During exam and flashcard sessions the brand is locked so a stray tap cannot leave the session.
+// Renders the brand with the top bar when it fits the screen, else with the menu button.
 export default function PulseOverlayHeader({ dark, toggleTheme }) {
   const { entranceRun } = useHomeEntrance()
   const brandLocked = useBrandLocked()
   const playEntrance = entranceRun > 0
-  const wideScreen = useMediaQuery(TOP_BAR_QUERY)
+  const { user } = useAuth()
+  const rowRef = useRef(null)
+  const brandRef = useRef(null)
+  const barRef = useRef(null)
+  const fit = useTopBarFit(rowRef, brandRef, barRef, `${entranceRun}-${user?.id ?? ''}`)
+  const showBar = fit !== 'none'
 
   return (
     <div style={{
@@ -41,8 +45,8 @@ export default function PulseOverlayHeader({ dark, toggleTheme }) {
         paddingBottom: 16,
         pointerEvents: 'none'
       }}>
-        <div style={{ position: 'relative', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-          <div style={{ pointerEvents: brandLocked ? 'none' : 'auto' }}>
+        <div ref={rowRef} style={{ position: 'relative', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+          <div ref={brandRef} style={{ pointerEvents: brandLocked ? 'none' : 'auto' }}>
             <PulseBrand
               key={`brand-${entranceRun}`}
               dark={dark}
@@ -52,19 +56,31 @@ export default function PulseOverlayHeader({ dark, toggleTheme }) {
             />
           </div>
 
+          {/* The top bar stays mounted so it can be measured; while it does not fit it is hidden and out of the layout. */}
           <motion.div
-            key={`nav-${entranceRun}`}
+            key={`bar-${entranceRun}`}
+            ref={barRef}
             // The top bar only fades: a sliding transform would move its centred dock.
-            initial={playEntrance ? { opacity: 0, x: wideScreen ? 0 : 20 } : false}
-            animate={{ opacity: 1, x: 0 }}
+            initial={playEntrance ? { opacity: 0 } : false}
+            animate={{ opacity: 1 }}
             transition={{ duration: 0.7, delay: LOGO_DELAY }}
             // The top bar fills the row and stays click-through between its controls.
-            style={wideScreen ? { flex: 1, minWidth: 0 } : { pointerEvents: 'auto' }}
+            style={showBar ? { flex: 1, minWidth: 0 } : { position: 'absolute', left: 0, right: 0, top: 0, visibility: 'hidden' }}
           >
-            {wideScreen
-              ? <TopBar dark={dark} toggleTheme={toggleTheme} />
-              : <NavMenu dark={dark} toggleTheme={toggleTheme} align="right" />}
+            <TopBar dark={dark} toggleTheme={toggleTheme} centred={fit !== 'between'} />
           </motion.div>
+
+          {!showBar && (
+            <motion.div
+              key={`nav-${entranceRun}`}
+              initial={playEntrance ? { opacity: 0, x: 20 } : false}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.7, delay: LOGO_DELAY }}
+              style={{ pointerEvents: 'auto' }}
+            >
+              <NavMenu dark={dark} toggleTheme={toggleTheme} align="right" />
+            </motion.div>
+          )}
         </div>
       </div>
     </div>
