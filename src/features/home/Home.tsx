@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { ChevronDown } from 'lucide-react'
@@ -10,6 +10,8 @@ import { computeStreak } from '@/features/home/streak'
 import { nextUpcomingExam } from '@/features/home/upcomingExam'
 import HomeNoticeCard from '@/features/home/HomeNoticeCard'
 import HomeModuleCard from '@/features/home/HomeModuleCard'
+import NoticeDeck, { type DeckItem } from '@/features/home/NoticeDeck'
+import ClampedText from '@/features/home/ClampedText'
 import {
   getSharedSnapshot, saveSharedSnapshot, getUserSnapshot, saveUserSnapshot,
   type PausedExamInfo, type WeeklySummary,
@@ -46,9 +48,6 @@ interface HomeModule {
 // Entrance settings handed to a card (see cardEntrance below).
 interface CardEntrance { instant: boolean; delay: number }
 
-// One notice card of the Home column, rendered once its entrance settings are known.
-interface NoticeEntry { key: string; render: (entrance: CardEntrance) => JSX.Element }
-
 const toolCards = [
   { Icon: ScheduleIcon, title: 'Schedules', sub: 'Plan your study time', to: '/schedule', accent: 'indigo' },
   { Icon: ChecklistIcon, title: 'Checklist', sub: 'Track your progress', to: '/checklist', accent: 'amber' },
@@ -67,8 +66,11 @@ const EXAM_NOTICE_DAYS = 7
 // Longest the notice cards wait for all their data before showing what is ready.
 const NOTICE_WAIT_MS = 2000
 
-// Seconds between consecutive notice cards during the entrance.
+// Seconds after the weekly report that the notice deck enters.
 const NOTICE_STAGGER = 0.15
+
+// Announcement height shown while the notice deck is closed (about three lines).
+const ANNOUNCEMENT_CLOSED_HEIGHT = 70
 
 // Picks the encouragement label and color for the week's accuracy.
 function weeklyAccuracyFeedback(accuracy: number, pt: ReturnType<typeof getPulseTheme>) {
@@ -315,21 +317,23 @@ export default function Home({ dark }: { dark: boolean }) {
   // Notices show together once every source has settled (due also waits for modules), or after the wait cap.
   const noticesReady = noticeWaitOver || (announcementLoaded && examsLoaded && pausedLoaded && dueLoaded)
 
-  // Renders the notice cards in a fixed order, staggered by position, so none appears above one already shown.
+  // Builds the notice deck: announcement first, except that an urgent exam goes on top.
   function renderNotices() {
     if (!noticesReady) return null
 
-    const notices: NoticeEntry[] = []
+    const notices: DeckItem[] = []
 
     if (announcement) {
       notices.push({
         key: 'announcement',
-        render: entrance => (
-          <LiquidGlassCard dark={dark} delay={entrance.delay} instant={entrance.instant} style={{ padding: '16px 20px' }}>
-            <AutoDirText text={announcement} style={{
-              ...pulseType.bodyEmphasis, fontSize: 13, color: pt.textPrimary,
-              lineHeight: 1.5, wordBreak: 'break-word'
-            }} />
+        render: ({ expanded, onStackTap, onLongChange, delay, instant }) => (
+          <LiquidGlassCard dark={dark} delay={delay} instant={instant} onClick={onStackTap} style={{ padding: '16px 20px' }}>
+            <ClampedText expanded={expanded} height={ANNOUNCEMENT_CLOSED_HEIGHT} onLongChange={onLongChange}>
+              <AutoDirText text={announcement} style={{
+                ...pulseType.bodyEmphasis, fontSize: 13, color: pt.textPrimary,
+                lineHeight: 1.5, wordBreak: 'break-word'
+              }} />
+            </ClampedText>
           </LiquidGlassCard>
         ),
       })
@@ -339,7 +343,7 @@ export default function Home({ dark }: { dark: boolean }) {
     if (exam) {
       notices.push({
         key: 'exam',
-        render: entrance => (
+        render: ({ onStackTap, delay, instant }) => (
           <HomeNoticeCard
             dark={dark}
             accent={examColor}
@@ -347,9 +351,9 @@ export default function Home({ dark }: { dark: boolean }) {
             title={<span dir="auto">{exam.title}</span>}
             body={exam.moduleName}
             badge={exam.label}
-            onClick={() => navigate(modulePagePath('schedule', moduleKeyById(modules, exam.moduleId), { params: { type: 'exam' } }))}
-            delay={entrance.delay}
-            instant={entrance.instant}
+            onClick={onStackTap ?? (() => navigate(modulePagePath('schedule', moduleKeyById(modules, exam.moduleId), { params: { type: 'exam' } })))}
+            delay={delay}
+            instant={instant}
           />
         ),
       })
@@ -359,16 +363,16 @@ export default function Home({ dark }: { dark: boolean }) {
     if (paused) {
       notices.push({
         key: 'paused-exam',
-        render: entrance => (
+        render: ({ onStackTap, delay, instant }) => (
           <HomeNoticeCard
             dark={dark}
             accent={mcqAccent}
             Icon={ExamIcon}
             title={paused.title}
             body={`${pausedModule?.name ?? 'Module'} · ${paused.answered}/${paused.total} answered`}
-            onClick={() => navigate(paused.moduleId ? modulePagePath('mcq', moduleKeyById(modules, paused.moduleId)) : '/mcq')}
-            delay={entrance.delay}
-            instant={entrance.instant}
+            onClick={onStackTap ?? (() => navigate(paused.moduleId ? modulePagePath('mcq', moduleKeyById(modules, paused.moduleId)) : '/mcq'))}
+            delay={delay}
+            instant={instant}
           />
         ),
       })
@@ -377,26 +381,27 @@ export default function Home({ dark }: { dark: boolean }) {
     dueModules.forEach(mod => {
       notices.push({
         key: `due-${mod.id}`,
-        render: entrance => (
+        render: ({ onStackTap, delay, instant }) => (
           <HomeNoticeCard
             dark={dark}
             accent={flashcardAccent}
             Icon={FlashcardIcon}
             title={`${plural(dueByModule[mod.id], 'flashcard')} due`}
             body={mod.name}
-            onClick={() => navigate(modulePagePath('flashcards', moduleKey(mod)))}
-            delay={entrance.delay}
-            instant={entrance.instant}
+            onClick={onStackTap ?? (() => navigate(modulePagePath('flashcards', moduleKey(mod))))}
+            delay={delay}
+            instant={instant}
           />
         ),
       })
     })
 
-    return notices.map((notice, i) => (
-      <Fragment key={notice.key}>
-        {notice.render(cardEntrance(WEEKLY_REPORT_START + NOTICE_STAGGER * (i + 1)))}
-      </Fragment>
-    ))
+    // An exam that is very close must not hide under a long announcement.
+    if (upcomingExam && upcomingExam.days <= EXAM_URGENT_DAYS) {
+      notices.sort((x, y) => Number(y.key === 'exam') - Number(x.key === 'exam'))
+    }
+
+    return <NoticeDeck dark={dark} items={notices} entrance={cardEntrance(WEEKLY_REPORT_START + NOTICE_STAGGER)} />
   }
 
   // Section heading with an optional icon that fades in during the entrance.
