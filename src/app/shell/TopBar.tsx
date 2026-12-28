@@ -12,12 +12,15 @@ import { liquidGlassShadow, liquidGlassLift, liquidGlassTint, liquidGlassBackdro
 import { useLiquidPress, LiquidPressLens, pressClassName } from '@/shared/ui/glass/liquidPress'
 
 // Height shared by every control of the bar, and the switch scale that matches it (the switch is 64px tall unscaled).
-// Jelly motion of the search: a loose width spring that overshoots, and a matching squash and stretch.
-const SEARCH_SPRING = { type: 'spring', stiffness: 340, damping: 20 } as const
-const SEARCH_WOBBLE = { duration: 0.55, ease: 'easeOut' } as const
 const HEIGHT = 46
 const SWITCH_SCALE = HEIGHT / 64
-const SPRING = { type: 'spring', stiffness: 420, damping: 34 } as const
+// Widens the theme switch a little beyond its natural shape.
+const SWITCH_STRETCH = 1.18
+
+// Soft jelly of the search: a small overshoot when opening, almost none when closing so the circle is never clipped.
+const SEARCH_OPEN_SPRING = { type: 'spring', stiffness: 340, damping: 27 } as const
+const SEARCH_CLOSE_SPRING = { type: 'spring', stiffness: 340, damping: 35 } as const
+const SEARCH_WOBBLE = { duration: 0.5, ease: 'easeOut' } as const
 
 // The shared glass with the navigation blur.
 function barGlass(dark: boolean): Record<string, string | number> {
@@ -68,7 +71,7 @@ function BarButton({ label, accent, secondary, onClick, style, expanded, dark, c
   )
 }
 
-// Desktop navigation: an icon dock that names the current page, a jelly search, the theme switch and a profile button.
+// Desktop navigation: an icon dock that names the current page, a soft jelly search, the theme switch and a profile button.
 export default function TopBar({ dark, toggleTheme }: { dark: boolean; toggleTheme: () => void }) {
   const pt = getPulseTheme(dark)
   const navigate = useNavigate()
@@ -125,14 +128,15 @@ export default function TopBar({ dark, toggleTheme }: { dark: boolean; toggleThe
 
         {/* Search stretches over the switch and the profile chip, never over the dock. */}
         <div ref={groupRef} style={{ position: 'relative', marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 12 }}>
+          {/* Holds the closed search's place while the search itself floats above. */}
           <div aria-hidden style={{ width: HEIGHT, height: HEIGHT }} />
         {/* The wrapper stretches like jelly as the search opens or closes. */}
         <motion.div
           initial={false}
           // Two different keyframe lists, so each direction replays its own wobble.
-          animate={{ width: searching ? groupRef.current?.offsetWidth ?? HEIGHT : HEIGHT, scaleY: searching ? [1, 0.78, 1.16, 0.94, 1] : [1, 1.2, 0.84, 1.06, 1] }}
-          transition={{ width: SEARCH_SPRING, scaleY: SEARCH_WOBBLE }}
-          style={{ position: 'absolute', left: 0, top: 0, zIndex: 1, pointerEvents: 'auto' }}
+          animate={{ width: searching ? groupRef.current?.offsetWidth ?? HEIGHT : HEIGHT, scaleY: searching ? [1, 0.9, 1.06, 0.98, 1] : [1, 1.08, 0.95, 1.01, 1] }}
+          transition={{ width: searching ? SEARCH_OPEN_SPRING : SEARCH_CLOSE_SPRING, scaleY: SEARCH_WOBBLE }}
+          style={{ position: 'absolute', left: 0, top: 0, zIndex: 1, pointerEvents: 'auto', minWidth: HEIGHT }}
         >
         <form
           role="search"
@@ -149,6 +153,7 @@ export default function TopBar({ dark, toggleTheme }: { dark: boolean; toggleThe
             aria-expanded={searching}
             // Keeps focus in the field, so its blur cannot close the search just before this click reopens it.
             onMouseDown={e => e.preventDefault()}
+            // Opens or closes the field with an empty query.
             onClick={() => { setSearching(s => !s); setQuery('') }}
             style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, width: 40, height: 40, padding: 0, border: 'none', borderRadius: 999, background: 'transparent', color: pt.text, cursor: 'pointer' }}
           >
@@ -163,8 +168,11 @@ export default function TopBar({ dark, toggleTheme }: { dark: boolean; toggleThe
                 aria-label="Search"
                 placeholder="Search..."
                 value={query}
+                // Keeps the typed query.
                 onChange={e => setQuery(e.target.value)}
+                // Closes on Escape.
                 onKeyDown={e => { if (e.key === 'Escape') setSearching(false) }}
+                // Closes an empty field once focus leaves it.
                 onBlur={() => { if (!query) setSearching(false) }}
                 initial={{ opacity: 0, x: -8 }}
                 animate={{ opacity: 1, x: 0 }}
@@ -175,7 +183,7 @@ export default function TopBar({ dark, toggleTheme }: { dark: boolean; toggleThe
         </motion.div>
 
         <motion.div {...behindSearch} style={{ pointerEvents: searching ? 'none' : 'auto', display: 'flex' }}>
-          <ThemeSwitch dark={dark} onToggle={toggleTheme} scale={SWITCH_SCALE} stretchX={1.3} />
+          <ThemeSwitch dark={dark} onToggle={toggleTheme} scale={SWITCH_SCALE} stretchX={SWITCH_STRETCH} />
         </motion.div>
 
         <motion.div {...behindSearch} style={{ pointerEvents: searching ? 'none' : 'auto' }}>

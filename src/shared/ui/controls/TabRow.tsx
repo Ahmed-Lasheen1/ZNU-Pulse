@@ -33,7 +33,7 @@ interface TabRowProps {
   size?: 'md' | 'lg'
   allowDeselect?: boolean
   ariaLabel?: string
-  // Shows icons only, naming just the selected tab (the desktop top bar).
+  // Shows icons only, naming just the selected tab (the desktop top bar). Every item needs an icon.
   compact?: boolean
   // Replaces the standard backdrop blur of the glass behind the tabs.
   blur?: string
@@ -67,6 +67,10 @@ const EASE_OUT_EXPO: [number, number, number, number] = [0.16, 1, 0.3, 1]
 // The slower trailing edge stretches the highlight.
 const LEADING_SECONDS = 0.42
 const TRAILING_SECONDS = 0.65
+
+// Compact rows: names and highlight share this duration and ease-in-out curve, so they move as one piece.
+const NAME_SECONDS = 0.4
+const NAME_EASE: [number, number, number, number] = [0.45, 0, 0.2, 1]
 
 // Maximum squeeze of a stretched highlight, and how fast it is reached.
 const MAX_SQUASH = 0.14
@@ -254,6 +258,65 @@ export default function TabRow({
   const itemsKey = items.map(item => `${item.value}:${item.label}:${item.color || accentColor || pt.cobalt}`).join('|')
   const shown = !!active && items.some(item => item.value === active)
 
+  // Where a tab sits in the track. Compact rows return the resting place, not the half-animated one.
+  function boxOf(value: string) {
+    const button = buttons.current[value]
+    if (!button) return null
+    if (!compact) return { left: button.offsetLeft, width: button.offsetWidth }
+    const first = buttons.current[items[0].value]
+    const icon = button.querySelector<HTMLElement>('.tab-row-icon')
+    const name = button.querySelector<HTMLElement>('.tab-row-name > span')
+    if (!first || !icon || !name) return null
+    const style = getComputedStyle(button)
+    const labelGap = parseFloat(getComputedStyle(button.querySelector('.tab-row-label') as Element).columnGap) || 0
+    const tabGap = parseFloat(getComputedStyle(trackRef.current as Element).columnGap) || 0
+    // Every unselected compact tab is just its padding and icon.
+    const closed = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight) + icon.offsetWidth
+    const index = items.findIndex(i => i.value === value)
+    return { left: first.offsetLeft + index * (closed + tabGap), width: closed + labelGap + name.scrollWidth }
+  }
+
+  // Resting boxes of all tabs when `selected` is the named one (compact rows), or their live boxes.
+  function layoutFor(selected: string) {
+    const chosen = boxOf(selected)
+    if (!compact || !chosen) {
+      return items.map(item => {
+        const el = buttons.current[item.value]
+        return el ? { item, left: el.offsetLeft, width: el.offsetWidth } : null
+      }).filter((tab): tab is { item: TabRowItem; left: number; width: number } => !!tab)
+    }
+    const at = items.findIndex(i => i.value === selected)
+    const icon = buttons.current[selected]?.querySelector<HTMLElement>('.tab-row-icon')
+    const style = getComputedStyle(buttons.current[selected] as Element)
+    const closed = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight) + (icon?.offsetWidth ?? 0)
+    const tabGap = parseFloat(getComputedStyle(trackRef.current as Element).columnGap) || 0
+    const start = buttons.current[items[0].value]?.offsetLeft ?? 0
+    return items.map((item, i) => ({
+      item,
+      left: start + i * (closed + tabGap) + (i > at ? chosen.width - closed : 0),
+      width: i === at ? chosen.width : closed,
+    }))
+  }
+
+  // Stores the tab positions used for colour blending and edge limits.
+  function updateStops(selected: string) {
+    const layout = layoutFor(selected)
+    if (layout.length === 0) return
+    const stops: Stop[] = layout.map(tab => ({
+      x: tab.left + tab.width / 2, w: tab.width, rgb: toRgb(tab.item.color || accentColor || pt.cobalt),
+    }))
+    const stopsKey = stops.map(stop => `${stop.x}:${stop.rgb}`).join('|')
+    stopsRef.current = stops
+    if (stopsKey !== stopsKeyRef.current) {
+      stopsKeyRef.current = stopsKey
+      stopsMV.set(stopsMV.get() + 1)
+    }
+    const last = layout[layout.length - 1]
+    const end = last.left + last.width
+    // A compact highlight may still be travelling from a wider layout, so it is not cut short.
+    boundsRef.current = { min: layout[0].left, max: compact ? Math.max(end, rightMV.get()) : end }
+  }
+
   // Measures the selected tab and updates the highlight target.
   function measure(jump: boolean) {
     // A compact swipe resizes tabs on its own and places the lens itself.
@@ -272,17 +335,8 @@ export default function TabRow({
       originYMV.set(inner.top - outer.top + track.clientTop)
       scrollMV.set(track.scrollLeft)
     }
-    const stops: Stop[] = []
-    items.forEach(i => {
-      const el = buttons.current[i.value]
-      if (el) stops.push({ x: el.offsetLeft + el.offsetWidth / 2, w: el.offsetWidth, rgb: toRgb(i.color || accentColor || pt.cobalt) })
-    })
-    const stopsKey = stops.map(stop => `${stop.x}:${stop.rgb}`).join('|')
-    stopsRef.current = stops
-    if (stopsKey !== stopsKeyRef.current) {
-      stopsKeyRef.current = stopsKey
-      stopsMV.set(stopsMV.get() + 1)
-    }
+    if (!active) return
+    updateStops(active)
 
     const index = items.findIndex(i => i.value === active)
     const prevIndex = prevIndexRef.current
@@ -291,21 +345,13 @@ export default function TabRow({
     }
     prevIndexRef.current = index
 
-    let min = Infinity
-    let max = 0
-    items.forEach(i => {
-      const el = buttons.current[i.value]
-      if (!el) return
-      min = Math.min(min, el.offsetLeft)
-      max = Math.max(max, el.offsetLeft + el.offsetWidth)
-    })
-    boundsRef.current = { min: Number.isFinite(min) ? min : 0, max }
-
-    const left = button.offsetLeft
-    const right = left + button.offsetWidth
+    const target = boxOf(active)
+    if (!target) return
+    const left = target.left
+    const right = left + target.width
     const top = button.offsetTop
     const height = button.offsetHeight
-    targetWidthRef.current = button.offsetWidth
+    targetWidthRef.current = target.width
     const direction = lastDirectionRef.current
 
     const prev = boxRef.current
@@ -367,11 +413,18 @@ export default function TabRow({
       topMV.set(box.top)
       return
     }
-    const leading: Transition = { duration: LEADING_SECONDS, ease: EASE_OUT_EXPO }
-    const edges = edgeTransitions(box.direction)
-    leftControls.current = animate(leftMV, box.left, edges.left)
-    rightControls.current = animate(rightMV, box.right, edges.right)
-    topControls.current = animate(topMV, box.top, leading)
+    // Compact rows move both edges with the names; other rows let the far edge trail behind.
+    const together: Transition = { duration: NAME_SECONDS, ease: NAME_EASE }
+    const leading: Transition = compact ? together : { duration: LEADING_SECONDS, ease: EASE_OUT_EXPO }
+    const edges = compact ? { left: together, right: together } : edgeTransitions(box.direction)
+    // Starts the highlight; compact rows wait one frame, which is when Framer Motion starts the name animations.
+    const start = () => {
+      leftControls.current = animate(leftMV, box.left, edges.left)
+      rightControls.current = animate(rightMV, box.right, edges.right)
+      topControls.current = animate(topMV, box.top, leading)
+    }
+    const startFrame = compact ? requestAnimationFrame(start) : 0
+    if (!compact) start()
     // Turns to glass for the trip (lifted part of the way, as for any tap), then lands solid.
     clearTimeout(travelTimer.current)
     setMoving(true)
@@ -380,6 +433,8 @@ export default function TabRow({
       setMoving(false)
       if (!pressRef.current) liftHighlight('rest')
     }, THUMB_TRAVEL_MS)
+    // Drops a pending start if the target changes first.
+    return () => cancelAnimationFrame(startFrame)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [box, reduced])
 
@@ -392,19 +447,14 @@ export default function TabRow({
     const value = swipeValue ?? active
     const button = value ? buttons.current[value] : null
     if (!button) return
-    const elements = items.map(item => buttons.current[item.value]).filter((el): el is HTMLButtonElement => !!el)
-    stopsRef.current = items.map((item, i) => ({
-      x: elements[i].offsetLeft + elements[i].offsetWidth / 2, w: elements[i].offsetWidth,
-      rgb: toRgb(item.color || accentColor || pt.cobalt),
-    }))
-    stopsMV.set(stopsMV.get() + 1)
-    const last = elements[elements.length - 1]
-    boundsRef.current = { min: elements[0].offsetLeft, max: last.offsetLeft + last.offsetWidth }
-    targetWidthRef.current = button.offsetWidth
+    updateStops(value as string)
+    const target = boxOf(value as string)
+    if (!target) return
+    targetWidthRef.current = target.width
     stopHighlightAnimations()
-    const edge: Transition = reduced ? { duration: 0 } : { type: 'spring', stiffness: 520, damping: 32 }
-    leftControls.current = animate(leftMV, button.offsetLeft, edge)
-    rightControls.current = animate(rightMV, button.offsetLeft + button.offsetWidth, edge)
+    const edge: Transition = reduced ? { duration: 0 } : { duration: NAME_SECONDS, ease: NAME_EASE }
+    leftControls.current = animate(leftMV, target.left, edge)
+    rightControls.current = animate(rightMV, target.left + target.width, edge)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [swipeValue])
 
@@ -740,14 +790,9 @@ export default function TabRow({
         .tab-row-label { display: inline-flex; align-items: center; gap: 6px; }
         .tab-row-lg .tab-row-label { gap: 9px; }
         .tab-row-icon { display: inline-flex; }
-        /* Hover only where a real pointer exists, so it does not stick after a tap. */
-        @media (hover: hover) {
-          .tab-row-btn:not([aria-pressed="true"]):hover { background: var(--tab-row-hover); }
-        }
-        @media (max-width: 480px) {
-          .tab-row-lg { padding: 6px; }
-          .tab-row-lg .tab-row-btn { height: 44px; padding: 0 16px; font-size: 13px; }
-        }
+        /* Compact names are clipped while they open and close. */
+        .tab-row-name { display: inline-block; overflow: hidden; }
+        .tab-row-name > span { display: inline-block; }
       `}</style>
 
       <motion.div ref={movingRef} style={{ position: 'relative', display: 'flex', minWidth: 0, maxWidth: '100%', x: leanMV, scale: barScaleMV }}>
@@ -817,7 +862,17 @@ export default function TabRow({
                       <ModuleIcon value={item.icon} size={iconSize} color={iconColor} />
                     </motion.span>
                   ) : null}
-                  {(!compact || isShownActive) && item.label}
+                  {compact ? (
+                    // Animated by Framer Motion, on the same clock as the highlight; the negative margin cancels the icon gap.
+                    <motion.span
+                      className="tab-row-name"
+                      initial={false}
+                      animate={{ width: isShownActive ? 'auto' : 0, marginLeft: isShownActive ? 0 : -6, opacity: isShownActive ? 1 : 0 }}
+                      transition={reduced ? instant : { duration: NAME_SECONDS, ease: NAME_EASE }}
+                    >
+                      <span>{item.label}</span>
+                    </motion.span>
+                  ) : item.label}
                   {item.completed && <span aria-hidden style={{ fontSize: 10, opacity: 0.7 }}>✓</span>}
                 </span>
               </motion.button>
