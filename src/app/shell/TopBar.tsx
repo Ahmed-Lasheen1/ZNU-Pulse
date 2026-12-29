@@ -4,7 +4,7 @@ import { MotionConfig, motion } from 'framer-motion'
 import TabRow from '@/shared/ui/controls/TabRow'
 import { Search as SearchIcon } from 'lucide-react'
 import { useAuth } from '@/core/contexts'
-import { navItems } from '@/app/shell/navItems'
+import { navItems, activeNavHref } from '@/app/shell/navItems'
 import ThemeSwitch from '@/shared/ui/controls/theme-switch'
 import { UserIcon, StarFilledIcon } from '@/shared/icons/tool-icons'
 import { getPulseTheme, pulseFonts } from '@/shared/theme/premiumTheme'
@@ -97,7 +97,7 @@ export default function TopBar({ dark, toggleTheme, centred, shown, swapSeconds 
   const points = (profile?.semester_points ?? profile?.points) || 0
 
   // The listed page that is open, if any.
-  const current = navItems.find(({ href }) => href === pathname + search || (href === pathname && !search))?.href ?? null
+  const current = activeNavHref(pathname, search)
   // The bar's entrance, matching the menu button's: the tabs drop in and the controls slide from the right.
   const entrance = { duration: shown ? swapSeconds : 0 }
 

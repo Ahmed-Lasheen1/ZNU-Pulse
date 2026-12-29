@@ -245,11 +245,14 @@ export default function Profile({ dark }: { dark: boolean }) {
   const [myHistory, setMyHistory] = useState<PastSemester[]>([])
   const [semester, setSemester] = useState('')
   const [selected, setSelected] = useState<{ entry: LeaderboardEntry; rank: number } | null>(null)
-  const [tab, setTab] = useState<'profile' | 'leaderboard'>(() => {
-    const params = new URLSearchParams(location.search)
-    const t = params.get('tab')
-    return t === 'leaderboard' ? t : 'profile'
-  })
+  // The address holds the open tab, so links and the navigation bar always agree with the page.
+  const tab: 'profile' | 'leaderboard' = new URLSearchParams(location.search).get('tab') === 'leaderboard' ? 'leaderboard' : 'profile'
+
+  // Switches tabs by rewriting the address without adding a history entry.
+  function selectTab(id: 'profile' | 'leaderboard') {
+    navigate({ search: id === 'leaderboard' ? '?tab=leaderboard' : '' }, { replace: true, state: location.state })
+  }
+
   const [loading, setLoading] = useState(true)
   // Whose data is on screen (null = guest); undefined until the first load finishes.
   const [loadedFor, setLoadedFor] = useState<string | null | undefined>(undefined)
@@ -340,7 +343,7 @@ export default function Profile({ dark }: { dark: boolean }) {
       {loadError && <div style={{ marginBottom: 16 }}><ErrorBanner message="Couldn't load some data — check your connection." /></div>}
       {savedCopy && <OfflineNote dark={dark} message="You're offline — showing your last saved profile and leaderboard." />}
 
-      <PillTabs dark={dark} tabs={PROFILE_TABS} active={tab} onSelect={id => setTab(id)} marginBottom={24} />
+      <PillTabs dark={dark} tabs={PROFILE_TABS} active={tab} onSelect={id => selectTab(id)} marginBottom={24} />
 
       {tab === 'profile' && (
         <>

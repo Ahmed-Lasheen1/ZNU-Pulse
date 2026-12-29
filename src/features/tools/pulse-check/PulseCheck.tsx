@@ -31,7 +31,8 @@ import { showLocalNotification } from '@/services/notifications/localNotificatio
 import { getSwRegistration } from '@/services/notifications/pushNotifications'
 import { isArabicText, textDir, ARABIC_FONT } from '@/shared/utils/bidi'
 import { AnonQAIcon, QuestionMarkIcon, ClockIcon, CheckCircleIcon, TrashIcon, LightbulbIcon, EmptyBoxIcon, ChartBarIcon } from '@/shared/icons/tool-icons'
-import { Lock } from 'lucide-react'
+import { Lock, Pencil } from 'lucide-react'
+import InlineTextEditor from '@/features/tools/pulse-check/InlineTextEditor'
 import { VIOLET_ACCENT } from '@/shared/theme/accents'
 
 const QUESTIONS_ACCENT = VIOLET_ACCENT
@@ -39,6 +40,8 @@ const POLLS_ACCENT = '#2dd4bf'
 
 const RECENT_QUESTIONS_LIMIT = 300
 const INPUT_FONT_SIZE = 16
+// Matches the length limit enforced by the server.
+const QUESTION_MAX_LENGTH = 2000
 
 const SUBMIT_COOLDOWN_MS = 30_000
 const COOLDOWN_STORAGE_KEY = 'anon_q_last_submit_at'
@@ -130,6 +133,8 @@ export default function PulseCheck({ dark }: { dark: boolean }) {
   const [replyText, setReplyText] = useState<Record<string, string>>({})
   const [cooldownRemaining, setCooldownRemaining] = useState(0)
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
+  // The one message or answer currently being edited.
+  const [editing, setEditing] = useState<{ id: string; field: 'question' | 'answer' } | null>(null)
   const cooldownTimerRef = useRef<ReturnType<typeof setInterval>>()
   const submittingRef = useRef(false)
 
@@ -297,10 +302,43 @@ export default function PulseCheck({ dark }: { dark: boolean }) {
     }
   }
 
+  // Saves the sender's new wording; the server refuses once the question is answered.
+  async function saveMyQuestion(q: AnonQuestion, text: string) {
+    if (!q.tracking_token || !requireOnline()) return
+    if (containsProfanity(text)) { showToast('❌ Please remove inappropriate language', 'error'); return }
+    const { data: saved, error } = await supabase.rpc('edit_my_anon_question', { p_token: q.tracking_token, p_question: text })
+    if (error) {
+      showToast(/inappropriate/i.test(error.message) ? '❌ Please remove inappropriate language' : '❌ Could not save your edit — try again', 'error')
+      return
+    }
+    showToast(saved ? '✅ Message updated' : 'This message was already answered', saved ? 'success' : 'info')
+    setEditing(null)
+    fetchQuestions()
+    fetchMyQuestions()
+  }
+
+  // Saves a corrected answer (admin) without notifying the asker again.
+  async function saveAnswer(id: string, answer: string) {
+    if (!requireOnline()) return
+    const { error } = await supabase.from('anonymous_questions').update({ answer }).eq('id', id)
+    if (error) { showToast('❌ Could not save the answer — try again', 'error'); return }
+    showToast('✅ Answer updated')
+    setEditing(null)
+    fetchQuestions()
+    fetchMyQuestions()
+  }
+
   // Saves an admin's answer to a question and notifies the asker.
-  async function submitReply(id: string) {
+  async function submitReply(id: string, seenQuestion: string) {
     const reply = replyText[id]
     if (!reply?.trim() || !requireOnline()) return
+    // The sender may have edited the question since this list was loaded.
+    const { data: latest } = await supabase.from('anonymous_questions').select('question').eq('id', id).maybeSingle()
+    if (latest && latest.question !== seenQuestion) {
+      showToast('The sender edited this question — check it before answering', 'info')
+      fetchQuestions()
+      return
+    }
     const { error } = await supabase.from('anonymous_questions').update({ answer: reply, answered: true }).eq('id', id)
     if (error) { showToast('❌ Could not save reply — try again', 'error'); return }
     pingAsker(id)
@@ -380,6 +418,7 @@ export default function PulseCheck({ dark }: { dark: boolean }) {
               <h3 style={{ ...pulseType.sectionLabel, color: questionsText, marginBottom: 12 }}>🔎 My Messages (this device)</h3>
               {myQuestions.map((q, i) => {
                 const isLast = i === myQuestions.length - 1
+                const isEditing = editing?.id === q.id && editing.field === 'question' && !q.answered
                 return (
                   <div key={q.id} style={{ marginBottom: isLast ? 0 : 10 }}>
                     <LiquidGlassCard dark={dark} delay={i * 60} style={{
@@ -398,6 +437,19 @@ export default function PulseCheck({ dark }: { dark: boolean }) {
                           <DateStamp value={q.created_at} color={pt.textMuted} />
                         </div>
                       </div>
+                      {isEditing && (
+                        <InlineTextEditor
+                          dark={dark} accent={QUESTIONS_ACCENT} label="Edit your message" inputStyle={inStyle}
+                          initialText={q.question} maxLength={QUESTION_MAX_LENGTH}
+                          onSave={text => saveMyQuestion(q, text)} onCancel={() => setEditing(null)}
+                        />
+                      )}
+                      {!q.answered && !isEditing && (
+                        <Button
+                          dark={dark} variant="ghost" size="xs"
+                          onClick={() => setEditing({ id: q.id, field: 'question' })} style={{ marginTop: 8 }}
+                        ><Pencil size={13} /> Edit</Button>
+                      )}
                       {q.answered && q.answer && (
                         <div dir={textDir(q.answer)} style={{
                           background: okSoft, border: `1px solid ${okBorder}`,
@@ -452,7 +504,7 @@ export default function PulseCheck({ dark }: { dark: boolean }) {
                       <div style={{ display: 'flex', gap: 8 }}>
                         <Button
                           dark={dark} variant="solid" size="md" color={dark ? '#22c55e' : pt.success} onColor="#fff"
-                          onClick={() => submitReply(q.id)} style={{ flex: 1, padding: 10, fontWeight: 700 }}
+                          onClick={() => submitReply(q.id, q.question)} style={{ flex: 1, padding: 10, fontWeight: 700 }}
                         ><CheckCircleIcon color="#fff" size={14} /> Answer</Button>
                         <Button
                           dark={dark} variant="tinted" size="md" color={pt.danger}
@@ -488,20 +540,34 @@ export default function PulseCheck({ dark }: { dark: boolean }) {
                     <div style={{ marginBottom: 12 }}>
                       <DateStamp value={q.created_at} color={pt.textMuted} />
                     </div>
-                    <div dir={textDir(q.answer || '')} style={{
-                      background: okSoft, border: `1px solid ${okBorder}`,
-                      borderRadius: 12, padding: '12px 16px'
-                    }}>
-                      <div style={{ color: okColor, fontSize: 12, fontWeight: 700, marginBottom: 4, display: 'flex', alignItems: 'center', gap: 5 }}>
-                        <LightbulbIcon color={okColor} size={12} /> Answer
+                    {isAdmin && editing?.id === q.id && editing.field === 'answer' ? (
+                      <InlineTextEditor
+                        dark={dark} accent={QUESTIONS_ACCENT} label="Edit the answer" inputStyle={inStyle}
+                        initialText={q.answer || ''}
+                        onSave={text => saveAnswer(q.id, text)} onCancel={() => setEditing(null)}
+                      />
+                    ) : (
+                      <div dir={textDir(q.answer || '')} style={{
+                        background: okSoft, border: `1px solid ${okBorder}`,
+                        borderRadius: 12, padding: '12px 16px'
+                      }}>
+                        <div style={{ color: okColor, fontSize: 12, fontWeight: 700, marginBottom: 4, display: 'flex', alignItems: 'center', gap: 5 }}>
+                          <LightbulbIcon color={okColor} size={12} /> Answer
+                        </div>
+                        <AutoDirText text={q.answer || ''} style={{ color: pt.textPrimary, fontSize: 14 }} />
                       </div>
-                      <AutoDirText text={q.answer || ''} style={{ color: pt.textPrimary, fontSize: 14 }} />
-                    </div>
+                    )}
                     {isAdmin && (
-                      <Button
-                        dark={dark} variant="tinted" size="xs" color={pt.danger}
-                        onClick={() => setConfirmDeleteId(q.id)} style={{ marginTop: 8 }}
-                      ><TrashIcon color={pt.danger} size={13} /> Delete</Button>
+                      <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+                        <Button
+                          dark={dark} variant="ghost" size="xs"
+                          onClick={() => setEditing({ id: q.id, field: 'answer' })}
+                        ><Pencil size={13} /> Edit answer</Button>
+                        <Button
+                          dark={dark} variant="tinted" size="xs" color={pt.danger}
+                          onClick={() => setConfirmDeleteId(q.id)}
+                        ><TrashIcon color={pt.danger} size={13} /> Delete</Button>
+                      </div>
                     )}
                   </LiquidGlassCard>
                 </div>

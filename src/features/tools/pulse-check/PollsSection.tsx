@@ -3,9 +3,7 @@ import { supabase } from '@/core/supabase'
 import { useAuth } from '@/core/contexts'
 import { getPulseTheme, pulseFonts, pulseType } from '@/shared/theme/premiumTheme'
 import { adaptColor } from '@/shared/theme/adaptColor'
-import { glassInput } from '@/shared/ui/glass/PulseUI'
 import LiquidGlassCard from '@/shared/ui/glass/liquid-glass-card'
-import PulseSwitch from '@/shared/ui/controls/pulse-switch'
 import Button from '@/shared/ui/controls/Button'
 import EmptyState from '@/shared/ui/feedback/EmptyState'
 import OfflineNote from '@/shared/ui/feedback/OfflineNote'
@@ -18,10 +16,12 @@ import DateStamp from '@/shared/ui/display/DateStamp'
 import { useToast } from '@/shared/ui/feedback/ToastProvider'
 import { networkFirst, cachedSnapshot } from '@/core/dataCache'
 import { getGuestToken } from '@/features/tools/pulse-check/pollIdentity'
+import PollForm, { type PollFormValues } from '@/features/tools/pulse-check/PollForm'
 import { wrapText } from '@/shared/utils/textStyles'
 import { isArabicText, textDir, ARABIC_FONT } from '@/shared/utils/bidi'
 import { PlusIcon, TrashIcon, CheckCircleIcon, ClockIcon, EmptyBoxIcon } from '@/shared/icons/tool-icons'
 import { glassRowTint } from '@/shared/theme/liquidGlass'
+import { Pencil } from 'lucide-react'
 
 interface PollOption {
   id: string
@@ -42,11 +42,6 @@ interface Poll {
   options: PollOption[]
 }
 
-interface OptionDraft {
-  id: string
-  value: string
-}
-
 interface PollsSectionProps {
   dark: boolean
   accent: string
@@ -54,12 +49,6 @@ interface PollsSectionProps {
 }
 
 const REFRESH_MS = 15000
-const MIN_OPTIONS = 2
-const MAX_OPTIONS = 6
-const INPUT_FONT_SIZE = 16
-
-// Creates an empty option field for the new-poll form.
-const newOption = (): OptionDraft => ({ id: crypto.randomUUID(), value: '' })
 
 // Short readable closing time such as "Oct 22, 02:30 PM".
 const closesLabel = (iso: string) =>
@@ -68,7 +57,7 @@ const closesLabel = (iso: string) =>
 // Loads the polls with this device's votes.
 const fetchPollsRpc = () => supabase.rpc('get_polls', { p_guest_token: getGuestToken() })
 
-// Polls list: students vote anonymously, admins create, close and delete polls.
+// Polls list: students vote anonymously, admins create, edit, close and delete polls.
 export default function PollsSection({ dark, accent, isAdmin }: PollsSectionProps) {
   const { user } = useAuth() as { user: { id: string } | null }
   const pt = getPulseTheme(dark)
@@ -85,11 +74,8 @@ export default function PollsSection({ dark, accent, isAdmin }: PollsSectionProp
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
 
   const [formOpen, setFormOpen] = useState(false)
-  const [title, setTitle] = useState('')
-  const [options, setOptions] = useState<OptionDraft[]>(() => [newOption(), newOption()])
-  const [closesAt, setClosesAt] = useState('')
-  const [allowMultiple, setAllowMultiple] = useState(false)
-  const [creating, setCreating] = useState(false)
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
 
   // Loads the polls (saved copy first, then fresh).
   async function openPolls(isIgnored: () => boolean = () => false) {
@@ -168,34 +154,38 @@ export default function PollsSection({ dark, accent, isAdmin }: PollsSectionProp
     saveVotes(poll, next, next.length === 0 ? 'Vote removed' : has ? 'Choice removed' : '✅ Vote saved')
   }
 
-  // Clears the new-poll form and closes it.
-  function resetForm() {
-    setTitle('')
-    setOptions([newOption(), newOption()])
-    setClosesAt('')
-    setAllowMultiple(false)
-    setFormOpen(false)
-  }
-
   // Creates a poll from the form (admin).
-  async function createPoll() {
-    if (creating || !requireOnline()) return
-    const labels = options.map(o => o.value.trim()).filter(Boolean)
-    if (!title.trim()) return showToast('❌ Add a question for the poll', 'error')
-    if (labels.length < MIN_OPTIONS) return showToast(`❌ Add at least ${MIN_OPTIONS} options`, 'error')
-    if (closesAt && new Date(closesAt).getTime() <= Date.now()) return showToast('❌ The closing time must be in the future', 'error')
-
-    setCreating(true)
+  async function createPoll(values: PollFormValues) {
+    if (saving || !requireOnline()) return
+    setSaving(true)
     const { error } = await supabase.rpc('admin_create_poll', {
-      p_title: title.trim(),
-      p_options: labels,
-      p_closes_at: closesAt ? new Date(closesAt).toISOString() : null,
-      p_allow_multiple: allowMultiple,
+      p_title: values.title,
+      p_options: values.options.map(o => o.label),
+      p_closes_at: values.closesAt,
+      p_allow_multiple: values.allowMultiple,
     })
-    setCreating(false)
+    setSaving(false)
     if (error) return showToast('❌ ' + error.message, 'error')
     showToast('✅ Poll created')
-    resetForm()
+    setFormOpen(false)
+    refreshPolls()
+  }
+
+  // Saves the changes to an existing poll (admin).
+  async function updatePoll(id: string, values: PollFormValues) {
+    if (saving || !requireOnline()) return
+    setSaving(true)
+    const { error } = await supabase.rpc('admin_update_poll', {
+      p_poll_id: id,
+      p_title: values.title,
+      p_options: values.options,
+      p_closes_at: values.closesAt,
+      p_allow_multiple: values.allowMultiple,
+    })
+    setSaving(false)
+    if (error) return showToast('❌ ' + error.message, 'error')
+    showToast('✅ Poll updated')
+    setEditingId(null)
     refreshPolls()
   }
 
@@ -217,9 +207,6 @@ export default function PollsSection({ dark, accent, isAdmin }: PollsSectionProp
     refreshPolls()
   }
 
-  const inStyle = { ...glassInput(pt, dark), padding: '12px 18px', marginBottom: 0, fontSize: INPUT_FONT_SIZE }
-  // Switches to the Arabic font when the text is Arabic.
-  const arabicFont = (text: string) => (isArabicText(text) ? { fontFamily: ARABIC_FONT } : {})
   // Padding of the small admin action buttons (a little tighter than the default small size).
   const compactPad = { padding: '6px 14px' }
 
@@ -239,62 +226,7 @@ export default function PollsSection({ dark, accent, isAdmin }: PollsSectionProp
               <PlusIcon color={accentText} size={12} /> New poll
             </Button>
           ) : (
-            <LiquidGlassCard dark={dark} delay={0} style={{ padding: '20px 22px' }}>
-              <h3 style={{ ...pulseType.sectionLabel, color: accentText, marginBottom: 14 }}>New poll</h3>
-              <input
-                dir="auto" placeholder="What do you want to ask?" value={title} maxLength={200}
-                onChange={e => setTitle(e.target.value)} style={{ ...inStyle, ...arabicFont(title), marginBottom: 10 }}
-              />
-              {options.map((o, i) => (
-                <div key={o.id} style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
-                  <input
-                    dir="auto" placeholder={`Option ${i + 1}`} value={o.value} maxLength={120}
-                    onChange={e => setOptions(prev => prev.map(x => x.id === o.id ? { ...x, value: e.target.value } : x))}
-                    style={{ ...inStyle, ...arabicFont(o.value), flex: 1, minWidth: 0 }}
-                  />
-                  {options.length > MIN_OPTIONS && (
-                    <Button
-                      dark={dark} variant="outline" size="sm" color={pt.danger}
-                      onClick={() => setOptions(prev => prev.filter(x => x.id !== o.id))}
-                      aria-label={`Remove option ${i + 1}`} style={compactPad}
-                    ><TrashIcon color={pt.danger} size={13} /></Button>
-                  )}
-                </div>
-              ))}
-              {options.length < MAX_OPTIONS && (
-                <Button
-                  dark={dark} variant="ghost" size="sm"
-                  onClick={() => setOptions(prev => [...prev, newOption()])}
-                  style={{ ...compactPad, marginBottom: 14 }}
-                >
-                  <PlusIcon color={pt.sub} size={11} /> Add option
-                </Button>
-              )}
-
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 14 }}>
-                <div style={{ minWidth: 0 }}>
-                  <div style={{ ...pulseType.cardTitle, fontSize: 13, color: pt.textPrimary }}>Allow multiple choices</div>
-                  <div style={{ ...pulseType.small, color: pt.textMuted, marginTop: 2 }}>Students can pick more than one option</div>
-                </div>
-                <PulseSwitch
-                  on={allowMultiple} onClick={() => setAllowMultiple(v => !v)} dark={dark}
-                  ariaLabel={allowMultiple ? 'Turn off multiple choices' : 'Turn on multiple choices'}
-                />
-              </div>
-
-              <label style={{ ...pulseType.small, color: pt.textMuted, display: 'block', marginBottom: 6 }}>Closes at (optional)</label>
-              <input type="datetime-local" value={closesAt} onChange={e => setClosesAt(e.target.value)} style={{ ...inStyle, marginBottom: 16 }} />
-              <div style={{ display: 'flex', gap: 8 }}>
-                <Button
-                  dark={dark} variant="ghost" size="sm" onClick={resetForm} disabled={creating}
-                  style={{ flex: 1, padding: '11px' }}
-                >Cancel</Button>
-                <Button
-                  dark={dark} variant="solid" size="md" color={accent} onClick={createPoll} disabled={creating}
-                  style={{ flex: 2, padding: '11px', fontWeight: 700 }}
-                >{creating ? 'Creating...' : 'Create poll'}</Button>
-              </div>
-            </LiquidGlassCard>
+            <PollForm dark={dark} accent={accent} busy={saving} onSubmit={createPoll} onCancel={() => setFormOpen(false)} />
           )}
         </div>
       )}
@@ -316,6 +248,25 @@ export default function PollsSection({ dark, accent, isAdmin }: PollsSectionProp
           !poll.closed && poll.allow_multiple ? 'you can pick more than one, tap a choice again to remove it' : null,
           !poll.closed && !poll.allow_multiple && mine.length > 0 ? 'tap another option to change your vote, or tap yours again to remove it' : null,
         ].filter(Boolean)
+
+        // The poll being edited shows the form in place of its card.
+        if (isAdmin && editingId === poll.id) {
+          return (
+            <div key={poll.id} style={{ marginBottom: i === polls.length - 1 ? 0 : 14 }}>
+              <PollForm
+                dark={dark} accent={accent} busy={saving}
+                initial={{
+                  title: poll.title,
+                  options: poll.options.map(o => ({ id: o.id, label: o.label })),
+                  closesAt: poll.closes_at,
+                  allowMultiple: poll.allow_multiple,
+                }}
+                onSubmit={values => updatePoll(poll.id, values)}
+                onCancel={() => setEditingId(null)}
+              />
+            </div>
+          )
+        }
 
         return (
           <div key={poll.id} style={{ marginBottom: i === polls.length - 1 ? 0 : 14 }}>
@@ -387,6 +338,9 @@ export default function PollsSection({ dark, accent, isAdmin }: PollsSectionProp
 
               {isAdmin && (
                 <div style={{ display: 'flex', gap: 8, marginTop: 14, flexWrap: 'wrap' }}>
+                  <Button dark={dark} variant="ghost" size="sm" onClick={() => setEditingId(poll.id)} style={compactPad}>
+                    <Pencil size={12} /> Edit
+                  </Button>
                   <Button dark={dark} variant="ghost" size="sm" onClick={() => toggleClosed(poll)} style={compactPad}>
                     {poll.closed ? 'Reopen' : 'Close poll'}
                   </Button>

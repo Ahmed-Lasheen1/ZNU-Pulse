@@ -11,7 +11,8 @@ import { useNavigate, useLocation } from 'react-router-dom'
 export function useGoBack(fallbackPath: string = '/') {
   const navigate = useNavigate()
   const location = useLocation()
-  const canGoBack = location.key !== 'default'
+  // Rewriting the first entry (a tab or module switch) changes its key, so the router's history index is checked too.
+  const canGoBack = location.key !== 'default' && window.history.state?.idx !== 0
 
   return function goBack() {
     if (canGoBack) navigate(-1)
