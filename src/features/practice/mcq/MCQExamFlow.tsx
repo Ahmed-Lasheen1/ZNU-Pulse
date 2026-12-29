@@ -124,8 +124,8 @@ export default function MCQExamFlow({
   const showCurrentSubjectTag = showsSubjectTags && !!currentSubject
   const showCurrentLessonTag = !lessonFilter && !!currentLesson
 
-  // The Exit button, header links and menu items all ask first while an unsubmitted exam has answers.
-  useLeaveGuard(!submitted && answeredCount > 0, leave => setPendingLeave(() => leave))
+  // The Exit button, header links and menu items all ask first until the exam is submitted.
+  useLeaveGuard(!submitted && total > 0, leave => setPendingLeave(() => leave))
 
   // Leaves the exam from the Exit button.
   function requestExit() {

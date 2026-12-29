@@ -89,8 +89,8 @@ export default function FlashcardStudy({ dark, accent, title, queue: initialQueu
   // Accent as an icon color on the end-screen card, adjusted for the current mode.
   const accentText = adaptColor(accent, dark)
 
-  // The Exit button, header links and menu items all ask first once a session is under way.
-  useLeaveGuard(!finished && (answered > 0 || round > 0), leave => setPendingLeave(() => leave))
+  // The Exit button, header links and menu items all ask first until the session is finished.
+  useLeaveGuard(!finished, leave => setPendingLeave(() => leave))
 
   // Leaves the session from the Exit button.
   function requestExit() {
