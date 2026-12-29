@@ -166,6 +166,7 @@ function NavSearch({ pt, tabIndex, onSubmit }: NavSearchProps) {
         {...press.handlers}
         className="nav-search-input"
         value={value}
+        // Keeps the typed query.
         onChange={e => setValue(e.target.value)}
         onKeyDown={handleKeyDown}
         placeholder="Search..."
@@ -279,6 +280,7 @@ export default function NavMenu({ dark, toggleTheme, align = 'left' }: NavMenuPr
   const pills: ReactNode[] = [
     user ? (
       <NavPillButton
+        // Opens the profile page.
         pt={pt} tabIndex={tabIndex} onClick={() => goTo('/profile')}
         style={{ ...pillStyle(pt), flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'center', gap: 2, cursor: 'pointer', lineHeight: 1.15 }}
       >
@@ -295,6 +297,7 @@ export default function NavMenu({ dark, toggleTheme, align = 'left' }: NavMenuPr
       </NavPillButton>
     ) : (
       <NavPillButton
+        // Opens the sign-in page.
         pt={pt} tabIndex={tabIndex} onClick={() => goTo('/auth')}
         style={{
           ...pillStyle(pt), cursor: 'pointer',
@@ -311,6 +314,7 @@ export default function NavMenu({ dark, toggleTheme, align = 'left' }: NavMenuPr
       const iconColor = pt[item.accent] || pt.text
       return (
         <NavPillButton
+          // Opens the item's page.
           key={item.href} pt={pt} tabIndex={tabIndex} onClick={() => goTo(item.href)}
           style={{ ...pillStyle(pt), cursor: 'pointer', fontWeight: item.href === '/' ? 800 : 600 }}
         >
@@ -330,6 +334,7 @@ export default function NavMenu({ dark, toggleTheme, align = 'left' }: NavMenuPr
 
     ...(user ? [(
       <NavPillButton
+        // Asks for confirmation before signing out.
         key="sign-out" pt={pt} tabIndex={tabIndex} onClick={() => setShowSignOutConfirm(true)}
         style={{ ...pillStyle(pt), justifyContent: 'center', cursor: 'pointer', color: pt.danger, fontWeight: 700 }}
       >
@@ -480,7 +485,6 @@ export default function NavMenu({ dark, toggleTheme, align = 'left' }: NavMenuPr
         .nav-search-input::placeholder { color: var(--nav-placeholder); opacity: 1; }
         .nav-search-input::-webkit-search-decoration,
         .nav-search-input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; display: none; }
-        .nav-search-input:focus-visible { box-shadow: 0 0 0 2px #38bdf8; }
 
         @media (prefers-reduced-motion: reduce) {
           .nav-node, .nav-panel[data-open="true"] .nav-node,
@@ -514,6 +518,7 @@ export default function NavMenu({ dark, toggleTheme, align = 'left' }: NavMenuPr
         message="You'll need to sign in again to see your progress and points."
         confirmLabel="Sign Out"
         confirmColor={pt.danger}
+        // Dismisses the sign-out confirmation.
         onCancel={() => setShowSignOutConfirm(false)}
         // Closes the dialog, then signs out.
         onConfirm={async () => {
@@ -530,6 +535,7 @@ export default function NavMenu({ dark, toggleTheme, align = 'left' }: NavMenuPr
         <button
           ref={triggerButtonRef}
           {...togglePress.handlers}
+          // Opens or closes the menu.
           onClick={() => setOpen(o => !o)}
           className={pressClassName('pill')}
           data-pressed={togglePress.pressed}

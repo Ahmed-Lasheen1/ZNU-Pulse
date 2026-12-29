@@ -142,6 +142,7 @@ export default function TopBar({ dark, toggleTheme, centred, shown, swapSeconds 
               dark={dark}
               items={navItems.map(({ label, href, Icon, accent }) => ({ value: href, label, Icon, color: pt[accent] }))}
               active={current}
+              // Navigates only when a different destination is picked.
               onSelect={href => { if (href && href !== current) navigate(href) }}
               style={{ marginBottom: 0 }}
               blur={NAV_BLUR}
@@ -206,7 +207,7 @@ export default function TopBar({ dark, toggleTheme, centred, shown, swapSeconds 
                 onBlur={() => { if (!query) setSearching(false) }}
                 initial={{ opacity: 0, x: -8 }}
                 animate={{ opacity: 1, x: 0 }}
-                style={{ flex: 1, minWidth: 0, margin: 0, padding: '0 10px 0 6px', border: 'none', background: 'transparent', color: pt.text, font: 'inherit', fontSize: 14 }}
+                style={{ flex: 1, minWidth: 0, margin: 0, padding: '0 10px 0 6px', border: 'none', background: 'transparent', color: pt.text, font: 'inherit', fontSize: 16 }}
               />
             )}
         </form>
@@ -218,6 +219,7 @@ export default function TopBar({ dark, toggleTheme, centred, shown, swapSeconds 
 
         <motion.div {...behindSearch} style={{ pointerEvents: searching ? 'none' : 'auto' }}>
             {user ? (
+              // Opens the signed-in student's profile.
               <BarButton {...colors} dark={dark} label="Profile" onClick={() => navigate('/profile')} style={{ color: pt.text, height: HEIGHT, padding: '0 16px' }}>
                 <UserIcon color={pt.text} size={14} />
                 <span style={{ maxWidth: 90, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Dr. {profile?.name || '...'}</span>
@@ -225,6 +227,7 @@ export default function TopBar({ dark, toggleTheme, centred, shown, swapSeconds 
                 <span style={{ color: pt.amber }}>{points.toLocaleString()}</span>
               </BarButton>
             ) : (
+              // Opens the sign-in page.
               <BarButton {...colors} dark={dark} label="Sign In" onClick={() => navigate('/auth')} style={{ color: pt.text, height: HEIGHT, padding: '0 18px' }}>Sign In →</BarButton>
             )}
           </motion.div>

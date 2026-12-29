@@ -73,8 +73,15 @@ input, textarea, select {
   margin-top: 8px;
 }
 
-/* Keyboard focus ring of form fields and switches. The menu search draws its own. */
-input:not(.nav-search-input):focus-visible, textarea:focus-visible, select:focus-visible, button[role='switch']:focus-visible {
+/* Typing fields draw no focus ring: the blinking caret marks the focused field, and a ring inside a glass pill looks like a second box.
+   The outline is transparent rather than removed, so it still shows in forced-colors (high contrast) mode. */
+textarea:focus, input:not([type='checkbox'], [type='radio'], [type='color'], [type='file'], [type='range']):focus {
+  outline: 2px solid transparent;
+}
+
+/* Keyboard focus ring of the controls that have no caret. */
+input[type='checkbox']:focus-visible, input[type='radio']:focus-visible, input[type='color']:focus-visible,
+input[type='file']:focus-visible, input[type='range']:focus-visible, select:focus-visible, button[role='switch']:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }

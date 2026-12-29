@@ -11,11 +11,13 @@ interface IconPickerProps {
   pt: PulseTheme
 }
 
+// Sets an icon from typed emoji or a searchable grid of medical icons.
 export default function IconPicker({ value, onChange, inStyle, pt }: IconPickerProps) {
   const [query, setQuery] = useState('')
   const selectedKey = value && value.startsWith('icon:') ? value.slice(5) : null
   const term = query.toLowerCase()
 
+  // Icons whose label or key matches the search.
   const entries = Object.entries(MEDICAL_ICONS).filter(([key, { label }]) =>
     !term || label.toLowerCase().includes(term) || key.includes(term)
   )
@@ -27,8 +29,9 @@ export default function IconPicker({ value, onChange, inStyle, pt }: IconPickerP
         <input
           placeholder="Emoji, or pick below"
           value={value}
+          // Stores the typed emoji.
           onChange={e => onChange(e.target.value)}
-          style={{ ...inStyle, marginBottom: 0 }}
+          style={{ ...inStyle, marginTop: 0, marginBottom: 0 }}
         />
         <div style={{ position: 'relative' }}>
           <span style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }}>
@@ -37,8 +40,9 @@ export default function IconPicker({ value, onChange, inStyle, pt }: IconPickerP
           <input
             placeholder="Search icons..."
             value={query}
+            // Filters the grid as the search is typed.
             onChange={e => setQuery(e.target.value)}
-            style={{ ...inStyle, marginBottom: 0, paddingLeft: 32 }}
+            style={{ ...inStyle, marginTop: 0, marginBottom: 0, paddingLeft: 32 }}
           />
         </div>
       </div>
@@ -54,6 +58,7 @@ export default function IconPicker({ value, onChange, inStyle, pt }: IconPickerP
               key={key}
               type="button"
               title={label}
+              // Selects this icon.
               onClick={() => onChange(`icon:${key}`)}
               style={{
                 display: 'flex', alignItems: 'center', justifyContent: 'center',

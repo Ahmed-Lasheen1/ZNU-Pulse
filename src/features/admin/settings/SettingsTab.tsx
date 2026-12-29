@@ -206,7 +206,9 @@ export default function SettingsTab({ dark }: SettingsTabProps) {
           saving={broadcastSending}
           onSave={requestBroadcast}
         >
+          {/* Keeps the typed broadcast title. */}
           <input dir="auto" placeholder="Title (e.g. New questions added!)" value={broadcastTitle} onChange={e => setBroadcastTitle(e.target.value)} style={inStyle} />
+          {/* Keeps the typed broadcast message. */}
           <textarea dir="auto" placeholder="Message" value={broadcastBody} onChange={e => setBroadcastBody(e.target.value)} style={{ ...inStyle, minHeight: 70, resize: 'vertical', flex: 1 }} />
         </AdminFormCard>
 
@@ -225,11 +227,12 @@ export default function SettingsTab({ dark }: SettingsTabProps) {
                 dir="auto"
                 placeholder="e.g. Pharma exam next week, study well!"
                 value={announcement}
+                // Keeps the typed announcement.
                 onChange={e => setAnnouncement(e.target.value)}
                 style={{
                   display: 'block', width: '100%', height: '100%', minHeight: 102, padding: 0,
                   border: 'none', background: 'transparent',
-                  ...pulseType.bodyEmphasis, fontSize: 13, color: pt.textPrimary,
+                  ...pulseType.bodyEmphasis, fontSize: 16, color: pt.textPrimary,
                   lineHeight: 1.5, textAlign: 'left', fontFamily: 'inherit',
                   whiteSpace: 'pre-line', wordBreak: 'break-word',
                   resize: 'vertical', boxSizing: 'border-box'
@@ -275,6 +278,7 @@ export default function SettingsTab({ dark }: SettingsTabProps) {
                   placeholder="e.g. S4"
                   value={nextName}
                   maxLength={SEMESTER_NAME_MAX_LENGTH}
+                  // Keeps the typed semester name.
                   onChange={e => setNextName(e.target.value)}
                   style={inStyle}
                 />
@@ -318,6 +322,7 @@ export default function SettingsTab({ dark }: SettingsTabProps) {
         onSave={saveDriveUrl}
       >
         <label style={fieldLabel(pt)}>Drive URL</label>
+        {/* Keeps the typed Drive link. */}
         <input placeholder="https://drive.google.com/..." value={driveUrl} onChange={e => setDriveUrl(e.target.value)} style={{ ...inStyle, marginBottom: 16 }} />
       </AdminFormCard>
 
@@ -328,6 +333,7 @@ export default function SettingsTab({ dark }: SettingsTabProps) {
         message={`Send "${broadcastTitle.trim()}" to every device with notifications enabled right now? This can't be undone once it's sent.`}
         confirmLabel="Send"
         confirmColor={pt.cobalt}
+        // Dismisses the broadcast confirmation.
         onCancel={() => setConfirmBroadcastOpen(false)}
         onConfirm={sendBroadcast}
       />
@@ -339,6 +345,7 @@ export default function SettingsTab({ dark }: SettingsTabProps) {
         message={`Save the ${semester?.semester_name ?? ''} standings (${plural(semester?.scorers ?? 0, 'student')}), reset everyone's semester points to 0 and start ${nextName.trim()}? Lifetime points are not affected.`}
         confirmLabel="Start semester"
         confirmColor={pt.cobalt}
+        // Dismisses the semester confirmation.
         onCancel={() => setConfirmSemesterOpen(false)}
         onConfirm={confirmSemesterStart}
       />

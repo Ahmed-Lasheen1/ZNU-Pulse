@@ -36,9 +36,10 @@ export default function SearchInput({
         aria-label={ariaLabel ?? placeholder}
         placeholder={placeholder}
         value={value}
+        // Reports the typed text to the owner.
         onChange={e => onChange(e.target.value)}
         onKeyDown={onKeyDown}
-        style={{ ...glassInput(pt, dark), marginBottom: 0, paddingLeft: 34, ...style }}
+        style={{ ...glassInput(pt, dark), marginTop: 0, marginBottom: 0, paddingLeft: 34, ...style }}
       />
     </div>
   )
