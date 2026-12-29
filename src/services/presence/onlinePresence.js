@@ -5,6 +5,7 @@ const CHANNEL_NAME = 'znu-online-presence'
 let channel = null
 let syncListeners = []
 // Resolves once the previous channel is fully removed, so a new channel never reuses a closing one.
+/** @type {Promise<unknown>} */
 let pendingRemoval = Promise.resolve()
 
 // Creates the presence channel; only a listening channel is sent the other tabs' presence updates.

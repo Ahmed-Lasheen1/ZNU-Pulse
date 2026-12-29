@@ -8,6 +8,7 @@ import OfflineNote from '@/shared/ui/feedback/OfflineNote'
 import EmptyState from '@/shared/ui/feedback/EmptyState'
 import DialogShell from '@/shared/ui/feedback/DialogShell'
 import Button from '@/shared/ui/controls/Button'
+import Badge from '@/shared/ui/display/Badge'
 import { StageTabRow } from '@/shared/ui/controls/TabRow'
 import ActionCard, { CardScope } from '@/shared/ui/layout/ActionCard'
 import SubjectDeck, { DeckRow, DeckAction } from '@/shared/ui/layout/SubjectDeck'
@@ -20,7 +21,7 @@ import { BookIcon, PauseIcon, PlayIcon, EmptyBoxIcon, GraduationCapIcon } from '
 import { useWeakSpots } from '@/features/practice/mcq/useWeakSpots'
 import SimulatorCard from '@/features/practice/SimulatorCard'
 import { MCQ_ACCENT } from '@/shared/theme/accents'
-import { ON_ACCENT, RADIUS } from '@/shared/theme/tokens'
+import { ON_ACCENT } from '@/shared/theme/tokens'
 import { stagesOf, stageLessonTitle } from '@/services/content/lessonStages'
 import { useLessonStages } from '@/services/content/useLessonStages'
 import { simulatorPool, simulatorTotal, QUIZ_MAX_QUESTIONS } from '@/services/exam/stageSimulator'
@@ -364,10 +365,7 @@ export default function MCQBrowse({
                     {subject.name} · {plural(stat.answered, 'answer')}
                   </div>
                 </div>
-                <span style={{
-                  flexShrink: 0, fontWeight: 800, fontSize: 13, color: accuracyColor(stat.accuracy, pt),
-                  background: `${accuracyColor(stat.accuracy, pt)}22`, borderRadius: RADIUS.pill, padding: '3px 11px'
-                }}>{stat.accuracy}%</span>
+                <Badge color={accuracyColor(stat.accuracy, pt)}>{stat.accuracy}%</Badge>
                 <Button dark={dark} variant="solid" size="sm" color={MCQ_ACCENT} onClick={() => onStartQuiz('practice', null, lesson.id)} style={{ flexShrink: 0 }}>
                   Practice
                 </Button>

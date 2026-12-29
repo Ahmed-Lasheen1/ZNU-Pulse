@@ -31,6 +31,7 @@ export function invalidateLessonStagesCache() {
 
 // All stages an item belongs to. Items use their own stage tags (none means "general");
 // lessons and older saved copies of items without tags use the lesson's stages instead.
+/** @param {any} item @param {Record<string, string[]>} map @returns {string[]} */
 export function stagesOf(item, map) {
   if (Array.isArray(item.stages)) return item.stages.length > 0 ? item.stages : ['general']
   const viaLesson = item.lesson_id ? map[item.lesson_id] : null

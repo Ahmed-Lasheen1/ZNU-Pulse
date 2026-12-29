@@ -14,6 +14,7 @@ async function rows(makeQuery) {
 }
 
 // Calls the GitHub contents API for one JSON file in the content folder of the GitHub Pages repo.
+/** @param {string} name @param {{ accept?: string, query?: string, method?: string, body?: string }} [options] */
 function github(name, { accept = 'application/vnd.github+json', query = '', ...options } = {}) {
   return fetch(`https://api.github.com/repos/${OWNER}/${REPO}/contents/content/${name}.json${query}`, {
     ...options,

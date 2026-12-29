@@ -20,7 +20,7 @@ const LOADING_NOTICE_DELAY_MS = 400
  */
 export default function SummaryOverlay({ dark, onBack, url, title, fileType }) {
   const frameRef = useRef(null)
-  const [page, setPage] = useState({ status: 'loading' })
+  const [page, setPage] = useState(/** @type {{ status: string, doc?: string }} */ ({ status: 'loading' }))
   const [showLoading, setShowLoading] = useState(false)
 
   useEffect(() => {
@@ -33,6 +33,7 @@ export default function SummaryOverlay({ dark, onBack, url, title, fileType }) {
     let ignore = false
     setPage({ status: 'loading' })
 
+    // Shows the saved copy with its notes, falling back to the live page.
     async function open() {
       const html = await openSummary(url)
       if (ignore) return
@@ -63,6 +64,7 @@ export default function SummaryOverlay({ dark, onBack, url, title, fileType }) {
   // Stores the notes and settings the summary page reports from its sandboxed frame.
   useEffect(() => {
     if (!saved) return
+    // Saves or removes the note the summary frame reports.
     function onMessage(event) {
       const frame = frameRef.current
       const data = event.data

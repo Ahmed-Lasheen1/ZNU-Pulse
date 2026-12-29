@@ -11,7 +11,7 @@ import { BellIcon } from '@/shared/icons/tool-icons'
 // Switch that turns push notifications on or off for this device.
 export default function NotificationToggle({ dark, switchSize = 1 }: { dark: boolean; switchSize?: number }) {
   const pt = getPulseTheme(dark)
-  const showToast = useToast() as (message: string, type?: 'success' | 'error' | 'info') => void
+  const showToast = useToast()
   const { supported, permission, enabled, checked, refresh } = useNotificationStatus()
   const [busy, setBusy] = useState(false)
 
@@ -42,7 +42,7 @@ export default function NotificationToggle({ dark, switchSize = 1 }: { dark: boo
       return
     }
 
-    let perm: NotificationPermission = permission
+    let perm: NotificationPermission = permission ?? Notification.permission
     if (perm === 'default') perm = await Notification.requestPermission()
 
     if (perm !== 'granted') {

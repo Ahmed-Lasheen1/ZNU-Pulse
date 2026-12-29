@@ -14,6 +14,7 @@ export function storageRemove(key) {
 }
 
 // Reads a JSON value; returns the fallback when the key is missing, unreadable or malformed.
+/** @param {string} key @param {any} [fallback] @returns {any} */
 export function storageGetJson(key, fallback = null) {
   try {
     const raw = storageGet(key)

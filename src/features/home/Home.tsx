@@ -530,12 +530,9 @@ export default function Home({ dark }: { dark: boolean }) {
                         {weeklySummary ? 'Accuracy this week' : 'No questions logged this week'}
                       </div>
                       {weeklyFeedback && (
-                        <div style={{
-                          display: 'inline-block', marginTop: 6,
-                          background: `${weeklyFeedback.color}18`, border: `1px solid ${weeklyFeedback.color}40`,
-                          color: weeklyFeedback.color, borderRadius: RADIUS.pill, padding: '2px 10px',
-                          fontSize: 11, fontWeight: 700
-                        }}>{weeklyFeedback.label}</div>
+                        <div style={{ marginTop: 6 }}>
+                          <Badge color={weeklyFeedback.color} variant="outline" size="sm">{weeklyFeedback.label}</Badge>
+                        </div>
                       )}
                     </div>
                     <div>

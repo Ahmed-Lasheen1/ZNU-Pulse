@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '@/core/supabase'
 import { useAuth, useModules } from '@/core/contexts'
 import { getPulseTheme, pulseType, ON_BACKGROUND } from '@/shared/theme/premiumTheme'
@@ -35,7 +35,7 @@ import { MCQ_ACCENT } from '@/shared/theme/accents'
 import { SECTION_GAP } from '@/shared/theme/layout'
 import { ON_ACCENT, RADIUS } from '@/shared/theme/tokens'
 import PillTabs from '@/shared/ui/controls/PillTabs'
-import type { CSSProperties } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 
 const ITEM_GAP = 16
 
@@ -131,12 +131,27 @@ function RetryOneButton({ dark, onClick, style }: { dark: boolean; onClick: () =
   )
 }
 
+// Card frame of one reviewed question: optional tag row, question text, then the caller's answers and actions.
+function ReviewCard({ dark, delay, tags, question, children }: {
+  dark: boolean; delay: number; tags?: ReactNode; question: string; children: ReactNode
+}) {
+  return (
+    <LiquidGlassCard dark={dark} delay={delay} style={{ padding: '20px 22px' }}>
+      {tags && <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10, flexWrap: 'wrap' }}>{tags}</div>}
+      <div style={{ marginBottom: 12 }}>
+        <AutoDirText text={question} style={{ ...pulseType.cardTitle, color: getPulseTheme(dark).textPrimary, ...wrapText }} />
+      </div>
+      {children}
+    </LiquidGlassCard>
+  )
+}
+
 // Review page: exam history with per-question details, and flagged questions to retry.
 export default function Review({ dark }: { dark: boolean }) {
   const { user } = useAuth() as { user: { id: string } | null }
   const { modules } = useModules() as { modules: ReviewModule[] }
   const navigate = useNavigate()
-  const showToast = useToast() as (message: string, type?: 'success' | 'error' | 'info') => void
+  const showToast = useToast()
   const pt = getPulseTheme(dark)
   const online = useOnlineStatus()
 
@@ -357,7 +372,7 @@ export default function Review({ dark }: { dark: boolean }) {
       {!user && (
         <InfoNotice dark={dark} marginBottom={SECTION_GAP}>
           This list is saved on this device only.{' '}
-          <span style={{ cursor: 'pointer', textDecoration: 'underline' }} onClick={() => navigate('/auth')}>Sign in</span>{' '}
+          <Link to="/auth" style={{ color: 'inherit', textDecoration: 'underline' }}>Sign in</Link>{' '}
           to keep it across devices.
         </InfoNotice>
       )}
@@ -505,21 +520,19 @@ export default function Review({ dark }: { dark: boolean }) {
               const isLast = i === shownItems.length - 1
               return (
                 <div key={item.question_id || i} style={{ marginBottom: isLast ? 0 : ITEM_GAP }}>
-                  <LiquidGlassCard dark={dark} delay={i * 60} style={{ padding: '20px 22px' }}>
-                    {(item.source || item.is_correct !== undefined) && (
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10, flexWrap: 'wrap' }}>
+                  <ReviewCard
+                    dark={dark} delay={i * 60} question={item.question}
+                    tags={(item.source || item.is_correct !== undefined) && (
+                      <>
                         {item.is_correct !== undefined && (
                           <Badge color={item.is_correct ? okColor : badColor} size="sm">
                             {item.is_correct ? '✓ CORRECT' : item.answer ? '✕ INCORRECT' : '— UNANSWERED'}
                           </Badge>
                         )}
                         {item.source && <QuestionSourceBadge source={item.source} dark={dark} />}
-                      </div>
+                      </>
                     )}
-                    <div style={{ marginBottom: 12 }}>
-                      <AutoDirText text={item.question} style={{ ...pulseType.cardTitle, color: pt.textPrimary, ...wrapText }} />
-                    </div>
-
+                  >
                     {optionsOf(item).map((opt, ai) => {
                       const label = optionLabels[ai]
                       const isCorrect = label === item.correct_answer
@@ -539,7 +552,7 @@ export default function Review({ dark }: { dark: boolean }) {
                     <div style={{ marginTop: 14 }}>
                       <RetryOneButton dark={dark} onClick={() => retryAll([item])} />
                     </div>
-                  </LiquidGlassCard>
+                  </ReviewCard>
                 </div>
               )
             })}
@@ -601,20 +614,19 @@ export default function Review({ dark }: { dark: boolean }) {
             const isLast = i === filteredFlagged.length - 1
             return (
               <div key={qId} style={{ marginBottom: isLast ? 0 : ITEM_GAP }}>
-                <LiquidGlassCard dark={dark} delay={i * 60} style={{ padding: '20px 22px' }}>
-                  {(mod || item.source) && (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10, flexWrap: 'wrap' }}>
+                <ReviewCard
+                  dark={dark} delay={i * 60} question={item.question}
+                  tags={(mod || item.source) && (
+                    <>
                       {mod && (
                         <div style={{ color: modText(mod), ...pulseType.small, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 4 }}>
                           <ModuleIcon value={mod.icon} size={14} color={modText(mod)} /> {mod.name}
                         </div>
                       )}
                       {item.source && <QuestionSourceBadge source={item.source} dark={dark} />}
-                    </div>
+                    </>
                   )}
-                  <div style={{ marginBottom: 12 }}>
-                    <AutoDirText text={item.question} style={{ ...pulseType.cardTitle, color: pt.textPrimary, ...wrapText }} />
-                  </div>
+                >
 
                   {optionsOf(item).map((opt, ai) => {
                     const label = optionLabels[ai]
@@ -638,7 +650,7 @@ export default function Review({ dark }: { dark: boolean }) {
                       style={{ padding: '8px 12px', borderRadius: 8, gap: 5, border: `1px solid ${badColor}40` }}
                     ><FlagIcon color={badColor} size={12} /> Remove</Button>
                   </div>
-                </LiquidGlassCard>
+                </ReviewCard>
               </div>
             )
           })}

@@ -63,7 +63,7 @@ export default function PollsSection({ dark, accent, isAdmin }: PollsSectionProp
   const pt = getPulseTheme(dark)
   // The accent as text and outline color, adjusted to stay readable in the current mode (fills keep the original).
   const accentText = adaptColor(accent, dark)
-  const showToast = useToast() as (message: string, type?: 'success' | 'error' | 'info') => void
+  const showToast = useToast()
   const cacheKey = user ? `user:${user.id}:polls` : 'polls'
 
   const [polls, setPolls] = useState<Poll[]>([])

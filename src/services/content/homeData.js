@@ -10,6 +10,7 @@ let historyInFlight = null
 let generation = 0
 
 // Loads the Home announcement text, cached for 5 minutes.
+/** @param {(value: string) => void} [onUpdate] */
 export function fetchHomeAnnouncement(onUpdate) {
   return cachedQuery(
     ANNOUNCEMENT_KEY,

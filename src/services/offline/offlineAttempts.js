@@ -28,6 +28,7 @@ export function subscribePendingAttempts(listener) {
 }
 
 // Grades answers on this device with the cached answer keys (null when a key is missing).
+/** @param {any[]} questions @param {any[]} answers @returns {Promise<Record<string, any> | null>} */
 export async function gradeLocally(questions, answers) {
   const keys = await loadAnswerKeys(questions.map(question => question.module_id))
   const results = {}

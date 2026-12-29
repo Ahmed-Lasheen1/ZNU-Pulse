@@ -17,6 +17,7 @@ const KEY_PREFIXES = [QUESTIONS, ANSWER_KEYS, SUMMARIES, FACETS, FILES, FLASHCAR
 const QUESTION_COLUMNS = 'id, question, option_a, option_b, option_c, option_d, exam_type, module_id, subject_id, lesson_id, source, created_at, stages'
 
 // Loads a module's questions (without answers), cached for 30 minutes.
+/** @param {string} moduleId @param {import('@/core/dataCache').QueryListener} [onUpdate] */
 export function fetchModuleQuestions(moduleId, onUpdate) {
   return cachedQuery(
     `${QUESTIONS}${moduleId}`,
@@ -31,6 +32,7 @@ export function fetchModuleQuestions(moduleId, onUpdate) {
 }
 
 // Loads a module's flashcards, cached for 30 minutes and refreshed when the module changes.
+/** @param {string} moduleId @param {import('@/core/dataCache').QueryListener} [onUpdate] */
 export function fetchModuleFlashcards(moduleId, onUpdate) {
   return cachedQuery(
     `${FLASHCARDS}${moduleId}`,
@@ -65,6 +67,7 @@ export async function loadAnswerKeys(moduleIds) {
 }
 
 // Loads a module's summaries, cached.
+/** @param {string} moduleId @param {import('@/core/dataCache').QueryListener} [onUpdate] */
 export function fetchModuleSummaries(moduleId, onUpdate) {
   return cachedQuery(
     `${SUMMARIES}${moduleId}`,
@@ -79,6 +82,7 @@ export function fetchModuleSummaries(moduleId, onUpdate) {
 }
 
 // Loads the content facets (kind, type, stage tags, lesson) that decide what a module page shows.
+/** @param {string} moduleId @param {import('@/core/dataCache').QueryListener} [onUpdate] */
 export function fetchModuleFacets(moduleId, onUpdate) {
   return cachedQuery(
     `${FACETS}${moduleId}`,
@@ -88,6 +92,7 @@ export function fetchModuleFacets(moduleId, onUpdate) {
 }
 
 // Loads a module's files, newest first, cached.
+/** @param {string} moduleId @param {import('@/core/dataCache').QueryListener} [onUpdate] */
 export function fetchModuleFiles(moduleId, onUpdate) {
   return cachedQuery(
     `${FILES}${moduleId}`,
@@ -130,7 +135,7 @@ export async function pruneModuleCaches(validModuleIds) {
   const keys = await idbKeys()
   keys.forEach(key => {
     const prefix = typeof key === 'string' ? KEY_PREFIXES.find(p => key.startsWith(p)) : null
-    if (prefix && !validModuleIds.has(key.slice(prefix.length))) idbDelete(key)
+    if (prefix && !validModuleIds.has(String(key).slice(prefix.length))) idbDelete(key)
   })
 }
 

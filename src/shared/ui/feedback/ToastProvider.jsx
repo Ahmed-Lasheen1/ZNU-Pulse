@@ -2,7 +2,8 @@ import { createContext, useContext, useState, useCallback, useRef, useEffect } f
 import { Info } from 'lucide-react'
 import { Z, RADIUS } from '@/shared/theme/tokens'
 
-const ToastContext = createContext(() => {})
+/** @typedef {(message: string, type?: 'success' | 'error' | 'info') => void} ShowToast */
+const ToastContext = createContext(/** @type {ShowToast} */ (() => {}))
 
 // Lets any component call showToast('message') to pop a small
 // auto-dismissing confirmation at the bottom of the screen — used for

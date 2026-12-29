@@ -3,10 +3,11 @@ import { useState, useEffect, useRef } from 'react'
 import { useLocation } from 'react-router-dom'
 import { supabase } from '@/core/supabase'
 import { useAuth } from '@/core/contexts'
-import { getPulseTheme, pulseType, ON_BACKGROUND } from '@/shared/theme/premiumTheme'
+import { getPulseTheme, ON_BACKGROUND } from '@/shared/theme/premiumTheme'
 import { adaptColor } from '@/shared/theme/adaptColor'
 import { glassInput } from '@/shared/ui/glass/PulseUI'
 import LiquidGlassCard from '@/shared/ui/glass/liquid-glass-card'
+import SectionHeader from '@/shared/ui/layout/SectionHeader'
 import PageShell from '@/shared/ui/layout/PageShell'
 import PageIntro from '@/shared/ui/layout/PageIntro'
 import PillTabs from '@/shared/ui/controls/PillTabs'
@@ -97,12 +98,31 @@ async function pingAsker(questionId: string) {
   }
 }
 
+// Question text with its icon and date, shared by the unanswered and answered cards.
+function QuestionHeading({ dark, question, createdAt }: { dark: boolean; question: string; createdAt: string }) {
+  const pt = getPulseTheme(dark)
+
+  return (
+    <>
+      <div dir={textDir(question)} style={{ color: pt.textPrimary, fontWeight: 700, marginBottom: 6, display: 'flex', alignItems: 'flex-start', gap: 8 }}>
+        <span style={{ flexShrink: 0, display: 'inline-flex', paddingTop: 3 }}>
+          <QuestionMarkIcon color={pt.textPrimary} size={15} />
+        </span>
+        <AutoDirText text={question} wrapperStyle={{ flex: 1, minWidth: 0 }} />
+      </div>
+      <div style={{ marginBottom: 12 }}>
+        <DateStamp value={createdAt} color={pt.textMuted} />
+      </div>
+    </>
+  )
+}
+
 // Pulse Check page: anonymous polls and questions, with admin tools to answer and manage them.
 export default function PulseCheck({ dark }: { dark: boolean }) {
   const { profile } = useAuth() as { profile?: { role?: string } | null }
   const isAdmin = profile?.role === 'admin'
   const pt = getPulseTheme(dark)
-  const showToast = useToast() as (message: string, type?: 'success' | 'error' | 'info') => void
+  const showToast = useToast()
   const location = useLocation()
 
   // Status colors follow the color mode; the suffixes are opacities (10%, 25%, 35%).
@@ -391,9 +411,7 @@ export default function PulseCheck({ dark }: { dark: boolean }) {
 
           <div style={{ marginBottom: 24 }}>
             <LiquidGlassCard dark={dark} style={{ padding: '20px 22px' }}>
-              <h3 style={{ ...pulseType.sectionLabel, color: questionsText, marginBottom: 12, display: 'flex', alignItems: 'center', gap: 6 }}>
-                <QuestionMarkIcon color={questionsText} size={14} /> Ask a question or share a suggestion
-              </h3>
+              <SectionHeader as="h3" Icon={QuestionMarkIcon} color={questionsText} marginBottom={12}>Ask a question or share a suggestion</SectionHeader>
               <textarea
                 dir="auto"
                 placeholder="Ask anything, or suggest an idea for the platform..."
@@ -412,7 +430,7 @@ export default function PulseCheck({ dark }: { dark: boolean }) {
 
           {myQuestions.length > 0 && (
             <div style={{ marginBottom: 24 }}>
-              <h3 style={{ ...pulseType.sectionLabel, color: questionsText, marginBottom: 12 }}>🔎 My Messages (this device)</h3>
+              <SectionHeader as="h3" color={questionsText} marginBottom={12}>🔎 My Messages (this device)</SectionHeader>
               {myQuestions.map((q, i) => {
                 const isLast = i === myQuestions.length - 1
                 const isEditing = editing?.id === q.id && editing.field === 'question' && !q.answered
@@ -474,24 +492,14 @@ export default function PulseCheck({ dark }: { dark: boolean }) {
 
           {isAdmin && unansweredQs.length > 0 && (
             <div style={{ marginBottom: 24 }}>
-              <h3 style={{ ...pulseType.sectionLabel, color: pt.amber, marginBottom: 12, display: 'flex', alignItems: 'center', gap: 6 }}>
-                <ClockIcon color={pt.amber} size={14} /> Unanswered ({unansweredQs.length})
-              </h3>
+              <SectionHeader as="h3" Icon={ClockIcon} color={pt.amber} marginBottom={12}>Unanswered ({unansweredQs.length})</SectionHeader>
               {unansweredQs.map((q, i) => {
                 const isLast = i === unansweredQs.length - 1
                 const draft = replyText[q.id] || ''
                 return (
                   <div key={q.id} style={{ marginBottom: isLast ? 0 : 12 }}>
                     <LiquidGlassCard dark={dark} delay={i * 60} style={{ padding: 18 }}>
-                      <div dir={textDir(q.question)} style={{ color: pt.textPrimary, fontWeight: 700, marginBottom: 6, display: 'flex', alignItems: 'flex-start', gap: 8 }}>
-                        <span style={{ flexShrink: 0, display: 'inline-flex', paddingTop: 3 }}>
-                          <QuestionMarkIcon color={pt.textPrimary} size={15} />
-                        </span>
-                        <AutoDirText text={q.question} wrapperStyle={{ flex: 1, minWidth: 0 }} />
-                      </div>
-                      <div style={{ marginBottom: 12 }}>
-                        <DateStamp value={q.created_at} color={pt.textMuted} />
-                      </div>
+                      <QuestionHeading dark={dark} question={q.question} createdAt={q.created_at} />
                       <textarea
                         dir="auto"
                         placeholder="Type your answer..."
@@ -516,9 +524,7 @@ export default function PulseCheck({ dark }: { dark: boolean }) {
           )}
 
           <div>
-            <h3 style={{ ...pulseType.sectionLabel, color: okColor, marginBottom: 12, display: 'flex', alignItems: 'center', gap: 6 }}>
-              <CheckCircleIcon color={okColor} size={14} /> Answered ({answeredQs.length})
-            </h3>
+            <SectionHeader as="h3" Icon={CheckCircleIcon} color={okColor} marginBottom={12}>Answered ({answeredQs.length})</SectionHeader>
             {loading && <QuestionCardsSkeleton />}
             {!loading && !loadError && answeredQs.length === 0 && (
               <EmptyState dark={dark} icon={<EmptyBoxIcon color={pt.sub} size={16} />} message="No answers yet" />
@@ -528,15 +534,7 @@ export default function PulseCheck({ dark }: { dark: boolean }) {
               return (
                 <div key={q.id} style={{ marginBottom: isLast ? 0 : 12 }}>
                   <LiquidGlassCard dark={dark} delay={i * 60} style={{ padding: 20 }}>
-                    <div dir={textDir(q.question)} style={{ color: pt.textPrimary, fontWeight: 700, marginBottom: 6, display: 'flex', alignItems: 'flex-start', gap: 8 }}>
-                      <span style={{ flexShrink: 0, display: 'inline-flex', paddingTop: 3 }}>
-                        <QuestionMarkIcon color={pt.textPrimary} size={15} />
-                      </span>
-                      <AutoDirText text={q.question} wrapperStyle={{ flex: 1, minWidth: 0 }} />
-                    </div>
-                    <div style={{ marginBottom: 12 }}>
-                      <DateStamp value={q.created_at} color={pt.textMuted} />
-                    </div>
+                    <QuestionHeading dark={dark} question={q.question} createdAt={q.created_at} />
                     {isAdmin && editing?.id === q.id && editing.field === 'answer' ? (
                       <InlineTextEditor
                         dark={dark} accent={QUESTIONS_ACCENT} label="Edit the answer" inputStyle={areaStyle}

@@ -3,6 +3,7 @@ import { getPulseTheme, pulseType } from '@/shared/theme/premiumTheme'
 import { adaptColor } from '@/shared/theme/adaptColor'
 import { glassInput } from '@/shared/ui/glass/PulseUI'
 import LiquidGlassCard from '@/shared/ui/glass/liquid-glass-card'
+import SectionHeader from '@/shared/ui/layout/SectionHeader'
 import PulseSwitch from '@/shared/ui/controls/pulse-switch'
 import Button from '@/shared/ui/controls/Button'
 import { useToast } from '@/shared/ui/feedback/ToastProvider'
@@ -50,7 +51,7 @@ function toLocalInput(iso: string | null | undefined) {
 export default function PollForm({ dark, accent, initial, busy, onSubmit, onCancel }: PollFormProps) {
   const pt = getPulseTheme(dark)
   const accentText = adaptColor(accent, dark)
-  const showToast = useToast() as (message: string, type?: 'success' | 'error' | 'info') => void
+  const showToast = useToast()
   const initialClosesAt = toLocalInput(initial?.closesAt)
 
   const [title, setTitle] = useState(initial?.title ?? '')
@@ -86,7 +87,7 @@ export default function PollForm({ dark, accent, initial, busy, onSubmit, onCanc
 
   return (
     <LiquidGlassCard dark={dark} style={{ padding: '20px 22px' }}>
-      <h3 style={{ ...pulseType.sectionLabel, color: accentText, marginBottom: 14 }}>{initial ? 'Edit poll' : 'New poll'}</h3>
+      <SectionHeader as="h3" color={accentText} marginBottom={14}>{initial ? 'Edit poll' : 'New poll'}</SectionHeader>
       <input
         dir="auto" placeholder="What do you want to ask?" value={title} maxLength={200}
         onChange={e => setTitle(e.target.value)} style={{ ...inStyle, ...arabicFont(title), marginBottom: 10 }}

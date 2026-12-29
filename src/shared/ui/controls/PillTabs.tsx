@@ -1,4 +1,4 @@
-import { RADIUS } from '@/shared/theme/tokens'
+import { ON_ACCENT, RADIUS } from '@/shared/theme/tokens'
 import type { ReactNode } from 'react'
 import { getPulseTheme, pulseType } from '@/shared/theme/premiumTheme'
 import PulseGlassRow from '@/shared/ui/glass/PulseGlassRow'
@@ -90,7 +90,7 @@ export default function PillTabs<T extends string>({
             >
               {t.Icon && <t.Icon color={color} size={15} />} {t.label}
               {!!t.badge && t.badge > 0 && (
-                <span style={{ background: pt.amber, color: dark ? '#0f172a' : '#ffffff', borderRadius: RADIUS.pill, padding: '0 7px', fontSize: 11, fontWeight: 800 }}>{t.badge}</span>
+                <span style={{ background: pt.amber, color: dark ? ON_ACCENT : '#ffffff', borderRadius: RADIUS.pill, padding: '0 7px', fontSize: 11, fontWeight: 800 }}>{t.badge}</span>
               )}
             </div>
           </PulseGlassRow>

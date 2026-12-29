@@ -58,7 +58,7 @@ const FILE_ACCENT = '#38bdf8'
 const TYPE_ORDER = ['sharah', 'questions', 'lectures', 'courses'] as const
 
 // Icon and label of each content type.
-const TYPE_META: Record<string, { Icon: (p: { color?: string; size?: number }) => JSX.Element; label: string }> = {
+const TYPE_META: Record<string, { Icon: (p: { color: string; size?: number }) => JSX.Element; label: string }> = {
   sharah: { Icon: BookIcon, label: 'Explanation Files' },
   questions: { Icon: QuestionMarkIcon, label: 'Question Files' },
   lectures: { Icon: VideoIcon, label: 'Lecture Recordings' },
@@ -143,12 +143,13 @@ export default function FilesPage({ dark }: { dark: boolean }) {
   // Loads the selected module's files (saved copy first, then fresh).
   useEffect(() => {
     if (!activeModule) return
+    const moduleId = activeModule
     let ignore = false
     // Fetches the files and records whether the load failed.
     async function fetchFiles() {
       setLoading(true)
       setLoadError(false)
-      const { data, error } = await fetchModuleFiles(activeModule, ({ data: fresh, error: refreshError }: any) => {
+      const { data, error } = await fetchModuleFiles(moduleId, ({ data: fresh, error: refreshError }: any) => {
         if (!ignore && !refreshError && fresh) setFiles(fresh)
       })
       if (ignore) return
@@ -276,7 +277,8 @@ export default function FilesPage({ dark }: { dark: boolean }) {
         <TabRow
           items={[{ value: 'all', label: 'All' }, ...moduleSubjects.map(sub => ({ value: sub.id, label: sub.name }))]}
           active={activeSubject}
-          onSelect={setActiveSubject}
+          // The row never deselects here, so a null value is ignored.
+          onSelect={value => value && setActiveSubject(value)}
           dark={dark}
           accentColor={FILE_ACCENT}
           style={{ marginBottom: 20 }}

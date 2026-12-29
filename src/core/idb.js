@@ -37,10 +37,12 @@ async function run(mode, action) {
 }
 
 // Reads a value by key.
+/** @type {(key: IDBValidKey) => Promise<any>} */
 export const idbGet = key => run('readonly', store => store.get(key))
 // Stores a value under a key.
 export const idbSet = (key, value) => run('readwrite', store => store.put(value, key))
 // Deletes a key.
 export const idbDelete = key => run('readwrite', store => store.delete(key))
 // Lists every stored key.
+/** @type {() => Promise<IDBValidKey[]>} */
 export const idbKeys = async () => (await run('readonly', store => store.getAllKeys())) ?? []

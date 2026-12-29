@@ -2,18 +2,19 @@ import { getPulseTheme } from '@/shared/theme/premiumTheme'
 import { fieldLabel } from '@/features/admin/common/adminStyles'
 import { FALLBACK_STAGE_COLOR } from '@/features/admin/common/adminHelpers'
 import { CheckCircleIcon } from '@/shared/icons/tool-icons'
+import Badge from '@/shared/ui/display/Badge'
 import type { StageOption } from '@/features/admin/common/useStageOptions'
 
 interface StageChipsProps {
   dark: boolean
-  label: string
+  label?: string
   options: StageOption[]
   value: string[]
   onChange: (next: string[]) => void
 }
 
 // Row of toggle chips for choosing which exam stages something belongs to; stages without a definition stay listed so they can be removed.
-export default function StageChips({ dark, label, options, value, onChange }: StageChipsProps) {
+export default function StageChips({ dark, label = 'Exam stages — pre-ticked from the lesson, change freely', options, value, onChange }: StageChipsProps) {
   const pt = getPulseTheme(dark)
   const all: StageOption[] = [
     ...options,
@@ -54,5 +55,20 @@ export default function StageChips({ dark, label, options, value, onChange }: St
         })}
       </div>
     </div>
+  )
+}
+
+// Read-only badges naming the stages an admin row is tagged with.
+export function StageBadges({ dark, values, options }: { dark: boolean; values?: string[] | null; options: StageOption[] }) {
+  const pt = getPulseTheme(dark)
+
+  return (
+    <>
+      {(values || []).map(value => (
+        <Badge key={value} color={pt.indigo} variant="outline" size="sm">
+          {options.find(o => o.value === value)?.label ?? value}
+        </Badge>
+      ))}
+    </>
   )
 }

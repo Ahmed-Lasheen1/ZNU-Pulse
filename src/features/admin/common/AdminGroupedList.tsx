@@ -1,11 +1,19 @@
-import type { ReactNode } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 import { getPulseTheme } from '@/shared/theme/premiumTheme'
 import { ErrorBanner } from '@/shared/ui/feedback/StatusMessage'
 import EmptyState from '@/shared/ui/feedback/EmptyState'
 import { CardRowsSkeleton } from '@/shared/ui/feedback/Skeletons'
 import { ModuleIcon } from '@/shared/icons/medicalIcons'
+import BulkStageBar from '@/features/admin/common/BulkStageBar'
+import type { useIdSelection } from '@/features/admin/common/useIdSelection'
 import { groupHeading, LIST_LIMIT } from '@/features/admin/common/adminStyles'
 import type { AdminModule } from '@/features/admin/common/adminTypes'
+
+// What the bulk stage bar needs; the list supplies the rest from the selection.
+type BulkActions = Pick<ComponentProps<typeof BulkStageBar>, 'kind' | 'stageOptions' | 'showMessage'> & {
+  selection: ReturnType<typeof useIdSelection>
+  refresh: () => void
+}
 
 interface AdminGroupedListProps<T> {
   dark: boolean
@@ -18,16 +26,30 @@ interface AdminGroupedListProps<T> {
   noun: string
   emptyMessage: ReactNode
   limitNote?: string
+  // Shows the bulk stage bar above the list for the selected rows.
+  bulk?: BulkActions
 }
 
-// Admin list grouped under headings, with loading, error and empty states.
+// Admin list grouped under headings, with an optional bulk stage bar and loading, error and empty states.
 export default function AdminGroupedList<T>({
-  dark, modules, items, moduleOf, renderItem, loading, error, noun, emptyMessage, limitNote
+  dark, modules, items, moduleOf, renderItem, loading, error, noun, emptyMessage, limitNote, bulk
 }: AdminGroupedListProps<T>) {
   const pt = getPulseTheme(dark)
 
   return (
     <div>
+      {bulk && (
+        <BulkStageBar
+          dark={dark}
+          kind={bulk.kind}
+          ids={bulk.selection.ids}
+          stageOptions={bulk.stageOptions}
+          showMessage={bulk.showMessage}
+          onDone={() => { bulk.selection.clear(); bulk.refresh() }}
+          onClear={bulk.selection.clear}
+        />
+      )}
+
       {error && <ErrorBanner message={`Couldn't load ${noun} — check your connection.`} />}
 
       {items.length === LIST_LIMIT && (

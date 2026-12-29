@@ -19,6 +19,7 @@ const fetchRows = () => supabase
   .order('created_at', { ascending: false })
 
 // Loads all modules (active first), cached and revalidated in the background.
+/** @param {{ force?: boolean, onRevalidated?: (modules: any[]) => void }} [options] */
 export async function fetchModulesSorted({ force = false, onRevalidated } = {}) {
   if (force) invalidateCache(KEY)
   const { data, error } = await cachedQuery(KEY, fetchRows, {

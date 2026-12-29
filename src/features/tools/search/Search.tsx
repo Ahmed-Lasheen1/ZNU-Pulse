@@ -13,7 +13,7 @@ import EmptyState from '@/shared/ui/feedback/EmptyState'
 import OfflineNote from '@/shared/ui/feedback/OfflineNote'
 import { ModuleIcon } from '@/shared/icons/medicalIcons'
 import { SearchIcon2, DocumentIcon } from '@/shared/icons/tool-icons'
-import { Building2, FlaskConical, BookOpenText, CalendarDays } from 'lucide-react'
+import { Building2, FlaskConical, BookOpenText, CalendarDays, type LucideIcon } from 'lucide-react'
 import { fetchModuleQuestions, fetchModuleFiles, fetchModuleSummaries } from '@/services/content/moduleContent'
 import { moduleKeyById, modulePath, modulePagePath } from '@/services/content/modules'
 import { networkFirst } from '@/core/dataCache'
@@ -38,9 +38,8 @@ interface SearchResult {
   raw?: any
 }
 
-// Any icon component (custom or lucide) that accepts a color and a size.
 // Accepts both the app's own icons and Lucide icons.
-type ResultIcon = ComponentType<{ color?: string; size?: number | string }>
+type ResultIcon = ComponentType<{ color: string; size?: number }> | LucideIcon
 
 const typeMeta: Record<SearchResult['type'], { Icon: ResultIcon; label: string; color: string }> = {
   module: { Icon: Building2, label: 'Module', color: '#38bdf8' },

@@ -72,7 +72,7 @@ export default function Schedule({ dark }: { dark: boolean }) {
   const location = useLocation()
   const navigate = useNavigate()
   const reduced = usePrefersReducedMotion()
-  const showToast = useToast() as (message: string, type?: 'success' | 'error' | 'info') => void
+  const showToast = useToast()
   const { modules, modulesLoaded, modulesError } = useModules() as {
     modules: ScheduleModule[]
     modulesLoaded: boolean

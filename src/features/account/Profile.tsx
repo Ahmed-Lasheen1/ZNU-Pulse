@@ -10,6 +10,7 @@ import { containsProfanity } from '@/shared/utils/moderation'
 import { cachedSnapshot, saveCached } from '@/core/dataCache'
 import { useToast } from '@/shared/ui/feedback/ToastProvider'
 import LiquidGlassCard from '@/shared/ui/glass/liquid-glass-card'
+import SectionHeader from '@/shared/ui/layout/SectionHeader'
 import PageShell from '@/shared/ui/layout/PageShell'
 import Button from '@/shared/ui/controls/Button'
 import { NotificationToggle } from '@/features/notifications'
@@ -139,7 +140,7 @@ function EditProfileForm({ profile, dark, onUpdated, onProfileRefresh }: {
   profile: Profile; dark: boolean; onUpdated: (name: string) => void; onProfileRefresh: () => void
 }) {
   const pt = getPulseTheme(dark)
-  const showToast = useToast() as (message: string, type?: 'success' | 'error') => void
+  const showToast = useToast()
 
   const [name, setName] = useState(profile.name || '')
   const [newPassword, setNewPassword] = useState('')
@@ -183,9 +184,9 @@ function EditProfileForm({ profile, dark, onUpdated, onProfileRefresh }: {
   return (
     <div style={{ marginBottom: 22 }}>
       <LiquidGlassCard dark={dark} style={{ padding: '20px 22px' }}>
-        <h3 style={{ ...pulseType.sectionLabel, fontSize: 14, color: pt.cobalt, marginBottom: 16, display: 'flex', alignItems: 'center', gap: 6 }}>
+        <SectionHeader as="h3" color={pt.cobalt} fontSize={14}>
           <Pencil size={13} /> Edit Profile
-        </h3>
+        </SectionHeader>
 
         <StatusMessage message={msg} />
 
@@ -382,9 +383,9 @@ export default function Profile({ dark }: { dark: boolean }) {
               <div style={{ marginBottom: 16 }}>
                 <LiquidGlassCard dark={dark} style={{ padding: '20px 22px' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-                    <h3 style={{ ...pulseType.sectionLabel, fontSize: 14, color: pt.cobalt, display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <SectionHeader as="h3" color={pt.cobalt} fontSize={14} marginBottom={0}>
                       <ClipboardList size={14} /> Account Info
-                    </h3>
+                    </SectionHeader>
                     <Button
                       dark={dark} variant="ghost" size="xs" onClick={() => setEditing(!editing)}
                       style={{ padding: '4px 12px', borderRadius: 8, gap: 5 }}

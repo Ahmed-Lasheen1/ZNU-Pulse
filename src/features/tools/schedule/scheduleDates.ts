@@ -54,7 +54,7 @@ export function formatDayHeading(dateStr: string) {
 // Returns the valid HH:mm time saved for a date, or null when there is none.
 function examTimeFor(times: ExamTimes | null | undefined, date: string) {
   const time = times?.[date]
-  return isValidExamTime(time) ? time : null
+  return time && isValidExamTime(time) ? time : null
 }
 
 // All dates of an exam with their times, earliest first.

@@ -2,11 +2,14 @@ import { supabase } from '@/core/supabase'
 import { idbGet, idbSet } from '@/core/idb'
 import { isTransientFailure } from '@/services/offline/isTransientFailure'
 
+// Storage key of one user's queued changes.
 const keyFor = userId => `outbox:checklist:${userId}`
 const listeners = new Set()
+// Tells every listener the outbox changed.
 const notify = () => listeners.forEach(listener => listener())
 
 let storeChain = Promise.resolve()
+/** @type {Promise<unknown>} */
 let flushChain = Promise.resolve()
 
 // Registers a listener for outbox changes; returns an unsubscribe function.
@@ -61,7 +64,8 @@ export function flushChecklistOutbox(userId) {
       try {
         response = await execute(userId, op)
       } catch {
-        response = { error: true, status: 0 }
+        // Status 0 counts as a transient failure, so the change stays queued.
+        response = { error: { message: 'Network request failed' }, status: 0 }
       }
       if (!response.error) {
         synced++

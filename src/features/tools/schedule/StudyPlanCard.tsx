@@ -80,7 +80,7 @@ export default function StudyPlanCard({ dark, schedule, accent, delay, defaultOp
   // The accent as text/icon color, adjusted to stay readable in the current mode (fills keep the original).
   const accentText = adaptColor(accent, dark)
   const navigate = useNavigate()
-  const showToast = useToast() as (message: string, type?: 'success' | 'error' | 'info') => void
+  const showToast = useToast()
   const { modules } = useModules() as { modules: { id: string; slug?: string | null }[] }
   // Text that identifies this plan's module in links to other pages.
   const moduleLinkKey = moduleKeyById(modules, schedule.module_id)

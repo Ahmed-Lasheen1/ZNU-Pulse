@@ -10,8 +10,7 @@ import AdminFormCard from '@/features/admin/common/AdminFormCard'
 import AdminRow from '@/features/admin/common/AdminRow'
 import AdminGroupedList from '@/features/admin/common/AdminGroupedList'
 import AdminDeleteDialog from '@/features/admin/common/AdminDeleteDialog'
-import StageChips from '@/features/admin/common/StageChips'
-import BulkStageBar from '@/features/admin/common/BulkStageBar'
+import StageChips, { StageBadges } from '@/features/admin/common/StageChips'
 import { inStyle as adminInStyle, fieldLabel, LIST_LIMIT, BULK_TEXT } from '@/features/admin/common/adminStyles'
 import type { PulseTheme } from '@/shared/theme/types'
 import { useTimedMessage } from '@/shared/hooks/useTimedMessage'
@@ -348,7 +347,6 @@ export default function QuestionsTab({ dark, modules, context }: QuestionsTabPro
   }
 
   // Readable name of an exam stage value.
-  const stageLabel = (value: string) => stageOptions.find(s => s.value === value)?.label ?? value
 
   // Left side: bulk or single question form.
   const form = (
@@ -417,7 +415,7 @@ export default function QuestionsTab({ dark, modules, context }: QuestionsTabPro
         </>
       )}
 
-      <StageChips dark={dark} label="Exam stages — pre-ticked from the lesson, change freely" options={stageOptions} value={stages} onChange={setStages} />
+      <StageChips dark={dark} options={stageOptions} value={stages} onChange={setStages} />
 
       <div className="admin-form-row-2">
         <div>
@@ -450,18 +448,9 @@ export default function QuestionsTab({ dark, modules, context }: QuestionsTabPro
         style={{ borderRadius: RADIUS.md }}
       />
 
-      <BulkStageBar
-        dark={dark}
-        kind="question"
-        ids={selection.ids}
-        stageOptions={stageOptions}
-        showMessage={showMessage}
-        onDone={() => { selection.clear(); refresh() }}
-        onClear={selection.clear}
-      />
-
       <AdminGroupedList
         dark={dark}
+        bulk={{ kind: 'question', selection, stageOptions, showMessage, refresh }}
         modules={modules}
         items={questions}
         moduleOf={q => q.module_id}
@@ -494,7 +483,7 @@ export default function QuestionsTab({ dark, modules, context }: QuestionsTabPro
                 <Badge color={pt.cobalt} variant="outline" size="sm">
                   {EXAM_TYPES.find(t => t.value === q.exam_type)?.label ?? q.exam_type}
                 </Badge>
-                {(q.stages || []).map(stage => <Badge key={stage} color={pt.indigo} variant="outline" size="sm">{stageLabel(stage)}</Badge>)}
+                <StageBadges dark={dark} values={q.stages} options={stageOptions} />
                 {q.source && <QuestionSourceBadge source={q.source} dark={dark} />}
               </div>
             </div>

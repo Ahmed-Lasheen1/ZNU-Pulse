@@ -38,7 +38,7 @@ function ModuleFlashcards({ mod, dark, stage: initialStage, initialLessonId }: {
   mod: FlashcardModule; dark: boolean; stage: string; initialLessonId?: string
 }) {
   const { user } = useAuth() as { user: { id: string } | null }
-  const showToast = useToast() as (message: string, type?: 'success' | 'error' | 'info') => void
+  const showToast = useToast()
   const goBack = useGoBack(modulePath(mod))
   const userId = user?.id ?? null
 

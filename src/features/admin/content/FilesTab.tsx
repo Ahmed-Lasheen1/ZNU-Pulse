@@ -1,14 +1,12 @@
 import { useState, useEffect } from 'react'
 import { getPulseTheme } from '@/shared/theme/premiumTheme'
 import StatusMessage from '@/shared/ui/feedback/StatusMessage'
-import Badge from '@/shared/ui/display/Badge'
 import AdminSplitLayout from '@/features/admin/common/AdminSplitLayout'
 import AdminFormCard from '@/features/admin/common/AdminFormCard'
 import AdminRow from '@/features/admin/common/AdminRow'
 import AdminGroupedList from '@/features/admin/common/AdminGroupedList'
 import AdminDeleteDialog from '@/features/admin/common/AdminDeleteDialog'
-import StageChips from '@/features/admin/common/StageChips'
-import BulkStageBar from '@/features/admin/common/BulkStageBar'
+import StageChips, { StageBadges } from '@/features/admin/common/StageChips'
 import { inStyle as adminInStyle, fieldLabel } from '@/features/admin/common/adminStyles'
 import { useTimedMessage } from '@/shared/hooks/useTimedMessage'
 import { useAdminEntityCrud } from '@/features/admin/common/useAdminEntityCrud'
@@ -57,8 +55,6 @@ export default function FilesTab({ dark, modules, context }: FilesTabProps) {
   const [fileType, setFileType] = useState<FileRow['file_type']>('pdf')
   const [stages, setStages] = useState<string[]>([])
 
-  // Display name of a stage value.
-  const stageLabel = (value: string) => stageOptions.find(s => s.value === value)?.label ?? value
 
   // Pre-ticks the stages of the chosen lesson for a new file; an edit keeps its own stages.
   useEffect(() => {
@@ -145,24 +141,15 @@ export default function FilesTab({ dark, modules, context }: FilesTabProps) {
         </div>
       </div>
 
-      <StageChips dark={dark} label="Exam stages — pre-ticked from the lesson, change freely" options={stageOptions} value={stages} onChange={setStages} />
+      <StageChips dark={dark} options={stageOptions} value={stages} onChange={setStages} />
     </AdminFormCard>
   )
 
   const list = (
     <div>
-      <BulkStageBar
-        dark={dark}
-        kind="file"
-        ids={selection.ids}
-        stageOptions={stageOptions}
-        showMessage={showMessage}
-        onDone={() => { selection.clear(); refresh() }}
-        onClear={selection.clear}
-      />
-
       <AdminGroupedList
         dark={dark}
+        bulk={{ kind: 'file', selection, stageOptions, showMessage, refresh }}
         modules={modules}
         items={files}
         moduleOf={f => f.module_id}
@@ -185,7 +172,7 @@ export default function FilesTab({ dark, modules, context }: FilesTabProps) {
             <FileTypeIcon type={f.file_type} color={pt.text} />
             <span style={{ color: pt.text, fontWeight: 600 }}>{f.name}</span>
             <span style={{ color: pt.textMuted, fontSize: 12 }}>· {f.type} · {f.file_type}</span>
-            {(f.stages || []).map(stage => <Badge key={stage} color={pt.indigo} variant="outline" size="sm">{stageLabel(stage)}</Badge>)}
+            <StageBadges dark={dark} values={f.stages} options={stageOptions} />
           </AdminRow>
         )}
       />

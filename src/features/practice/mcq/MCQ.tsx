@@ -76,7 +76,7 @@ export default function MCQ({ dark }: { dark: boolean }) {
   const navigate = useNavigate()
   // Module and stage named by the address ("/mcq/slug/stage").
   const route = useModuleRoute()
-  const showToast = useToast() as (message: string, type?: 'success' | 'error' | 'info') => void
+  const showToast = useToast()
 
   const [subjects, setSubjects] = useState<any[]>([])
   const [lessons, setLessons] = useState<any[]>([])
@@ -455,6 +455,7 @@ export default function MCQ({ dark }: { dark: boolean }) {
   // Starts the elapsed-time counter from the given start timestamp.
   function startTimer(startedAt: number) {
     clearInterval(timerRef.current)
+    // Updates the elapsed quiz time.
     const tick = () => setElapsedSeconds(Math.floor((Date.now() - startedAt) / 1000))
     tick()
     timerRef.current = setInterval(tick, 1000)
@@ -548,6 +549,7 @@ export default function MCQ({ dark }: { dark: boolean }) {
     const all = scopeCount(type, subjectId, lessonId, stage, null)
     const doctors = scopeCount(type, subjectId, lessonId, stage, 'university')
     if (doctors > 0 && doctors < all) {
+      // Caps a question count at the largest quiz size.
       const shown = (n: number) => Math.min(n, QUIZ_MAX_QUESTIONS)
       setSourceChoice({ type, subjectId, lessonId, stage, allCount: shown(all), doctorCount: shown(doctors) })
       return
@@ -854,8 +856,9 @@ export default function MCQ({ dark }: { dark: boolean }) {
 
   const quizTitle = quizName(quizMode || 'practice', quizStage ? stages.find((s: any) => s.value === quizStage)?.title : undefined)
 
-  // True when the link asked for something to start but loading shows it never can (no questions, load error).
+  // True when the link asked for something to start.
   const hasAutoStartParam = !!lessonFilter || !!subjectFilter || simulatorParam
+  // True when loading shows the linked start can never run (no questions, load error).
   const autoStartBlocked = (() => {
     if (!hasAutoStartParam) return false
     if (loadError || modulesError) return true

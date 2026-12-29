@@ -1,9 +1,9 @@
 import { createContext, useContext } from 'react'
 
 // Live outside App.jsx so pages can import them without a circular dependency.
-export const AuthContext = createContext()
+export const AuthContext = createContext(/** @type {any} */ (undefined))
 // Holds the module list and its loading/error state (provided by App).
-export const ModulesContext = createContext()
+export const ModulesContext = createContext(/** @type {any} */ (undefined))
 
 // Home entrance signal, shared by Home and the site header.
 //   playEntrance - true only while Home is shown the first time after a page load

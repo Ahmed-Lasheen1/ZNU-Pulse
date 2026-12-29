@@ -67,6 +67,7 @@ const BEAM_FPS = 30
 
 // Renders the ECG artwork with its shadow, base line and traveling beam.
 // With an upcoming exam the beam speeds up, takes the urgency color and the countdown is drawn around the line.
+/** @param {{ height?: number, dark?: boolean, exam?: import('@/features/home/upcomingExam').UpcomingExam | null, onOpenExam?: () => void }} props */
 export default function EcgHero({ height = 220, dark = true, exam = null, onOpenExam }) {
   const reduced = usePrefersReducedMotion()
   const light = useExamLight(exam)

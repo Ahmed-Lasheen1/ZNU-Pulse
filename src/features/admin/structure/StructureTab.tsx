@@ -66,7 +66,7 @@ const ENTITY_COPY: Record<EntityKind, { table: string; label: string; deleteMess
 // Admin "Structure" tab: manages modules, subjects, lessons and exam stages.
 export default function StructureTab({ dark, modules, subjects, lessons, context, loading, refresh }: StructureTabProps) {
   const pt = getPulseTheme(dark)
-  const showToast = useToast() as (message: string, type?: 'success' | 'error' | 'info') => void
+  const showToast = useToast()
   // Shows a feedback message for the structure actions.
   const showMessage = useCallback(
     (text: string) => showToast(text, text.startsWith('❌') ? 'error' : 'success'),

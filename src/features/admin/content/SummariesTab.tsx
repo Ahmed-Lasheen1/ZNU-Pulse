@@ -2,14 +2,12 @@ import { useState, useEffect } from 'react'
 import { getPulseTheme } from '@/shared/theme/premiumTheme'
 import StatusMessage from '@/shared/ui/feedback/StatusMessage'
 import PillTabs from '@/shared/ui/controls/PillTabs'
-import Badge from '@/shared/ui/display/Badge'
 import AdminSplitLayout from '@/features/admin/common/AdminSplitLayout'
 import AdminFormCard from '@/features/admin/common/AdminFormCard'
 import AdminRow from '@/features/admin/common/AdminRow'
 import AdminGroupedList from '@/features/admin/common/AdminGroupedList'
 import AdminDeleteDialog from '@/features/admin/common/AdminDeleteDialog'
-import StageChips from '@/features/admin/common/StageChips'
-import BulkStageBar from '@/features/admin/common/BulkStageBar'
+import StageChips, { StageBadges } from '@/features/admin/common/StageChips'
 import { inStyle as adminInStyle, fieldLabel } from '@/features/admin/common/adminStyles'
 import { useTimedMessage } from '@/shared/hooks/useTimedMessage'
 import { useAdminEntityCrud } from '@/features/admin/common/useAdminEntityCrud'
@@ -68,8 +66,6 @@ export default function SummariesTab({ dark, modules, subjects, context }: Summa
   const [fileInputKey, setFileInputKey] = useState(0)
   const [publishing, setPublishing] = useState(false)
 
-  // Display name of a stage value.
-  const stageLabel = (value: string) => stageOptions.find(s => s.value === value)?.label ?? value
 
   // Pre-ticks the stages of the chosen lesson for a new summary; an edit keeps its own stages.
   useEffect(() => {
@@ -204,24 +200,15 @@ export default function SummariesTab({ dark, modules, subjects, context }: Summa
         </>
       )}
 
-      <StageChips dark={dark} label="Exam stages — pre-ticked from the lesson, change freely" options={stageOptions} value={stages} onChange={setStages} />
+      <StageChips dark={dark} options={stageOptions} value={stages} onChange={setStages} />
     </AdminFormCard>
   )
 
   const list = (
     <div>
-      <BulkStageBar
-        dark={dark}
-        kind="summary"
-        ids={selection.ids}
-        stageOptions={stageOptions}
-        showMessage={showMessage}
-        onDone={() => { selection.clear(); refresh() }}
-        onClear={selection.clear}
-      />
-
       <AdminGroupedList
         dark={dark}
+        bulk={{ kind: 'summary', selection, stageOptions, showMessage, refresh }}
         modules={modules}
         items={summaries}
         moduleOf={s => s.module_id}
@@ -242,7 +229,7 @@ export default function SummariesTab({ dark, modules, subjects, context }: Summa
             onDelete={() => del.requestDelete(s.id)}
           >
             <span style={{ color: pt.text, fontWeight: 600 }}>{s.title}</span>
-            {(s.stages || []).map(stage => <Badge key={stage} color={pt.indigo} variant="outline" size="sm">{stageLabel(stage)}</Badge>)}
+            <StageBadges dark={dark} values={s.stages} options={stageOptions} />
           </AdminRow>
         )}
       />

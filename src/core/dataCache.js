@@ -118,12 +118,14 @@ function refreshAfterCheck(key, fetcher, entry, onUpdate) {
   }, VALIDATION_GRACE_MS)
 }
 
+/** @typedef {(result: { data: any, error: any }) => void} QueryListener */
+
 // Returns a cached result, refreshing it in the background once its TTL expires (REFERENCE_TTL when none is given).
 // The JSDoc types the options so TSX callers can pass `ttl` and `onUpdate`.
 /**
  * @param {string} key
  * @param {() => any} fetcher
- * @param {{ ttl?: number, onUpdate?: (result: { data: any, error: any }) => void, versioned?: boolean }} [options]
+ * @param {{ ttl?: number, onUpdate?: QueryListener, versioned?: boolean }} [options]
  */
 export async function cachedQuery(key, fetcher, { ttl = REFERENCE_TTL, onUpdate, versioned = false } = {}) {
   const entry = await readEntry(key)
@@ -136,6 +138,11 @@ export async function cachedQuery(key, fetcher, { ttl = REFERENCE_TTL, onUpdate,
 }
 
 // Shows the saved copy at once when one exists, then refreshes it in the background.
+/**
+ * @param {string} key
+ * @param {() => any} fetcher
+ * @param {{ onUpdate?: (data: any) => void }} [options]
+ */
 export async function cachedSnapshot(key, fetcher, { onUpdate } = {}) {
   const entry = await readEntry(key)
   if (entry) {

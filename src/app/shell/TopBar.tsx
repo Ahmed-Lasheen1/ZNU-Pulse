@@ -24,7 +24,7 @@ const SEARCH_CLOSE_SPRING = { type: 'spring', stiffness: 340, damping: 29 } as c
 const SEARCH_WOBBLE = { duration: 0.5, ease: 'easeOut' } as const
 
 // The shared glass with the navigation blur.
-function barGlass(dark: boolean): Record<string, string | number> {
+function barGlass(dark: boolean): CSSProperties {
   return {
     height: HEIGHT, borderRadius: RADIUS.pill, boxSizing: 'border-box',
     background: liquidGlassTint(dark),

@@ -3,6 +3,7 @@ import { useParams, useNavigate, useSearchParams, useLocation } from 'react-rout
 import { getPulseTheme, pulseType, ON_BACKGROUND } from '@/shared/theme/premiumTheme'
 import { adaptColor } from '@/shared/theme/adaptColor'
 import LiquidGlassCard from '@/shared/ui/glass/liquid-glass-card'
+import Badge from '@/shared/ui/display/Badge'
 import PageShell from '@/shared/ui/layout/PageShell'
 import ModuleNotFoundState from '@/features/study/module/ModuleNotFoundState'
 import StudyMaterialsSection from '@/features/study/module/StudyMaterialsSection'
@@ -263,15 +264,7 @@ export default function ModulePage({ dark }: { dark: boolean }) {
         </div>
         <h1 style={{ ...pulseType.pageTitle, fontSize: 26, color: modColor, marginBottom: 6, wordBreak: 'break-word', overflowWrap: 'anywhere' }}>{module.name}</h1>
         {module.status === 'completed' && (
-          <div style={{
-            display: 'inline-block',
-            background: dark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)',
-            color: ON_BACKGROUND.muted,
-            border: `1px solid ${pt.border}`,
-            borderRadius: 999, padding: '4px 14px', fontSize: 12, fontWeight: 700
-          }}>
-            ✓ Completed
-          </div>
+          <Badge dark={dark} color={ON_BACKGROUND.muted} variant="neutral">✓ Completed</Badge>
         )}
         {offlineStatus !== 'missing' && (
           <div style={{ ...pulseType.small, color: ON_BACKGROUND.muted, marginTop: 10 }}>

@@ -20,18 +20,18 @@ export function computeStreak(timestamps) {
 
   const days = [...new Set(timestamps.map(t => studyDay(t).getTime()))]
     .map(ms => new Date(ms))
-    .sort((a, b) => b - a)
+    .sort((a, b) => b.getTime() - a.getTime())
 
   const today = studyDay(Date.now())
 
   // If the most recent activity isn't today or yesterday, the streak
   // has already been broken.
-  const diffFromToday = Math.round((today - days[0]) / ONE_DAY_MS)
+  const diffFromToday = Math.round((today.getTime() - days[0].getTime()) / ONE_DAY_MS)
   if (diffFromToday > 1) return 0
 
   let streak = 1
   for (let i = 1; i < days.length; i++) {
-    const diff = Math.round((days[i - 1] - days[i]) / ONE_DAY_MS)
+    const diff = Math.round((days[i - 1].getTime() - days[i].getTime()) / ONE_DAY_MS)
     if (diff === 1) streak++
     else break
   }

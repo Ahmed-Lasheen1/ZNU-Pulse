@@ -4,14 +4,12 @@ import { fetchAllRows } from '@/core/fetchAllRows'
 import { getPulseTheme } from '@/shared/theme/premiumTheme'
 import StatusMessage from '@/shared/ui/feedback/StatusMessage'
 import SearchInput from '@/shared/ui/controls/SearchInput'
-import Badge from '@/shared/ui/display/Badge'
 import AdminSplitLayout from '@/features/admin/common/AdminSplitLayout'
 import AdminFormCard from '@/features/admin/common/AdminFormCard'
 import AdminRow from '@/features/admin/common/AdminRow'
 import AdminGroupedList from '@/features/admin/common/AdminGroupedList'
 import AdminDeleteDialog from '@/features/admin/common/AdminDeleteDialog'
-import StageChips from '@/features/admin/common/StageChips'
-import BulkStageBar from '@/features/admin/common/BulkStageBar'
+import StageChips, { StageBadges } from '@/features/admin/common/StageChips'
 import { inStyle as adminInStyle, LIST_LIMIT, BULK_TEXT } from '@/features/admin/common/adminStyles'
 import { useTimedMessage } from '@/shared/hooks/useTimedMessage'
 import { useAdminEntityCrud } from '@/features/admin/common/useAdminEntityCrud'
@@ -129,8 +127,6 @@ export default function FlashcardsTab({ dark, modules, lessons, context }: Flash
   const bulkActive = bulkMode && !editingId
   // Title of a lesson, or '' when unknown.
   const lessonTitle = (id: string) => lessons.find(l => l.id === id)?.title ?? ''
-  // Display name of a stage value.
-  const stageLabel = (value: string) => stageOptions.find(s => s.value === value)?.label ?? value
 
   // Pre-ticks the stages of the chosen lesson for a new card; an edit keeps its own stages.
   useEffect(() => {
@@ -268,7 +264,7 @@ export default function FlashcardsTab({ dark, modules, lessons, context }: Flash
         </>
       )}
 
-      <StageChips dark={dark} label="Exam stages — pre-ticked from the lesson, change freely" options={stageOptions} value={stages} onChange={setStages} />
+      <StageChips dark={dark} options={stageOptions} value={stages} onChange={setStages} />
     </AdminFormCard>
   )
 
@@ -285,18 +281,9 @@ export default function FlashcardsTab({ dark, modules, lessons, context }: Flash
         style={{ borderRadius: RADIUS.md }}
       />
 
-      <BulkStageBar
-        dark={dark}
-        kind="flashcard"
-        ids={selection.ids}
-        stageOptions={stageOptions}
-        showMessage={showMessage}
-        onDone={() => { selection.clear(); refresh() }}
-        onClear={selection.clear}
-      />
-
       <AdminGroupedList
         dark={dark}
+        bulk={{ kind: 'flashcard', selection, stageOptions, showMessage, refresh }}
         modules={modules}
         items={flashcards}
         moduleOf={c => c.module_id}
@@ -327,7 +314,7 @@ export default function FlashcardsTab({ dark, modules, lessons, context }: Flash
               }}>{c.front}</p>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
                 <span style={{ color: pt.textMuted, fontSize: 11 }}>{lessonTitle(c.lesson_id)}</span>
-                {(c.stages || []).map(stage => <Badge key={stage} color={pt.indigo} variant="outline" size="sm">{stageLabel(stage)}</Badge>)}
+                <StageBadges dark={dark} values={c.stages} options={stageOptions} />
               </div>
             </div>
           </AdminRow>

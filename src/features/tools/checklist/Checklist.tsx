@@ -1,7 +1,7 @@
 import DisclosureChevron from '@/shared/ui/display/DisclosureChevron'
 import ProgressBar from '@/shared/ui/display/ProgressBar'
 import { useState, useEffect, useMemo } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { supabase } from '@/core/supabase'
 import { useAuth, useModules } from '@/core/contexts'
 import { getPulseTheme, pulseFonts, ON_BACKGROUND } from '@/shared/theme/premiumTheme'
@@ -101,11 +101,10 @@ function sortByUrgency(tasks: ChecklistTask[]) {
 // Checklist page: per-module study tasks with optional deadlines, saved on the account or on this device.
 export default function Checklist({ dark }: { dark: boolean }) {
   const { user } = useAuth()
-  const navigate = useNavigate()
   const { modules, modulesLoaded, modulesError } = useModules()
   const online = useOnlineStatus()
 
-  const showToast = useToast() as (message: string, type?: 'success' | 'error' | 'info') => void
+  const showToast = useToast()
 
   const pt = getPulseTheme(dark)
 
@@ -389,7 +388,7 @@ export default function Checklist({ dark }: { dark: boolean }) {
 
       {!user && (
         <InfoNotice dark={dark} marginBottom={SECTION_GAP}>
-          <span style={{ cursor: 'pointer', textDecoration: 'underline' }} onClick={() => navigate('/auth')}>Sign in</span> to save your checklist across devices
+          <Link to="/auth" style={{ color: 'inherit', textDecoration: 'underline' }}>Sign in</Link> to save your checklist across devices
         </InfoNotice>
       )}
 

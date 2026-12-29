@@ -45,6 +45,7 @@ export function simulatorPool(questions, subjectId, stage, lessonStageMap, sourc
 }
 
 // Total questions a stage's simulator will draw, capped by each subject's pool.
+/** @param {any[]} questions @param {any[]} rows @param {string} stage @param {any} lessonStageMap @param {string | null} [source] */
 export function simulatorTotal(questions, rows, stage, lessonStageMap, source = null) {
   return rows.reduce(
     (sum, r) => sum + Math.min(r.question_count, simulatorPool(questions, r.subject_id, stage, lessonStageMap, source).length),
@@ -83,6 +84,7 @@ export function simulatorSourceChoice(questions, rows, stage, lessonStageMap) {
 }
 
 // Draws each subject's quota at random and shuffles the whole set.
+/** @param {any[]} questions @param {any[]} rows @param {string} stage @param {any} lessonStageMap @param {string | null} [source] */
 export function drawSimulator(questions, rows, stage, lessonStageMap, source = null) {
   return shuffle(
     rows.flatMap(r => shuffle(simulatorPool(questions, r.subject_id, stage, lessonStageMap, source)).slice(0, r.question_count))

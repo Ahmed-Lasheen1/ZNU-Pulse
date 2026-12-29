@@ -5,19 +5,27 @@ const MAX_VALUE_LENGTH = 4_000_000
 const KEY_PATTERN = /^zp-[a-z-]+:?$/
 const EXPORT_TIMEOUT_MS = 6000
 
+// Storage key of one summary's notes.
 const pageKey = url => `summary-notes:page:${url}`
 // Per-page keys end with ":" (the lesson path is dropped); everything else is shared across lessons.
 const isPageKey = key => key.endsWith(':')
 
+/** @type {Promise<unknown>} */
 let chain = Promise.resolve()
 
 // Runs store work one task at a time so reads and writes never overlap.
+/**
+ * @template T
+ * @param {() => Promise<T>} task
+ * @returns {Promise<T>}
+ */
 function queue(task) {
   const run = chain.then(task)
   chain = run.catch(() => {})
   return run
 }
 
+// Accepts only app note keys with string values within the size limit.
 const validEntry = (key, value) => KEY_PATTERN.test(key) && typeof value === 'string' && value.length <= MAX_VALUE_LENGTH
 
 // Loads the stored keys for one summary: shared settings plus that lesson's notes.
@@ -67,6 +75,7 @@ function exportLegacyNotes(url) {
     frame.style.cssText = 'position:fixed;width:0;height:0;border:0;visibility:hidden;pointer-events:none'
 
     let finished = false
+    // Removes the hidden frame and resolves the export once.
     function finish(entries) {
       if (finished) return
       finished = true
@@ -75,6 +84,7 @@ function exportLegacyNotes(url) {
       frame.remove()
       resolve(entries)
     }
+    // Receives the exported keys from the hidden frame.
     function onMessage(event) {
       const data = event.data
       if (event.source !== frame.contentWindow || !data || data.zp !== 1 || data.type !== 'export') return
