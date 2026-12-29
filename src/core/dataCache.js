@@ -42,7 +42,7 @@ export function invalidateCache(key) {
   generations.set(key, generationOf(key) + 1)
   memory.delete(key)
   inFlight.delete(key)
-  forgetPublished()
+  forgetPublished(key)
   idbDelete(key)
 }
 

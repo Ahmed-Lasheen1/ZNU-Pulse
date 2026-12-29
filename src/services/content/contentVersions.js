@@ -1,4 +1,4 @@
-import { supabase } from '@/core/supabase'
+import { readServerVersions } from '@/services/content/serverVersions'
 import { idbGet, idbSet } from '@/core/idb'
 import { markContentValidated } from '@/core/dataCache'
 import { invalidateModuleContent } from '@/services/content/moduleContent'
@@ -13,12 +13,13 @@ let lastRun = 0
 let running = null
 
 // Compares server content versions with the saved ones and clears the caches that changed.
-async function run() {
-  const startedAt = Date.now()
-  const { data, error } = await supabase.from('content_versions').select('scope, version')
-  if (error || !data) return false
+async function run(force) {
+  const result = await readServerVersions({ force })
+  if (!result) return false
+  const { versions: next, readAt } = result
   const seen = await idbGet(STORE_KEY)
-  const next = Object.fromEntries(data.map(row => [row.scope, Number(row.version)]))
+  // A reused answer can be older than what another tab has already saved.
+  if (!force && seen && Object.entries(next).some(([scope, version]) => version < seen[scope])) return run(true)
   let refChanged = false
   if (seen) {
     Object.entries(next).forEach(([scope, version]) => {
@@ -35,7 +36,7 @@ async function run() {
     })
   }
   await idbSet(STORE_KEY, next)
-  if (seen) markContentValidated(startedAt)
+  if (seen) markContentValidated(readAt)
   return refChanged
 }
 
@@ -45,6 +46,6 @@ export function syncContentVersions({ force = false } = {}) {
   if (running) return force ? running.then(() => syncContentVersions({ force: true })) : running
   if (!force && Date.now() - lastRun < MIN_INTERVAL_MS) return Promise.resolve(false)
   lastRun = Date.now()
-  running = run().catch(() => false).finally(() => { running = null })
+  running = run(force).catch(() => false).finally(() => { running = null })
   return running
 }
