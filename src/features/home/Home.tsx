@@ -410,6 +410,9 @@ export default function Home({ dark }: { dark: boolean }) {
           /* --fold-gap spaces the sections and the room under the footer, so both sides of the footer match. */
           .pulse-fold {
             --fold-gap: clamp(16px, 3vh, 40px);
+            /* Extra room above Tools, and the gap between the dashboard's columns or stacked blocks. */
+            --tools-offset: clamp(8px, 2vh, 24px);
+            --dash-gap: clamp(14px, 1.6vw, 28px);
             display: flex;
             flex-direction: column;
             gap: var(--fold-gap);
@@ -417,7 +420,7 @@ export default function Home({ dark }: { dark: boolean }) {
             box-sizing: border-box;
           }
 
-          .pulse-tools { margin-top: clamp(8px, 2vh, 24px); }
+          .pulse-tools { margin-top: var(--tools-offset); }
           /* No extra Tools margin on wide screens, so the completed-modules button fits under the footer. */
           @media (min-width: 1001px) {
             .pulse-tools { margin-top: 0; }
@@ -427,7 +430,7 @@ export default function Home({ dark }: { dark: boolean }) {
           .pulse-dash-grid {
             display: grid;
             grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1fr);
-            gap: clamp(14px, 1.6vw, 28px);
+            gap: var(--dash-gap);
             align-items: stretch;
           }
           .pulse-dash-grid > * { min-width: 0; }
@@ -436,6 +439,8 @@ export default function Home({ dark }: { dark: boolean }) {
             .pulse-hero-panel { order: 1; }
             .pulse-dash-report { order: 2; }
             .pulse-dash-modules { order: 3; }
+            /* Stacked, the space above Active Modules matches the space above Tools. */
+            .pulse-dash-modules { margin-top: calc(var(--fold-gap) + var(--tools-offset) - var(--dash-gap)); }
           }
 
           .pulse-report-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
