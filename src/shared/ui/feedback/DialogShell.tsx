@@ -1,7 +1,8 @@
 import { useRef, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { useDialogKeyboard } from '@/shared/hooks/useDialogKeyboard'
-import { Z } from '@/shared/theme/tokens'
+import { Z, RADIUS } from '@/shared/theme/tokens'
+import { liquidGlassBackdrop, NAV_BLUR } from '@/shared/theme/liquidGlass'
 
 interface DialogShellProps {
   open: boolean
@@ -14,7 +15,7 @@ interface DialogShellProps {
   children: ReactNode
 }
 
-// Modal scrim and dialog (APG pattern): backdrop click and Escape close it, Tab stays inside, focus returns to the opener.
+// Modal backdrop and dialog (APG pattern): backdrop click and Escape close it, Tab stays inside, focus returns to the opener.
 // Portaled to the body so no transformed ancestor can shift it.
 export default function DialogShell({
   open, onClose, labelledBy, maxWidth = 360, zIndex = Z.dialog, initialFocusRef, children,
@@ -31,7 +32,8 @@ export default function DialogShell({
       onClick={onClose}
       style={{
         position: 'fixed', inset: 0, zIndex,
-        background: 'rgba(0,0,0,0.55)', backdropFilter: 'blur(4px)', WebkitBackdropFilter: 'blur(4px)',
+        // The navigation's blur with no dimming color, so the page stays visible through it.
+        ...liquidGlassBackdrop(NAV_BLUR),
         display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20,
       }}
     >
@@ -41,8 +43,7 @@ export default function DialogShell({
         role="dialog"
         aria-modal="true"
         aria-labelledby={labelledBy}
-        // A solid page color under the clear glass keeps dialog text readable.
-        style={{ width: '100%', maxWidth, background: 'var(--page-bg)', borderRadius: 18 }}
+        style={{ width: '100%', maxWidth, borderRadius: RADIUS.lg }}
       >
         {children}
       </div>
