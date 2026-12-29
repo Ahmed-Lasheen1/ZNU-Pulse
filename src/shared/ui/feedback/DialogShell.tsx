@@ -1,7 +1,8 @@
 import { useRef, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { useDialogKeyboard } from '@/shared/hooks/useDialogKeyboard'
-import { Z } from '@/shared/theme/tokens'
+import { Z, RADIUS } from '@/shared/theme/tokens'
+import { liquidGlassBackdrop, NAV_BLUR } from '@/shared/theme/liquidGlass'
 
 interface DialogShellProps {
   open: boolean
@@ -31,7 +32,7 @@ export default function DialogShell({
       onClick={onClose}
       style={{
         position: 'fixed', inset: 0, zIndex,
-        background: 'rgba(0,0,0,0.55)', backdropFilter: 'blur(4px)', WebkitBackdropFilter: 'blur(4px)',
+        background: 'rgba(0,0,0,0.55)', ...liquidGlassBackdrop(NAV_BLUR),
         display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20,
       }}
     >
@@ -42,7 +43,7 @@ export default function DialogShell({
         aria-modal="true"
         aria-labelledby={labelledBy}
         // A solid page color under the clear glass keeps dialog text readable.
-        style={{ width: '100%', maxWidth, background: 'var(--page-bg)', borderRadius: 18 }}
+        style={{ width: '100%', maxWidth, background: 'var(--page-bg)', borderRadius: RADIUS.lg }}
       >
         {children}
       </div>
