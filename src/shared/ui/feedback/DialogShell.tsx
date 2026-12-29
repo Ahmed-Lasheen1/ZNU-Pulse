@@ -15,7 +15,7 @@ interface DialogShellProps {
   children: ReactNode
 }
 
-// Modal scrim and dialog (APG pattern): backdrop click and Escape close it, Tab stays inside, focus returns to the opener.
+// Modal layer and dialog (APG pattern): backdrop click and Escape close it, Tab stays inside, focus returns to the opener.
 // Portaled to the body so no transformed ancestor can shift it.
 export default function DialogShell({
   open, onClose, labelledBy, maxWidth = 360, zIndex = Z.dialog, initialFocusRef, children,
@@ -32,7 +32,6 @@ export default function DialogShell({
       onClick={onClose}
       style={{
         position: 'fixed', inset: 0, zIndex,
-        background: 'rgba(0,0,0,0.55)', ...liquidGlassBackdrop(NAV_BLUR),
         display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20,
       }}
     >
@@ -42,8 +41,8 @@ export default function DialogShell({
         role="dialog"
         aria-modal="true"
         aria-labelledby={labelledBy}
-        // A solid page color under the clear glass keeps dialog text readable.
-        style={{ width: '100%', maxWidth, background: 'var(--page-bg)', borderRadius: RADIUS.lg }}
+        // Same as the navigation: only the panel blurs, over an untouched page; the card adds tint and edges.
+        style={{ width: '100%', maxWidth, borderRadius: RADIUS.lg, ...liquidGlassBackdrop(NAV_BLUR) }}
       >
         {children}
       </div>
