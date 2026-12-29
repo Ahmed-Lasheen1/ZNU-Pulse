@@ -2,6 +2,7 @@ import { useState, type CSSProperties } from 'react'
 import { MEDICAL_ICONS } from '@/shared/icons/medicalIcons'
 import { SearchIcon2 } from '@/shared/icons/tool-icons'
 import type { PulseTheme } from '@/shared/theme/types'
+import { RADIUS } from '@/shared/theme/tokens'
 
 interface IconPickerProps {
   value: string
@@ -43,7 +44,7 @@ export default function IconPicker({ value, onChange, inStyle, pt }: IconPickerP
       </div>
       <div style={{
         display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(44px, 1fr))', gap: 6,
-        background: pt.surfaceFlat, border: `1px solid ${pt.border}`, borderRadius: 10,
+        background: pt.surfaceFlat, border: `1px solid ${pt.border}`, borderRadius: RADIUS.md,
         padding: 8, maxHeight: 132, overflowY: 'auto'
       }}>
         {entries.map(([key, { label, Icon }]) => {

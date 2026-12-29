@@ -13,6 +13,7 @@ import { simulatorPool, invalidateSimulatorConfig } from '@/services/exam/stageS
 import { TargetIcon, GearIcon, DotIcon, TrashIcon, PlusIcon } from '@/shared/icons/tool-icons'
 import type { AdminModule, AdminSubject } from '@/features/admin/common/adminTypes'
 import { FALLBACK_STAGE_COLOR } from '@/features/admin/common/adminHelpers'
+import { RADIUS } from '@/shared/theme/tokens'
 
 interface StageRow {
   key: string
@@ -57,15 +58,15 @@ function StageRowsSkeleton() {
         {[0, 1, 2, 3].map(i => (
           <div key={i} style={{ marginBottom: 14 }}>
             <div style={{ display: 'grid', gridTemplateColumns: '50px 1fr 70px auto', gap: 8, alignItems: 'center' }}>
-              <Skeleton h={48} r={14} />
-              <Skeleton h={48} r={14} />
-              <Skeleton h={42} r={14} />
-              <Skeleton w={38} h={26} r={10} />
+              <Skeleton h={48} r={RADIUS.md} />
+              <Skeleton h={48} r={RADIUS.md} />
+              <Skeleton h={42} r={RADIUS.md} />
+              <Skeleton w={38} h={26} r={RADIUS.md} />
             </div>
             <div style={{ height: 14, marginTop: 4, marginLeft: 2, display: 'flex', alignItems: 'center' }}><Skeleton w={70} h={10} /></div>
           </div>
         ))}
-        <Skeleton h={30} r={10} style={{ marginBottom: 16 }} />
+        <Skeleton h={30} r={RADIUS.md} style={{ marginBottom: 16 }} />
       </SkeletonDecor>
     </div>
   )
@@ -82,7 +83,7 @@ function SimulatorRowsSkeleton() {
               <Skeleton w={i % 2 === 0 ? '55%' : '40%'} h={13} />
               <div style={{ marginTop: 4 }}><Skeleton w="30%" h={10} /></div>
             </div>
-            <Skeleton w={80} h={48} r={14} />
+            <Skeleton w={80} h={48} r={RADIUS.md} />
           </div>
         ))}
         <div style={{ margin: '4px 0 14px' }}><Skeleton w={110} h={12} /></div>

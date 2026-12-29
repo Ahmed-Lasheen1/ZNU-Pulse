@@ -17,6 +17,7 @@ import {
 } from '@/services/leaderboard/leaderboard'
 import { plural } from '@/shared/utils/format'
 import { MegaphoneIcon, SendIcon, LinkIcon, CalendarDotIcon } from '@/shared/icons/tool-icons'
+import { RADIUS } from '@/shared/theme/tokens'
 
 interface SettingsTabProps {
   dark: boolean
@@ -36,7 +37,7 @@ function SemesterSkeleton() {
           <Skeleton w={120} h={12} />
         </div>
         <Skeleton w={170} h={12} style={{ marginBottom: 8 }} />
-        <Skeleton h={48} r={14} />
+        <Skeleton h={48} r={RADIUS.md} />
       </SkeletonDecor>
     </div>
   )

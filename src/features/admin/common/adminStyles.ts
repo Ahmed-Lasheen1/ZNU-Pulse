@@ -2,12 +2,13 @@ import type { CSSProperties } from 'react'
 import { pulseFonts } from '@/shared/theme/premiumTheme'
 import { glassInput } from '@/shared/ui/glass/PulseUI'
 import type { PulseTheme } from '@/shared/theme/types'
+import { RADIUS } from '@/shared/theme/tokens'
 
 export const LIST_LIMIT = 200
 
 // Glass input style used by every admin form field.
 export function inStyle(pt: PulseTheme, dark: boolean): CSSProperties {
-  return { ...glassInput(pt, dark), borderRadius: 14 }
+  return { ...glassInput(pt, dark), borderRadius: RADIUS.md }
 }
 
 // Small outlined action button used in admin rows and forms.
@@ -16,7 +17,7 @@ export function miniBtn(color: string): CSSProperties {
     background: 'transparent',
     border: `1px solid ${color}66`,
     padding: '6px 12px',
-    borderRadius: 10,
+    borderRadius: RADIUS.md,
     cursor: 'pointer',
     fontSize: 12,
     fontWeight: 700,

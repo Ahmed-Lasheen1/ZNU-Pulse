@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode, KeyboardEvent } from 'react'
 import { liquidGlassBackdrop, liquidGlassShadow, liquidGlassLift, liquidGlassTint, glassRowTint, glassRowBorder } from '@/shared/theme/liquidGlass'
 import { getPulseTheme } from '@/shared/theme/premiumTheme'
-import { PRESS_TOUCH_DELAY_MS } from '@/shared/theme/tokens'
+import { PRESS_TOUCH_DELAY_MS, RADIUS } from '@/shared/theme/tokens'
 import { useLiquidPress, LiquidPressLens, pressClassName, type PressSize } from '@/shared/ui/glass/liquidPress'
 import { useContext } from 'react'
 import { GlassDepthContext } from '@/shared/ui/glass/GlassDepth'
@@ -34,7 +34,7 @@ const LENS_STRENGTH: Record<PressSize, number> = { pill: 1, wide: 0.7, card: 0.4
 // A row with an onClick is a keyboard-accessible button by default (role, tab stop, Enter/Space) and
 // shares the liquid press (hover hint, scale and clear lens); callers may still pass their own role, tabIndex or onKeyDown.
 export default function PulseGlassRow({
-  dark, radius = 16, active, activeTint, hoverTint: _hoverTint, pressScale, onClick, style = {}, blur, children, role, tabIndex, onKeyDown, ...rest
+  dark, radius = RADIUS.lg, active, activeTint, hoverTint: _hoverTint, pressScale, onClick, style = {}, blur, children, role, tabIndex, onKeyDown, ...rest
 }: PulseGlassRowProps) {
   const interactive = !!onClick
   // A row inside a card is flat: tint and edge only.

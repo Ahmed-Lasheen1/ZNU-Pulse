@@ -21,6 +21,7 @@ import { ExamIcon } from '@/shared/icons/medicalIcons'
 import { PLAN_TOOL_ORDER, PLAN_TOOL_META, planToolColor, itemTools, itemLessonId } from '@/features/tools/schedule/planItems'
 import type { AdminModule, AdminSubject, AdminLesson, AdminContext } from '@/features/admin/common/adminTypes'
 import type { ExamTimes, PlanItem, PlanLinkKind, ScheduleRow } from '@/features/tools/schedule/types'
+import { RADIUS } from '@/shared/theme/tokens'
 
 // An exam date field with its optional start time (HH:mm, Cairo time; '' = no time).
 interface DateEntry {
@@ -287,7 +288,7 @@ export default function SchedulesTab({ dark, modules, subjects, lessons, context
             const lessonOptions = subjectId ? moduleLessons.filter(l => l.subject_id === subjectId) : moduleLessons
             const chosenLesson = moduleLessons.find(l => l.id === lessonId)
             return (
-              <div key={p.id} style={{ border: `1px solid ${pt.border}`, borderRadius: 14, padding: 12, marginBottom: 10 }}>
+              <div key={p.id} style={{ border: `1px solid ${pt.border}`, borderRadius: RADIUS.md, padding: 12, marginBottom: 10 }}>
                 <div style={{ display: 'flex', gap: 8, marginBottom: 6, flexWrap: 'wrap' }}>
                   {/* Date field with a clear button that shows once a date is set. */}
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6, flex: '0 0 auto' }}>

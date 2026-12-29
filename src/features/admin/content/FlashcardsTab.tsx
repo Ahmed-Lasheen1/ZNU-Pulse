@@ -25,6 +25,7 @@ import { syncContentVersions } from '@/services/content/contentVersions'
 import { useLessonStages } from '@/services/content/useLessonStages'
 import { EditIcon, ListIcon, ConstructionIcon, SearchIcon2 } from '@/shared/icons/tool-icons'
 import type { AdminModule, AdminLesson, AdminContext } from '@/features/admin/common/adminTypes'
+import { RADIUS } from '@/shared/theme/tokens'
 
 interface FlashcardRow {
   id: string
@@ -278,7 +279,7 @@ export default function FlashcardsTab({ dark, modules, lessons, context }: Flash
         onChange={setSearch}
         placeholder="Search flashcards..."
         wrapperStyle={{ marginBottom: 16 }}
-        style={{ borderRadius: 14 }}
+        style={{ borderRadius: RADIUS.md }}
       />
 
       <BulkStageBar

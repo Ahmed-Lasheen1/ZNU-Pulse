@@ -2,7 +2,7 @@ import { useState, useRef, useEffect, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { getPulseTheme, pulseFonts } from '@/shared/theme/premiumTheme'
 import { liquidGlassShadow, glassBorderColor } from '@/shared/theme/liquidGlass'
-import { Z } from '@/shared/theme/tokens'
+import { Z, RADIUS } from '@/shared/theme/tokens'
 import PulseGlassRow from '@/shared/ui/glass/PulseGlassRow'
 import { ModuleIcon } from '@/shared/icons/medicalIcons'
 import { DotIcon, CheckCircleIcon } from '@/shared/icons/tool-icons'
@@ -111,7 +111,7 @@ export default function GlassSelect({
   return (
     <div ref={triggerRef} style={{ position: 'relative', marginBottom: 12 }}>
       <PulseGlassRow
-        dark={dark} radius={14} onClick={() => setOpen(o => !o)}
+        dark={dark} radius={RADIUS.md} onClick={() => setOpen(o => !o)}
         aria-haspopup="listbox" aria-expanded={open}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 16px' }}>
@@ -135,7 +135,7 @@ export default function GlassSelect({
           role="listbox"
           style={{
             position: 'fixed', top: rect.top, left: rect.left, width: rect.width, zIndex: Z.panel,
-            maxHeight: rect.maxHeight, overflowY: 'auto', borderRadius: 14,
+            maxHeight: rect.maxHeight, overflowY: 'auto', borderRadius: RADIUS.md,
             background: dark ? 'rgba(20,32,54,0.62)' : 'rgba(255,255,255,0.62)',
             backdropFilter: 'blur(22px) saturate(160%)', WebkitBackdropFilter: 'blur(22px) saturate(160%)',
             border: `1px solid ${glassBorderColor(dark)}`,

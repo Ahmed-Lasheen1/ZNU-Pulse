@@ -34,6 +34,7 @@ import { AnonQAIcon, QuestionMarkIcon, ClockIcon, CheckCircleIcon, TrashIcon, Li
 import { Lock, Pencil } from 'lucide-react'
 import InlineTextEditor from '@/features/tools/pulse-check/InlineTextEditor'
 import { VIOLET_ACCENT } from '@/shared/theme/accents'
+import { RADIUS } from '@/shared/theme/tokens'
 
 const QUESTIONS_ACCENT = VIOLET_ACCENT
 const POLLS_ACCENT = '#2dd4bf'
@@ -359,6 +360,8 @@ export default function PulseCheck({ dark }: { dark: boolean }) {
 
   const isSuccess = isSuccessMessage(msg)
   const inStyle = { ...glassInput(pt, dark), padding: '13px 20px', fontSize: INPUT_FONT_SIZE }
+  // Multi-line boxes use card corners instead of the single-line pill.
+  const areaStyle = { ...inStyle, borderRadius: RADIUS.lg }
   // Returns right-to-left Arabic font styles when the text is Arabic.
   const arabicFont = (text: string) => (isArabicText(text) ? { fontFamily: ARABIC_FONT } : {})
   const submitDisabled = cooldownRemaining > 0
@@ -399,7 +402,7 @@ export default function PulseCheck({ dark }: { dark: boolean }) {
                 dir="auto"
                 placeholder="Ask anything, or suggest an idea for the platform..."
                 value={newQ} onChange={e => setNewQ(e.target.value)}
-                style={{ ...inStyle, ...arabicFont(newQ), minHeight: 80, resize: 'vertical' }} />
+                style={{ ...areaStyle, ...arabicFont(newQ), minHeight: 80, resize: 'vertical' }} />
               {msg && (
                 <div style={{ color: isSuccess ? okColor : pt.danger, fontSize: 13, marginBottom: 8 }}>{msg}</div>
               )}
@@ -439,7 +442,7 @@ export default function PulseCheck({ dark }: { dark: boolean }) {
                       </div>
                       {isEditing && (
                         <InlineTextEditor
-                          dark={dark} accent={QUESTIONS_ACCENT} label="Edit your message" inputStyle={inStyle}
+                          dark={dark} accent={QUESTIONS_ACCENT} label="Edit your message" inputStyle={areaStyle}
                           initialText={q.question} maxLength={QUESTION_MAX_LENGTH}
                           onSave={text => saveMyQuestion(q, text)} onCancel={() => setEditing(null)}
                         />
@@ -500,7 +503,7 @@ export default function PulseCheck({ dark }: { dark: boolean }) {
                         placeholder="Type your answer..."
                         value={draft}
                         onChange={e => setReplyText(prev => ({ ...prev, [q.id]: e.target.value }))}
-                        style={{ ...inStyle, ...arabicFont(draft), minHeight: 60, resize: 'vertical' }} />
+                        style={{ ...areaStyle, ...arabicFont(draft), minHeight: 60, resize: 'vertical' }} />
                       <div style={{ display: 'flex', gap: 8 }}>
                         <Button
                           dark={dark} variant="solid" size="md" color={dark ? '#22c55e' : pt.success} onColor="#fff"
@@ -542,7 +545,7 @@ export default function PulseCheck({ dark }: { dark: boolean }) {
                     </div>
                     {isAdmin && editing?.id === q.id && editing.field === 'answer' ? (
                       <InlineTextEditor
-                        dark={dark} accent={QUESTIONS_ACCENT} label="Edit the answer" inputStyle={inStyle}
+                        dark={dark} accent={QUESTIONS_ACCENT} label="Edit the answer" inputStyle={areaStyle}
                         initialText={q.answer || ''}
                         onSave={text => saveAnswer(q.id, text)} onCancel={() => setEditing(null)}
                       />

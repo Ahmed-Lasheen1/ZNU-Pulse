@@ -41,6 +41,7 @@ import { plural } from '@/shared/utils/format'
 import { FLASHCARD_ACCENT, MCQ_ACCENT } from '@/shared/theme/accents'
 import { fetchHomeAnnouncement, fetchHomeHistory, fetchExamSchedules } from '@/services/content/homeData'
 import { ReportGridSkeleton, CardRowsSkeleton } from '@/shared/ui/feedback/Skeletons'
+import { RADIUS } from '@/shared/theme/tokens'
 
 interface HomeModule {
   id: string; slug?: string | null; name: string; icon?: string | null; color: string; status: 'active' | 'completed'
@@ -625,7 +626,7 @@ export default function Home({ dark }: { dark: boolean }) {
                 return (
                   <LiquidGlassCard key={i} dark={dark} tone="quiet" delay={msFor(TOOLS_START) + i * 110} instant={!playEntrance}
                     onClick={() => navigate(card.to)}
-                    style={{ borderRadius: 22, padding: '18px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+                    style={{ borderRadius: RADIUS.lg, padding: '18px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
                       <div style={{
                         width: 38, height: 38, borderRadius: '50%', flexShrink: 0,

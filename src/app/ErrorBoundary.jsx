@@ -1,5 +1,6 @@
 import { Component } from 'react'
 import { WarningIcon, RefreshIcon } from '@/shared/icons/tool-icons'
+import { RADIUS } from '@/shared/theme/tokens'
 
 // Catches any render-time crash anywhere below it in the tree and shows
 // a friendly recoverable screen instead of leaving the page blank
@@ -46,7 +47,7 @@ export default class ErrorBoundary extends Component {
           </p>
           <button onClick={() => window.location.reload()} className="glass-focus-ring" style={{
             background: '#38bdf8', color: '#0f172a', border: 'none',
-            padding: '12px 24px', borderRadius: 10, cursor: 'pointer',
+            padding: '12px 24px', borderRadius: RADIUS.pill, cursor: 'pointer',
             fontWeight: 700, fontFamily: 'inherit', fontSize: 14,
             display: 'inline-flex', alignItems: 'center', gap: 8
           }}><RefreshIcon color="#0f172a" size={15} /> Reload Page</button>

@@ -1,4 +1,5 @@
 import { useLayoutEffect, useState, type CSSProperties, type ReactNode } from 'react'
+import { RADIUS } from '@/shared/theme/tokens'
 
 // Delay before a skeleton becomes visible, so fast loads show nothing.
 const FADE_DELAY_MS = 150
@@ -114,8 +115,8 @@ function Rows({ count, pill, variant }: { count: number; pill?: boolean; variant
                 <Skeleton w="22%" h={11} />
               </div>
               <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
-                <Skeleton w={38} h={26} r={10} />
-                <Skeleton w={38} h={26} r={10} />
+                <Skeleton w={38} h={26} r={RADIUS.md} />
+                <Skeleton w={38} h={26} r={RADIUS.md} />
               </div>
             </div>
           )
@@ -132,7 +133,7 @@ function Rows({ count, pill, variant }: { count: number; pill?: boolean; variant
                   <Skeleton w={90} h={11} />
                 </div>
                 <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
-                  {[0, 1, 2, 3].map(b => <Skeleton key={b} w={28} h={26} r={10} />)}
+                  {[0, 1, 2, 3].map(b => <Skeleton key={b} w={28} h={26} r={RADIUS.md} />)}
                 </div>
               </div>
             </div>
@@ -267,7 +268,7 @@ export function QuestionCardsSkeleton({ count = 3 }: { count?: number }) {
               <Line lh={20}><Skeleton w="55%" h={14} /></Line>
             </div>
           </div>
-          <div style={{ borderRadius: 10, padding: '12px 16px', background: 'rgba(255,255,255,0.10)', border: '1px solid rgba(255,255,255,0.18)' }}>
+          <div style={{ borderRadius: RADIUS.md, padding: '12px 16px', background: 'rgba(255,255,255,0.10)', border: '1px solid rgba(255,255,255,0.18)' }}>
             <Line lh={15}><Skeleton w={64} h={11} /></Line>
             <Line lh={17.6} mt={4}><Skeleton w="92%" h={12} /></Line>
             <Line lh={17.6}><Skeleton w="70%" h={12} /></Line>

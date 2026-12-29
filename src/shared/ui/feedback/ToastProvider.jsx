@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, useCallback, useRef, useEffect } from 'react'
 import { Info } from 'lucide-react'
-import { Z } from '@/shared/theme/tokens'
+import { Z, RADIUS } from '@/shared/theme/tokens'
 
 const ToastContext = createContext(() => {})
 
@@ -67,7 +67,7 @@ export default function ToastProvider({ children }) {
             background: isError ? '#ef4444' : isInfo ? 'rgba(16,36,58,0.94)' : '#1e293b',
             color: '#fff',
             padding: isInfo ? '8px 14px' : '10px 20px',
-            borderRadius: isInfo ? 14 : 12,
+            borderRadius: RADIUS.md,
             fontSize: isInfo ? 12.5 : 13, fontWeight: isInfo ? 600 : 700,
             lineHeight: isInfo ? 1.35 : undefined,
             zIndex: Z.toast,
