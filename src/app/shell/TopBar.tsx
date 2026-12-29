@@ -5,6 +5,7 @@ import { MotionConfig, motion } from 'framer-motion'
 import TabRow from '@/shared/ui/controls/TabRow'
 import { Search as SearchIcon } from 'lucide-react'
 import { useAuth } from '@/core/contexts'
+import { confirmLeave } from '@/shared/hooks/useLeaveGuard'
 import { navItems, activeNavHref } from '@/app/shell/navItems'
 import ThemeSwitch from '@/shared/ui/controls/theme-switch'
 import { UserIcon, StarFilledIcon } from '@/shared/icons/tool-icons'
@@ -117,7 +118,7 @@ export default function TopBar({ dark, toggleTheme, centred, shown, swapSeconds 
     const q = query.trim()
     setSearching(false)
     setQuery('')
-    navigate('/search', q ? { state: { initialQuery: q } } : undefined)
+    confirmLeave(() => navigate('/search', q ? { state: { initialQuery: q } } : undefined))
   }
 
   return (
@@ -143,7 +144,7 @@ export default function TopBar({ dark, toggleTheme, centred, shown, swapSeconds 
               items={navItems.map(({ label, href, Icon, accent }) => ({ value: href, label, Icon, color: pt[accent] }))}
               active={current}
               // Navigates only when a different destination is picked.
-              onSelect={href => { if (href && href !== current) navigate(href) }}
+              onSelect={href => { if (href && href !== current) confirmLeave(() => navigate(href)) }}
               style={{ marginBottom: 0 }}
               blur={NAV_BLUR}
             />
@@ -220,7 +221,7 @@ export default function TopBar({ dark, toggleTheme, centred, shown, swapSeconds 
         <motion.div {...behindSearch} style={{ pointerEvents: searching ? 'none' : 'auto' }}>
             {user ? (
               // Opens the signed-in student's profile.
-              <BarButton {...colors} dark={dark} label="Profile" onClick={() => navigate('/profile')} style={{ color: pt.text, height: HEIGHT, padding: '0 16px' }}>
+              <BarButton {...colors} dark={dark} label="Profile" onClick={() => confirmLeave(() => navigate('/profile'))} style={{ color: pt.text, height: HEIGHT, padding: '0 16px' }}>
                 <UserIcon color={pt.text} size={14} />
                 <span style={{ maxWidth: 90, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Dr. {profile?.name || '...'}</span>
                 <StarFilledIcon color={pt.amber} size={12} />
@@ -228,7 +229,7 @@ export default function TopBar({ dark, toggleTheme, centred, shown, swapSeconds 
               </BarButton>
             ) : (
               // Opens the sign-in page.
-              <BarButton {...colors} dark={dark} label="Sign In" onClick={() => navigate('/auth')} style={{ color: pt.text, height: HEIGHT, padding: '0 18px' }}>Sign In →</BarButton>
+              <BarButton {...colors} dark={dark} label="Sign In" onClick={() => confirmLeave(() => navigate('/auth'))} style={{ color: pt.text, height: HEIGHT, padding: '0 18px' }}>Sign In →</BarButton>
             )}
           </motion.div>
         </motion.div>

@@ -15,6 +15,7 @@ import Button from '@/shared/ui/controls/Button'
 import LiquidGlassCard from '@/shared/ui/glass/liquid-glass-card'
 import { GradingSkeleton } from '@/shared/ui/feedback/Skeletons'
 import ConfirmDialog from '@/shared/ui/feedback/ConfirmDialog'
+import { confirmLeave, useLeaveGuard } from '@/shared/hooks/useLeaveGuard'
 import { FlagIcon, SearchIcon2 } from '@/shared/icons/tool-icons'
 import { wrapText } from '@/shared/utils/textStyles'
 import {
@@ -73,7 +74,8 @@ export default function MCQExamFlow({
   const showsSubjectTags = quizMode === 'mock' || quizMode === 'simulator'
   const completeLabel = `${quizTitle.toUpperCase()} COMPLETE`
   const [confirmSubmitOpen, setConfirmSubmitOpen] = useState(false)
-  const [confirmExitOpen, setConfirmExitOpen] = useState(false)
+  // What to do if the student confirms leaving; the exit dialog is open while it is set.
+  const [pendingLeave, setPendingLeave] = useState<(() => void) | null>(null)
   const [barHeight, setBarHeight] = useState(96)
 
   // Status colors and their 16% tints come from the theme.
@@ -122,10 +124,12 @@ export default function MCQExamFlow({
   const showCurrentSubjectTag = showsSubjectTags && !!currentSubject
   const showCurrentLessonTag = !lessonFilter && !!currentLesson
 
-  // Asks for confirmation before leaving an exam with answers; otherwise leaves right away.
+  // The Exit button, header links and menu items all ask first while an unsubmitted exam has answers.
+  useLeaveGuard(!submitted && answeredCount > 0, leave => setPendingLeave(() => leave))
+
+  // Leaves the exam from the Exit button.
   function requestExit() {
-    if (!submitted && answeredCount > 0) setConfirmExitOpen(true)
-    else stopQuiz()
+    confirmLeave(stopQuiz)
   }
 
   const subjectStats = submitted ? (() => {
@@ -162,14 +166,14 @@ export default function MCQExamFlow({
         <>
           <ConfirmDialog
             dark={dark}
-            open={confirmExitOpen}
+            open={!!pendingLeave}
             title="Leave this exam?"
             message={quizMode === 'retry' ? "Your answers in this retry won't be saved." : 'You can continue it later from the MCQ page.'}
             confirmLabel="Leave"
             cancelLabel="Keep going"
             confirmColor={pt.danger}
-            onCancel={() => setConfirmExitOpen(false)}
-            onConfirm={() => { setConfirmExitOpen(false); stopQuiz() }}
+            onCancel={() => setPendingLeave(null)}
+            onConfirm={() => { setPendingLeave(null); pendingLeave?.() }}
           />
 
           <ConfirmDialog

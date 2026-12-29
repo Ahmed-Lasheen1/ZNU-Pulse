@@ -5,6 +5,8 @@ import { adaptColor } from '@/shared/theme/adaptColor'
 import { ON_ACCENT } from '@/shared/theme/tokens'
 import StudyShell from '@/shared/ui/study/StudyShell'
 import StudyHeader from '@/shared/ui/study/StudyHeader'
+import ConfirmDialog from '@/shared/ui/feedback/ConfirmDialog'
+import { confirmLeave, useLeaveGuard } from '@/shared/hooks/useLeaveGuard'
 import StudyCard, { STUDY_CARD_HEIGHT } from '@/shared/ui/study/StudyCard'
 import FlipCard from '@/shared/ui/study/FlipCard'
 import ProgressRail from '@/shared/ui/study/ProgressRail'
@@ -74,6 +76,8 @@ export default function FlashcardStudy({ dark, accent, title, queue: initialQueu
   const [verdict, setVerdict] = useState<Answer | null>(null)
   const [finishSec, setFinishSec] = useState(0)
   const [barHeight, setBarHeight] = useState(96)
+  // What to do if the student confirms leaving; the exit dialog is open while it is set.
+  const [pendingLeave, setPendingLeave] = useState<(() => void) | null>(null)
   const finishedRef = useRef(false)
   const busyRef = useRef(false)
   const startedAtRef = useRef(Date.now())
@@ -84,6 +88,14 @@ export default function FlashcardStudy({ dark, accent, title, queue: initialQueu
   const answered = right + wrong
   // Accent as an icon color on the end-screen card, adjusted for the current mode.
   const accentText = adaptColor(accent, dark)
+
+  // The Exit button, header links and menu items all ask first once a session is under way.
+  useLeaveGuard(!finished && (answered > 0 || round > 0), leave => setPendingLeave(() => leave))
+
+  // Leaves the session from the Exit button.
+  function requestExit() {
+    confirmLeave(onExit)
+  }
 
   // Applies an answer: rates the card (first round only) and moves to the next one.
   function commit(card: StudyCardItem, result: Answer) {
@@ -166,6 +178,8 @@ export default function FlashcardStudy({ dark, accent, title, queue: initialQueu
     function onKeyDown(e: KeyboardEvent) {
       const tag = (e.target as HTMLElement)?.tagName
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'BUTTON') return
+      // An open dialog keeps the keys, so a card is never answered behind it.
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return
       if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggleRef.current() }
       else if (e.key === '1') answerRef.current('again')
       else if (e.key === '2') answerRef.current('good')
@@ -186,14 +200,30 @@ export default function FlashcardStudy({ dark, accent, title, queue: initialQueu
   const statusPrefix = round > 0 ? 'MISSED · ' : ''
 
   return (
-    <StudyShell maxWidth={MAX_WIDTH} bottomPadding={finished ? 16 : barHeight + 16}>
+    <StudyShell
+      maxWidth={MAX_WIDTH}
+      bottomPadding={finished ? 16 : barHeight + 16}
+      overlays={
+        <ConfirmDialog
+          dark={dark}
+          open={!!pendingLeave}
+          title="Leave this session?"
+          message={practice ? "Practice sessions aren't saved." : 'The cards you have already rated are saved.'}
+          confirmLabel="Leave"
+          cancelLabel="Keep going"
+          confirmColor={pt.danger}
+          onCancel={() => setPendingLeave(null)}
+          onConfirm={() => { setPendingLeave(null); pendingLeave?.() }}
+        />
+      }
+    >
       <StudyHeader
         dark={dark}
         eyebrow={title.toUpperCase()}
         status={finished ? 'SESSION COMPLETE' : `${statusPrefix}CARD ${Math.min(answered + 1, total)} / ${total}`}
         fontScale={fontScale}
         onCycleFontScale={finished ? undefined : cycleFontScale}
-        onExit={onExit}
+        onExit={requestExit}
       />
       <div style={{ height: 1, background: ON_BACKGROUND.divider, marginBottom: 16 }} />
 

@@ -5,7 +5,6 @@ import TopBar from '@/app/shell/TopBar'
 import { useTopBarFit } from '@/app/shell/useTopBarFit'
 import PulseBrand from '@/shared/ui/display/PulseBrand'
 import { useAuth, useHomeEntrance } from '@/core/contexts'
-import { useBrandLocked } from '@/shared/hooks/useBrandLock'
 import { LOGO_DELAY, BRAND_WORDS_START, BRAND_WORD_STAGGER, BRAND_TAGLINE_DELAY } from '@/shared/theme/pulseMotion'
 import { Z } from '@/shared/theme/tokens'
 
@@ -24,11 +23,9 @@ const SWAP_SECONDS = 0.5
 // visit per page load); it is used as a key so they re-mount exactly then.
 // The header strip itself is click-through: only the brand and the menu take pointer events,
 // so the empty space between them never blocks the page underneath.
-// During exam and flashcard sessions the brand is locked so a stray tap cannot leave the session.
 // Renders the brand with the top bar when it fits the screen, else with the menu button.
 export default function PulseOverlayHeader({ dark, toggleTheme }) {
   const { entranceRun } = useHomeEntrance()
-  const brandLocked = useBrandLocked()
   const playEntrance = entranceRun > 0
   const { user } = useAuth()
   const rowRef = useRef(null)
@@ -54,13 +51,12 @@ export default function PulseOverlayHeader({ dark, toggleTheme }) {
         pointerEvents: 'none'
       }}>
         <div ref={rowRef} style={{ position: 'relative', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-          <div ref={brandRef} style={{ pointerEvents: brandLocked ? 'none' : 'auto' }}>
+          <div ref={brandRef} style={{ pointerEvents: 'auto' }}>
             <PulseBrand
               key={`brand-${entranceRun}`}
               dark={dark}
               instant={!playEntrance}
               animation={BRAND_ANIMATION}
-              locked={brandLocked}
             />
           </div>
 

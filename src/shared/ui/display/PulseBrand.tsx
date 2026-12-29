@@ -1,4 +1,5 @@
 import { motion } from 'framer-motion'
+import { confirmLeave } from '@/shared/hooks/useLeaveGuard'
 import { getPulseTheme, pulseFonts, pulseType, ON_BACKGROUND } from '@/shared/theme/premiumTheme'
 
 const LOGO_SRC = '/icon-192.png'
@@ -16,8 +17,6 @@ interface PulseBrandProps {
   fontSize?: number
   animation?: BrandAnimationTiming
   instant?: boolean
-  // When true the brand is plain, non-interactive artwork (no click, no focus, no link role).
-  locked?: boolean
 }
 
 const brandWordItem = {
@@ -25,14 +24,14 @@ const brandWordItem = {
   visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease: 'easeOut' } },
 }
 
-// Logo/name/tagline click goes through a real browser navigation
-// (window.location.href), not React Router's navigate() — a full
-// page reload, same as clicking a logo on any traditional website.
-// Deliberate choice over SPA routing here: this is the one spot
-// people expect "start over" behavior from, even though it costs the
-// SPA's instant-navigation speed.
-function goHome() {
+// Reloads the app on Home with a real browser navigation, so the brand always means "start over".
+function loadHome() {
   window.location.href = '/'
+}
+
+// Goes Home from the brand; a running study session asks first.
+function goHome() {
+  confirmLeave(loadHome)
 }
 
 // Activates the brand link from the keyboard (Enter or Space).
@@ -43,26 +42,23 @@ function handleBrandKeyDown(e: React.KeyboardEvent) {
   }
 }
 
-// Props that make the brand act as a link to Home; empty when the brand is locked.
-function brandLinkProps(locked: boolean) {
-  if (locked) return {}
-  return {
-    onClick: goHome,
-    onKeyDown: handleBrandKeyDown,
-    role: 'link',
-    tabIndex: 0,
-    'aria-label': 'ZNU Pulse — go to home',
-  }
+// Props that make the brand act as a link to Home.
+const BRAND_LINK_PROPS = {
+  onClick: goHome,
+  onKeyDown: handleBrandKeyDown,
+  role: 'link',
+  tabIndex: 0,
+  'aria-label': 'ZNU Pulse — go to home',
 }
 
 // Site brand (logo, "ZNU PULSE" and tagline); animated when `animation` is given. Colors follow the current color mode.
-export default function PulseBrand({ dark, logoSize = 44, fontSize = 20, animation, instant = false, locked = false }: PulseBrandProps) {
+export default function PulseBrand({ dark, logoSize = 44, fontSize = 20, animation, instant = false }: PulseBrandProps) {
   const pt = getPulseTheme(dark)
-  const rootStyle = { display: 'flex', alignItems: 'center', gap: 14, cursor: locked ? 'default' : 'pointer' } as const
+  const rootStyle = { display: 'flex', alignItems: 'center', gap: 14, cursor: 'pointer' } as const
 
   if (!animation) {
     return (
-      <div {...brandLinkProps(locked)} style={rootStyle}>
+      <div {...BRAND_LINK_PROPS} style={rootStyle}>
         <div style={{
           width: logoSize, height: logoSize, flexShrink: 0,
           borderRadius: 12, overflow: 'hidden',
@@ -95,7 +91,7 @@ export default function PulseBrand({ dark, logoSize = 44, fontSize = 20, animati
   }
 
   return (
-    <div {...brandLinkProps(locked)} style={rootStyle}>
+    <div {...BRAND_LINK_PROPS} style={rootStyle}>
       <motion.div
         initial={instant ? false : { opacity: 0, x: -20 }}
         animate={{ opacity: 1, x: 0 }}

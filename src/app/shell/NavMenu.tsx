@@ -11,6 +11,7 @@ import { liquidGlassShadow, liquidGlassLift, liquidGlassBackdrop, liquidGlassTin
 import { PRESS_TOUCH_DELAY_MS, Z, RADIUS } from '@/shared/theme/tokens'
 import { useLiquidPress, LiquidPressLens, pressClassName, PRESS_SCALE_TRANSITION } from '@/shared/ui/glass/liquidPress'
 import ConfirmDialog from '@/shared/ui/feedback/ConfirmDialog'
+import { confirmLeave } from '@/shared/hooks/useLeaveGuard'
 import type { PulseTheme } from '@/shared/theme/types'
 
 type Align = 'left' | 'right'
@@ -250,13 +251,13 @@ export default function NavMenu({ dark, toggleTheme, align = 'left' }: NavMenuPr
     if (!e.currentTarget.contains(next)) setOpen(false)
   }
 
-  // Closes the menu and navigates without stealing focus back to the toggle.
+  // Closes the menu and navigates (a running study session asks first) without stealing focus back to the toggle.
   function leaveMenu(path: string, state?: object) {
     skipFocusRestoreRef.current = true
     const active = document.activeElement as HTMLElement | null
     if (active && wrapperRef.current?.contains(active)) active.blur()
     setOpen(false)
-    navigate(path, state ? { state } : undefined)
+    confirmLeave(() => navigate(path, state ? { state } : undefined))
   }
 
   // Opens a page from a menu pill.
@@ -335,7 +336,7 @@ export default function NavMenu({ dark, toggleTheme, align = 'left' }: NavMenuPr
     ...(user ? [(
       <NavPillButton
         // Asks for confirmation before signing out.
-        key="sign-out" pt={pt} tabIndex={tabIndex} onClick={() => setShowSignOutConfirm(true)}
+        key="sign-out" pt={pt} tabIndex={tabIndex} onClick={() => confirmLeave(() => setShowSignOutConfirm(true))}
         style={{ ...pillStyle(pt), justifyContent: 'center', cursor: 'pointer', color: pt.danger, fontWeight: 700 }}
       >
         <SignOutIcon color={pt.danger} size={17} />
