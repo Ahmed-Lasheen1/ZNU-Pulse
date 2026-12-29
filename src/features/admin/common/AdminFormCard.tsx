@@ -35,7 +35,7 @@ export default function AdminFormCard({
   const blocked = saving || disabled
 
   return (
-    <LiquidGlassCard dark={dark} delay={0} style={{ padding: '20px 22px', height: '100%', display: 'flex', flexDirection: 'column' }}>
+    <LiquidGlassCard dark={dark} style={{ padding: '20px 22px', height: '100%', display: 'flex', flexDirection: 'column' }}>
       <div style={{
         display: 'flex', justifyContent: 'space-between', alignItems: 'center',
         flexWrap: 'wrap', gap: 10, marginBottom: description ? 8 : 16

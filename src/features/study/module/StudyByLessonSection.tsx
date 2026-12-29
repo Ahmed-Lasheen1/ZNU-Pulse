@@ -8,7 +8,7 @@ import { NotesIcon, ExamIcon } from '@/shared/icons/medicalIcons'
 import { FlashcardIcon } from '@/shared/icons/FlashcardIcon'
 import Button from '@/shared/ui/controls/Button'
 import Checkbox from '@/shared/ui/controls/Checkbox'
-import SubjectDeck, { SummaryRow } from '@/shared/ui/layout/SubjectDeck'
+import SubjectDeck, { SummaryRow, DeckAction } from '@/shared/ui/layout/SubjectDeck'
 import PulseGlassRow from '@/shared/ui/glass/PulseGlassRow'
 import { MCQ_ACCENT, FLASHCARD_ACCENT } from '@/shared/theme/accents'
 import { accuracyColor } from '@/shared/utils/accuracy'
@@ -268,9 +268,7 @@ export default function StudyByLessonSection({
               total: lessonsForSub.length,
             }))}
             action={active && active.lessonsForSub.length > 0 ? (
-              <Button dark={dark} variant="solid" size="sm" color={MCQ_ACCENT} onClick={() => practiceSubject(active.sub.id)} style={{ flexShrink: 0 }}>
-                Practice All
-              </Button>
+              <DeckAction dark={dark} color={MCQ_ACCENT} label="Practice All" onClick={() => practiceSubject(active.sub.id)} />
             ) : null}
           >
             {active?.summariesForSub.map(s => (

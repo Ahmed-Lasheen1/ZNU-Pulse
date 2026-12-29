@@ -10,7 +10,7 @@ import AdminDeleteDialog from '@/features/admin/common/AdminDeleteDialog'
 import StageChips from '@/features/admin/common/StageChips'
 import BulkStageBar from '@/features/admin/common/BulkStageBar'
 import { inStyle as adminInStyle, fieldLabel } from '@/features/admin/common/adminStyles'
-import { useAdminMessage } from '@/features/admin/common/useAdminMessage'
+import { useTimedMessage } from '@/shared/hooks/useTimedMessage'
 import { useAdminEntityCrud } from '@/features/admin/common/useAdminEntityCrud'
 import { useConfirmDelete } from '@/features/admin/common/useConfirmDelete'
 import { useAdminList } from '@/features/admin/common/useAdminList'
@@ -44,7 +44,7 @@ interface FilesTabProps {
 export default function FilesTab({ dark, modules, context }: FilesTabProps) {
   const pt = getPulseTheme(dark)
   const inStyle = adminInStyle(pt, dark)
-  const { message, showMessage } = useAdminMessage()
+  const { message, showMessage } = useTimedMessage()
   const stageOptions = useStageOptions(context.moduleId)
   const { map: lessonStageMap } = useLessonStages()
   const selection = useIdSelection()
@@ -57,6 +57,7 @@ export default function FilesTab({ dark, modules, context }: FilesTabProps) {
   const [fileType, setFileType] = useState<FileRow['file_type']>('pdf')
   const [stages, setStages] = useState<string[]>([])
 
+  // Display name of a stage value.
   const stageLabel = (value: string) => stageOptions.find(s => s.value === value)?.label ?? value
 
   // Pre-ticks the stages of the chosen lesson for a new file; an edit keeps its own stages.

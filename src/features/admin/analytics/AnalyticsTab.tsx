@@ -5,7 +5,7 @@ import { cachedQuery, invalidateCache, MINUTE } from '@/core/dataCache'
 import { getPulseTheme } from '@/shared/theme/premiumTheme'
 import { watchOnlineCount } from '@/services/presence/onlinePresence'
 import { CardGridSkeleton } from '@/shared/ui/feedback/Skeletons'
-import ErrorBanner from '@/shared/ui/feedback/ErrorBanner'
+import { ErrorBanner } from '@/shared/ui/feedback/StatusMessage'
 import PillTabs from '@/shared/ui/controls/PillTabs'
 import { StatCard } from '@/features/admin/analytics/AnalyticsWidgets'
 import { accuracyColor } from '@/shared/utils/accuracy'
@@ -48,6 +48,7 @@ type SectionId = typeof SECTIONS[number]['id']
 
 // Cache keys start with "user:" so sign-out clears them with the other per-user caches.
 const analyticsKey = (userId: string, days: number) => `user:${userId}:admin-analytics:${days}`
+// Cache key of one admin's hardest-questions data.
 const difficultyKey = (userId: string) => `user:${userId}:admin-difficulty`
 
 // Admin analytics: stat cards plus Overview/Students/Learning/Content sections, cached between visits.

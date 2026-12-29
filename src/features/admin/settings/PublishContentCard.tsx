@@ -2,12 +2,12 @@ import { useState } from 'react'
 import { supabase } from '@/core/supabase'
 import StatusMessage from '@/shared/ui/feedback/StatusMessage'
 import AdminFormCard from '@/features/admin/common/AdminFormCard'
-import { useAdminMessage } from '@/features/admin/common/useAdminMessage'
+import { useTimedMessage } from '@/shared/hooks/useTimedMessage'
 import { UploadIcon } from '@/shared/icons/tool-icons'
 
 // Admin card that publishes study content as files students can download without loading the database.
 export default function PublishContentCard({ dark }: { dark: boolean }) {
-  const { message, showMessage } = useAdminMessage(6000)
+  const { message, showMessage } = useTimedMessage(6000)
   const [publishing, setPublishing] = useState(false)
 
   // Calls the publish API with the admin's session and reports the result.

@@ -11,7 +11,6 @@ import { PlusIcon, TrashIcon } from '@/shared/icons/tool-icons'
 
 const MIN_OPTIONS = 2
 const MAX_OPTIONS = 6
-const INPUT_FONT_SIZE = 16
 
 export interface PollFormValues {
   title: string
@@ -79,14 +78,14 @@ export default function PollForm({ dark, accent, initial, busy, onSubmit, onCanc
     })
   }
 
-  const inStyle = { ...glassInput(pt, dark), padding: '12px 18px', marginBottom: 0, fontSize: INPUT_FONT_SIZE }
+  const inStyle = { ...glassInput(pt, dark, { compact: true }), marginBottom: 0 }
   // Switches to the Arabic font when the text is Arabic.
   const arabicFont = (text: string) => (isArabicText(text) ? { fontFamily: ARABIC_FONT } : {})
   // Padding of the small buttons (a little tighter than the default small size).
   const compactPad = { padding: '6px 14px' }
 
   return (
-    <LiquidGlassCard dark={dark} delay={0} style={{ padding: '20px 22px' }}>
+    <LiquidGlassCard dark={dark} style={{ padding: '20px 22px' }}>
       <h3 style={{ ...pulseType.sectionLabel, color: accentText, marginBottom: 14 }}>{initial ? 'Edit poll' : 'New poll'}</h3>
       <input
         dir="auto" placeholder="What do you want to ask?" value={title} maxLength={200}

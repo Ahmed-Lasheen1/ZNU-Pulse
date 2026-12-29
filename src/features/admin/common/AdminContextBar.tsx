@@ -14,6 +14,7 @@ interface AdminContextBarProps {
   depth: number
 }
 
+// Module, subject and lesson pickers shared by the admin content tabs.
 export default function AdminContextBar({ dark, modules, subjects, lessons, context, depth }: AdminContextBarProps) {
   const pt = getPulseTheme(dark)
   const { moduleId, subjectId, lessonId, setContext } = context
@@ -34,7 +35,7 @@ export default function AdminContextBar({ dark, modules, subjects, lessons, cont
           .admin-context-row { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
         }
       `}</style>
-      <LiquidGlassCard dark={dark} delay={0} style={{ padding: '16px 22px 4px' }}>
+      <LiquidGlassCard dark={dark} style={{ padding: '16px 22px 4px' }}>
         <div className="admin-context-row">
           <div>
             <label style={fieldLabel(pt)}>Module</label>

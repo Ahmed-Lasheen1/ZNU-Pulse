@@ -3,18 +3,17 @@ import { useRef, type ReactNode } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { getPulseTheme, pulseFonts, pulseType } from '@/shared/theme/premiumTheme'
 import { adaptColor } from '@/shared/theme/adaptColor'
-import ErrorBanner from '@/shared/ui/feedback/ErrorBanner'
+import { ErrorBanner } from '@/shared/ui/feedback/StatusMessage'
 import OfflineNote from '@/shared/ui/feedback/OfflineNote'
 import EmptyState from '@/shared/ui/feedback/EmptyState'
 import DialogShell from '@/shared/ui/feedback/DialogShell'
 import Button from '@/shared/ui/controls/Button'
 import { StageTabRow } from '@/shared/ui/controls/TabRow'
 import ActionCard, { CardScope } from '@/shared/ui/layout/ActionCard'
-import SubjectDeck, { DeckRow } from '@/shared/ui/layout/SubjectDeck'
+import SubjectDeck, { DeckRow, DeckAction } from '@/shared/ui/layout/SubjectDeck'
 import LiquidGlassCard from '@/shared/ui/glass/liquid-glass-card'
 import PageShell from '@/shared/ui/layout/PageShell'
 import PageIntro, { ModuleNameRow } from '@/shared/ui/layout/PageIntro'
-import PulseGlassRow from '@/shared/ui/glass/PulseGlassRow'
 import { CardRowsSkeleton, TabRowSkeleton, ModuleNameRowSkeleton, ActionCardSkeleton } from '@/shared/ui/feedback/Skeletons'
 import { ExamIcon } from '@/shared/icons/medicalIcons'
 import { BookIcon, PauseIcon, PlayIcon, EmptyBoxIcon, GraduationCapIcon } from '@/shared/icons/tool-icons'
@@ -102,7 +101,7 @@ function SourceChoiceDialog({
 
   return (
     <DialogShell open={open} onClose={onCancel} labelledBy="source-choice-dialog-title" maxWidth={380} initialFocusRef={cancelRef}>
-      <LiquidGlassCard dark={dark} delay={0} instant style={{ padding: '26px 24px', textAlign: 'center' }}>
+      <LiquidGlassCard dark={dark} style={{ padding: '26px 24px', textAlign: 'center' }}>
         <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 12 }}>
           <GraduationCapIcon color={adaptColor(MCQ_ACCENT, dark)} size={30} />
         </div>
@@ -272,16 +271,14 @@ export default function MCQBrowse({
       )}
 
       <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 16 }}>
-        <PulseGlassRow dark={dark} radius={999} onClick={() => navigate('/review')}>
-          <div style={{ padding: '8px 18px', ...pulseType.small, fontWeight: 700, color: pt.sub, display: 'flex', alignItems: 'center', gap: 6 }}>
-            <BookIcon color={pt.sub} size={14} /> Review Incorrect & Flagged
-          </div>
-        </PulseGlassRow>
+        <Button dark={dark} variant="glass" onClick={() => navigate('/review')}>
+          <BookIcon color={pt.sub} size={14} /> Review Incorrect & Flagged
+        </Button>
       </div>
 
       {resumeData && (
         <div style={{ marginBottom: 20 }}>
-          <LiquidGlassCard dark={dark} delay={0} style={{
+          <LiquidGlassCard dark={dark} style={{
             padding: '14px 18px', display: 'flex', alignItems: 'center',
             justifyContent: 'space-between', gap: 10, flexWrap: 'wrap'
           }}>
@@ -326,15 +323,10 @@ export default function MCQBrowse({
               }
             })}
             action={activeRow && (
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
-                <span style={{ color: pt.textMuted, fontSize: 11.5, textAlign: 'right' }}>
-                  {countLabel(activeRow.count)}
-                  {activeRow.count > QUIZ_MAX_QUESTIONS && <><br />quiz uses {QUIZ_MAX_QUESTIONS}</>}
-                </span>
-                <Button dark={dark} variant="solid" size="sm" color={MCQ_ACCENT} onClick={() => onStartQuiz('practice', activeRow.sub.id, null)} style={{ flexShrink: 0 }}>
-                  Practice All
-                </Button>
-              </div>
+              <DeckAction
+                dark={dark} color={MCQ_ACCENT} label="Practice All" onClick={() => onStartQuiz('practice', activeRow.sub.id, null)}
+                meta={<>{countLabel(activeRow.count)}{activeRow.count > QUIZ_MAX_QUESTIONS && <><br />quiz uses {QUIZ_MAX_QUESTIONS}</>}</>}
+              />
             )}
           >
             {activeRow?.lessonRows.map(({ lesson, count }) => (
@@ -359,7 +351,7 @@ export default function MCQBrowse({
 
       {!loading && weakSpots.length > 0 && (
         <div style={{ marginTop: 32 }}>
-          <LiquidGlassCard dark={dark} delay={0} style={{ padding: '14px 16px 6px' }}>
+          <LiquidGlassCard dark={dark} style={{ padding: '14px 16px 6px' }}>
             <h3 style={{ ...pulseType.cardTitle, fontSize: 16, color: pt.textPrimary, margin: 0 }}>Weak Spots</h3>
             {weakSpots.map(({ lesson, subject, stat }, i) => (
               <div key={lesson.id} style={{

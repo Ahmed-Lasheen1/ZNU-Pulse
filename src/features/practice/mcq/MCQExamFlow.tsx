@@ -433,7 +433,7 @@ export default function MCQExamFlow({
           {weakestSubject && (
             <div style={{ marginTop: 20 }}>
               <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: 1.5, color: ON_BACKGROUND.secondary, marginBottom: 8 }}>FOCUS NEXT</div>
-              <LiquidGlassCard dark={dark} delay={0} style={{ padding: '16px 20px' }}>
+              <LiquidGlassCard dark={dark} style={{ padding: '16px 20px' }}>
                 <div style={{ color: accentText, fontWeight: 800, fontSize: 15, marginBottom: 4, textTransform: 'uppercase', letterSpacing: 0.5 }}>
                   {weakestSubject.name}
                 </div>
@@ -482,7 +482,7 @@ export default function MCQExamFlow({
             const showLessonTag = !lessonFilter && !!lesson
             return (
               <div key={qi} style={{ marginBottom: isLast ? 0 : 14 }}>
-                <LiquidGlassCard dark={dark} delay={0} style={{
+                <LiquidGlassCard dark={dark} style={{
                   padding: '18px 20px', width: '100%', boxSizing: 'border-box',
                   boxShadow: `inset 0 0 0 2px ${isCorrect ? okColor : userAnswer ? badColor : 'transparent'}`
                 }}>

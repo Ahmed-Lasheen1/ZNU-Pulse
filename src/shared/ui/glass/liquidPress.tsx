@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type DOMAttributes, type KeyboardEvent, type PointerEvent } from 'react'
 import { animate } from 'framer-motion'
 import {
   PRESS_SCALE, PRESS_MIN_MS, PRESS_MOVE_CANCEL_PX, PRESS_TOUCH_HOLD_MS, PRESS_HOVER_PROGRESS, PRESS_FADE_IN_MS, PRESS_FADE_OUT_MS,
@@ -470,4 +470,20 @@ export function useLiquidPress({
   }
 
   return { pressed: pressed && !disabled, handlers }
+}
+
+// Joins the press handlers of a native button with the caller's own handlers, so neither replaces the other.
+export function withPressHandlers<T extends HTMLElement>(
+  press: ReturnType<typeof useLiquidPress>['handlers'], own: DOMAttributes<T>,
+): DOMAttributes<T> {
+  return {
+    onPointerDown: e => { press.onPointerDown(e); own.onPointerDown?.(e) },
+    onPointerMove: e => { press.onPointerMove(e); own.onPointerMove?.(e) },
+    onPointerUp: e => { press.onPointerUp(); own.onPointerUp?.(e) },
+    onPointerCancel: e => { press.onPointerCancel(); own.onPointerCancel?.(e) },
+    onPointerLeave: e => { press.onPointerLeave(); own.onPointerLeave?.(e) },
+    onKeyDown: e => { press.onKeyDown(e); own.onKeyDown?.(e) },
+    onKeyUp: e => { press.onKeyUp(); own.onKeyUp?.(e) },
+    onBlur: e => { press.onBlur(); own.onBlur?.(e) },
+  }
 }

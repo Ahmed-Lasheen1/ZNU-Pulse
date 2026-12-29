@@ -8,8 +8,8 @@ import AdminFormCard from '@/features/admin/common/AdminFormCard'
 import AdminRow from '@/features/admin/common/AdminRow'
 import AdminGroupedList from '@/features/admin/common/AdminGroupedList'
 import AdminDeleteDialog from '@/features/admin/common/AdminDeleteDialog'
-import { miniBtn, inStyle as adminInStyle, fieldLabel } from '@/features/admin/common/adminStyles'
-import { useAdminMessage } from '@/features/admin/common/useAdminMessage'
+import { inStyle as adminInStyle, fieldLabel } from '@/features/admin/common/adminStyles'
+import { useTimedMessage } from '@/shared/hooks/useTimedMessage'
 import { useAdminEntityCrud } from '@/features/admin/common/useAdminEntityCrud'
 import { useConfirmDelete } from '@/features/admin/common/useConfirmDelete'
 import { useAdminList } from '@/features/admin/common/useAdminList'
@@ -22,6 +22,7 @@ import { PLAN_TOOL_ORDER, PLAN_TOOL_META, planToolColor, itemTools, itemLessonId
 import type { AdminModule, AdminSubject, AdminLesson, AdminContext } from '@/features/admin/common/adminTypes'
 import type { ExamTimes, PlanItem, PlanLinkKind, ScheduleRow } from '@/features/tools/schedule/types'
 import { RADIUS } from '@/shared/theme/tokens'
+import Button from '@/shared/ui/controls/Button'
 
 // An exam date field with its optional start time (HH:mm, Cairo time; '' = no time).
 interface DateEntry {
@@ -85,7 +86,7 @@ function examTimesOf(entries: { date: string; time: string }[]): ExamTimes | nul
 export default function SchedulesTab({ dark, modules, subjects, lessons, context }: SchedulesTabProps) {
   const pt = getPulseTheme(dark)
   const inStyle = adminInStyle(pt, dark)
-  const { message, showMessage } = useAdminMessage()
+  const { message, showMessage } = useTimedMessage()
   const { rows: schedules, loading, error, refresh } = useAdminList<ScheduleRow>({ table: 'schedules', moduleId: context.moduleId })
 
   const [editingId, setEditingId] = useState<string | null>(null)
@@ -300,15 +301,14 @@ export default function SchedulesTab({ dark, modules, subjects, lessons, context
                       style={{ ...inStyle, marginBottom: 0, width: 150, flex: '0 0 150px', minWidth: 0 }}
                     />
                     {p.date && (
-                      <button
-                        type="button"
+                      <Button
+                        dark={dark} variant="outline" size="xs" color={pt.sub}
                         onClick={() => updatePlan(p.id, { date: '' })}
                         aria-label="Clear this plan item's date"
                         title="Clear date"
-                        style={miniBtn(pt.sub)}
                       >
                         <XCircleIcon color={pt.sub} size={12} />
-                      </button>
+                      </Button>
                     )}
                   </div>
                   <input
@@ -318,9 +318,9 @@ export default function SchedulesTab({ dark, modules, subjects, lessons, context
                     onChange={e => updatePlan(p.id, { text: e.target.value })}
                     style={{ ...inStyle, marginBottom: 0, flex: '1 1 180px', minWidth: 0 }}
                   />
-                  <button onClick={() => removePlanItem(p.id)} aria-label="Remove this plan item" style={miniBtn(pt.danger)}>
+                  <Button dark={dark} variant="outline" size="xs" color={pt.danger} onClick={() => removePlanItem(p.id)} aria-label="Remove this plan item">
                     <TrashIcon color={pt.danger} size={12} />
-                  </button>
+                  </Button>
                 </div>
 
                 <div style={{ display: 'flex', gap: 8, marginBottom: 8, flexWrap: 'wrap' }}>
@@ -350,20 +350,12 @@ export default function SchedulesTab({ dark, modules, subjects, lessons, context
                     const color = planToolColor(kind, pt)
                     const on = p.tools.includes(kind)
                     return (
-                      <button
-                        key={kind} type="button" aria-pressed={on}
-                        disabled={!lessonId}
-                        onClick={() => toggleTool(p, kind)}
-                        style={{
-                          ...miniBtn(color),
-                          border: `1px solid ${on ? color : `${color}66`}`,
-                          background: on ? `${color}22` : 'transparent',
-                          opacity: lessonId ? 1 : 0.5,
-                          cursor: lessonId ? 'pointer' : 'not-allowed',
-                        }}
+                      <Button
+                        key={kind} dark={dark} size="xs" color={color} variant={on ? 'tinted' : 'outline'}
+                        aria-pressed={on} disabled={!lessonId} onClick={() => toggleTool(p, kind)}
                       >
-                        <meta.Icon color={color} size={12} /> {meta.label}
-                      </button>
+                          <meta.Icon color={color} size={12} /> {meta.label}
+                      </Button>
                     )
                   })}
                 </div>
@@ -378,9 +370,9 @@ export default function SchedulesTab({ dark, modules, subjects, lessons, context
               </div>
             )
           })}
-          <button onClick={addPlanItem} style={{ ...miniBtn(pt.sub), width: '100%', justifyContent: 'center', borderStyle: 'dashed', marginBottom: 12 }}>
+          <Button dark={dark} variant="outline" size="xs" color={pt.sub} fullWidth onClick={addPlanItem} style={{ borderStyle: 'dashed', marginBottom: 12 }}>
             <PlusIcon color={pt.sub} size={11} /> Add Plan Item
-          </button>
+          </Button>
         </>
       )}
 
@@ -412,25 +404,24 @@ export default function SchedulesTab({ dark, modules, subjects, lessons, context
                   style={{ ...inStyle, marginBottom: 0, width: 130, flex: '0 0 130px', minWidth: 0 }}
                 />
                 {d.time && (
-                  <button
-                    type="button"
+                  <Button
+                    dark={dark} variant="outline" size="xs" color={pt.sub}
                     onClick={() => updateDate(d.id, { time: '' })}
                     aria-label="Clear this exam's start time"
                     title="Clear time"
-                    style={miniBtn(pt.sub)}
                   >
                     <XCircleIcon color={pt.sub} size={12} />
-                  </button>
+                  </Button>
                 )}
               </div>
-              <button onClick={() => removeDate(d.id)} aria-label="Remove this date" style={miniBtn(pt.danger)}>
+              <Button dark={dark} variant="outline" size="xs" color={pt.danger} onClick={() => removeDate(d.id)} aria-label="Remove this date">
                 <TrashIcon color={pt.danger} size={12} />
-              </button>
+              </Button>
             </div>
           ))}
-          <button onClick={addDate} style={{ ...miniBtn(pt.sub), width: '100%', justifyContent: 'center', borderStyle: 'dashed', marginBottom: 12 }}>
+          <Button dark={dark} variant="outline" size="xs" color={pt.sub} fullWidth onClick={addDate} style={{ borderStyle: 'dashed', marginBottom: 12 }}>
             <PlusIcon color={pt.sub} size={11} /> Add Another Exam Date
-          </button>
+          </Button>
         </>
       )}
 

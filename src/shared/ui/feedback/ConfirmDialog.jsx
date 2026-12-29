@@ -18,7 +18,7 @@ export default function ConfirmDialog({
 
   return (
     <DialogShell open={open} onClose={onCancel} labelledBy="confirm-dialog-title" maxWidth={360} initialFocusRef={cancelRef}>
-      <LiquidGlassCard dark={dark} delay={0} instant style={{ padding: '28px 24px', textAlign: 'center' }}>
+      <LiquidGlassCard dark={dark} style={{ padding: '28px 24px', textAlign: 'center' }}>
         <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 14 }}>
           <div style={{
             width: 48, height: 48, borderRadius: '50%',

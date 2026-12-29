@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { getPulseTheme, pulseFonts } from '@/shared/theme/premiumTheme'
 import { Z } from '@/shared/theme/tokens'
 import PulseGlassRow from '@/shared/ui/glass/PulseGlassRow'
-import { useLiquidPress, LiquidPressLens, pressClassName } from '@/shared/ui/glass/liquidPress'
+import { useLiquidPress, LiquidPressLens, pressClassName, withPressHandlers } from '@/shared/ui/glass/liquidPress'
 
 // The bar is a dark glass strip in both color modes, so everything inside it uses light text.
 const BAR_TINT = 'rgba(1,12,74,0.55)'
@@ -34,7 +34,7 @@ interface BarButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 export const BarButton = forwardRef<HTMLButtonElement, BarButtonProps>(function BarButton(
   {
     accent = '#38bdf8', filled = false, className, style, disabled, children,
-    onPointerDown, onPointerUp, onPointerCancel, onPointerLeave, onKeyDown, onKeyUp, onBlur, ...rest
+    ...rest
   },
   ref
 ) {
@@ -48,14 +48,7 @@ export const BarButton = forwardRef<HTMLButtonElement, BarButtonProps>(function 
       {...rest}
       data-pressed={press.pressed}
       // Press handlers also call the caller's own handlers.
-      onPointerDown={e => { press.handlers.onPointerDown(e); onPointerDown?.(e) }}
-      onPointerMove={press.handlers.onPointerMove}
-      onPointerUp={e => { press.handlers.onPointerUp(); onPointerUp?.(e) }}
-      onPointerCancel={e => { press.handlers.onPointerCancel(); onPointerCancel?.(e) }}
-      onPointerLeave={e => { press.handlers.onPointerLeave(); onPointerLeave?.(e) }}
-      onKeyDown={e => { press.handlers.onKeyDown(e); onKeyDown?.(e) }}
-      onKeyUp={e => { press.handlers.onKeyUp(); onKeyUp?.(e) }}
-      onBlur={e => { press.handlers.onBlur(); onBlur?.(e) }}
+      {...withPressHandlers(press.handlers, rest)}
       className={['glass-focus-ring', pressClassName('bar'), 'liquid-press-btn', className].filter(Boolean).join(' ')}
       style={{ ...BAR_BUTTON_BASE, position: 'relative', ...style }}
     >
@@ -84,6 +77,7 @@ export default function StudyActionBar({
   useEffect(() => {
     const el = barRef.current
     if (!el) return
+    // Re-reads the current layout measurement.
     const update = () => {
       const h = el.offsetHeight
       onHeightChange?.(h)

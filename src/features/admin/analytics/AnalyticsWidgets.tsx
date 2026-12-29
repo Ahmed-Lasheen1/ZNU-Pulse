@@ -16,11 +16,12 @@ interface StatCardProps {
   deltaSuffix?: string
 }
 
+// Single headline number with an icon and an optional change since before.
 export function StatCard({ dark, label, Icon, value, color, loading = false, delta, deltaSuffix = '' }: StatCardProps) {
   const pt = getPulseTheme(dark)
 
   return (
-    <LiquidGlassCard dark={dark} delay={0} style={{ padding: '18px 20px', textAlign: 'center', flex: '1 1 150px' }}>
+    <LiquidGlassCard dark={dark} style={{ padding: '18px 20px', textAlign: 'center', flex: '1 1 150px' }}>
       <div style={{ color, fontWeight: 900, fontSize: 26 }}>{loading ? '…' : value}</div>
       <div style={{ color: pt.textMuted, fontSize: 12, fontWeight: 700, marginTop: 4, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5 }}>
         <Icon color={pt.textMuted} size={12} /> {label}
@@ -44,6 +45,7 @@ interface BarChartProps {
   highlightIndex?: number
 }
 
+// Simple vertical bar chart with one optionally highlighted bar.
 export function BarChart({ dark, values, labels, color, labelEvery = 1, height = 120, highlightIndex }: BarChartProps) {
   const pt = getPulseTheme(dark)
   const max = Math.max(...values, 1)
@@ -81,6 +83,7 @@ interface ProgressRowProps {
   color: string
 }
 
+// Labelled progress bar showing a value out of a total.
 export function ProgressRow({ dark, label, value, total, color }: ProgressRowProps) {
   const pt = getPulseTheme(dark)
   const percent = total > 0 ? Math.round((value / total) * 100) : 0
@@ -104,6 +107,7 @@ interface RankRowProps {
   badgeColor: string
 }
 
+// Ranked list row with a title, subtitle and colored badge.
 export function RankRow({ dark, title, subtitle, badge, badgeColor }: RankRowProps) {
   const pt = getPulseTheme(dark)
 
@@ -130,6 +134,7 @@ interface SignalProps {
   children: ReactNode
 }
 
+// One status line, colored by how urgent it is.
 export function Signal({ dark, tone, children }: SignalProps) {
   const pt = getPulseTheme(dark)
   const color = tone === 'warn' ? pt.amber : pt.success

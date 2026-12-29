@@ -2,8 +2,8 @@ import { useState, useEffect, useLayoutEffect } from 'react'
 import { motion } from 'framer-motion'
 import { getPulseTheme, pulseFonts, ON_BACKGROUND } from '@/shared/theme/premiumTheme'
 import { HOME_ENTRANCE_END } from '@/shared/theme/pulseMotion'
-import PulseGlassRow from '@/shared/ui/glass/PulseGlassRow'
 import { WhatsAppIcon } from '@/shared/icons/tool-icons'
+import Button from '@/shared/ui/controls/Button'
 
 const WHATSAPP_URL = 'https://wa.me/qr/AFP6XCVC2BJHO1'
 
@@ -86,24 +86,16 @@ export default function Footer({ dark, animate = false }) {
           </span>
 
           <div style={{ marginTop: 2 }}>
-            <PulseGlassRow dark={dark} radius={999} role="link" aria-label="Contact us on WhatsApp" onClick={openContact}>
-              <div style={{
-                display: 'flex', alignItems: 'center', gap: 7,
-                padding: '6px 14px', fontSize: 12, fontWeight: 700,
-                color: ON_BACKGROUND.secondary,
-              }}>
-                <WhatsAppIcon color={ON_BACKGROUND.secondary} size={14} />
-                Contact us
-              </div>
-            </PulseGlassRow>
+            <Button dark={dark} variant="glass" role="link" aria-label="Contact us on WhatsApp" onClick={openContact} color={ON_BACKGROUND.secondary} style={{ padding: '6px 14px', gap: 7 }}>
+              <WhatsAppIcon color={ON_BACKGROUND.secondary} size={14} />
+              Contact us
+            </Button>
           </div>
 
           <div style={{ marginTop: 4 }}>
-            <PulseGlassRow dark={dark} radius={999} onClick={backToTop}>
-              <div style={{ padding: '6px 14px', fontSize: 12, fontWeight: 700, color: ON_BACKGROUND.secondary }}>
-                ↑ Back to top
-              </div>
-            </PulseGlassRow>
+            <Button dark={dark} variant="glass" onClick={backToTop} color={ON_BACKGROUND.secondary} style={{ padding: '6px 14px' }}>
+              ↑ Back to top
+            </Button>
           </div>
 
           <span style={{ color: ON_BACKGROUND.muted, fontSize: 12, fontWeight: 600 }}>

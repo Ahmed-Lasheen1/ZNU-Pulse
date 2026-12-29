@@ -4,7 +4,7 @@ import { getPulseTheme } from '@/shared/theme/premiumTheme'
 import AdminFormCard from '@/features/admin/common/AdminFormCard'
 import ConfirmDialog from '@/shared/ui/feedback/ConfirmDialog'
 import { Skeleton, SkeletonDecor } from '@/shared/ui/feedback/Skeletons'
-import { miniBtn, inStyle as adminInStyle, fieldLabel } from '@/features/admin/common/adminStyles'
+import { inStyle as adminInStyle, fieldLabel } from '@/features/admin/common/adminStyles'
 import { EXAM_STAGES as DEFAULT_STAGES } from '@/services/content/examStages'
 import { invalidateModuleStagesCache } from '@/services/content/moduleStages'
 import { fetchLessonStageMap } from '@/services/content/lessonStages'
@@ -14,6 +14,7 @@ import { TargetIcon, GearIcon, DotIcon, TrashIcon, PlusIcon } from '@/shared/ico
 import type { AdminModule, AdminSubject } from '@/features/admin/common/adminTypes'
 import { FALLBACK_STAGE_COLOR } from '@/features/admin/common/adminHelpers'
 import { RADIUS } from '@/shared/theme/tokens'
+import Button from '@/shared/ui/controls/Button'
 
 interface StageRow {
   key: string
@@ -280,17 +281,17 @@ export default function StagesPanel({ dark, module, subjects, showMessage }: Sta
                     onChange={e => updateStage(stage.key, 'color', e.target.value)}
                     style={{ ...inStyle, marginBottom: 0, padding: 4, height: 42 }}
                   />
-                  <button onClick={() => removeStage(stage.key)} aria-label="Remove stage" style={miniBtn(pt.danger)}>
+                  <Button dark={dark} variant="outline" size="xs" color={pt.danger} onClick={() => removeStage(stage.key)} aria-label="Remove stage">
                     <TrashIcon color={pt.danger} size={12} />
-                  </button>
+                  </Button>
                 </div>
                 <div style={{ color: pt.textMuted, fontSize: 11, marginTop: 4, marginLeft: 2 }}>{stage.value}</div>
               </div>
             ))}
 
-            <button onClick={addStage} style={{ ...miniBtn(pt.sub), width: '100%', justifyContent: 'center', borderStyle: 'dashed', marginBottom: 16 }}>
+            <Button dark={dark} variant="outline" size="xs" color={pt.sub} fullWidth onClick={addStage} style={{ borderStyle: 'dashed', marginBottom: 16 }}>
               <PlusIcon color={pt.sub} size={11} /> Add Stage
-            </button>
+            </Button>
           </>
         )}
       </AdminFormCard>

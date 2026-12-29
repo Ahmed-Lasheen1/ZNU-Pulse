@@ -9,6 +9,7 @@ import { useLiquidPress, LiquidPressLens, pressClassName } from '@/shared/ui/gla
 import { NotesIcon } from '@/shared/icons/medicalIcons'
 import GlassSphere from '@/shared/ui/glass/GlassSphere'
 import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion'
+import Button from '@/shared/ui/controls/Button'
 
 export interface DeckSubject {
   id: string
@@ -307,7 +308,7 @@ export default function SubjectDeck({ dark, subjects, activeId, onSelect, allowD
       {middle && <div style={{ marginBottom: 16 }}>{middle}</div>}
 
       {active && (
-        <LiquidGlassCard dark={dark} delay={0} style={{ padding: 12, borderTop: `2px solid ${active.color}` }}>
+        <LiquidGlassCard dark={dark} style={{ padding: 12, borderTop: `2px solid ${active.color}` }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '2px 4px 12px' }}>
             <h3 dir="auto" title={active.name} style={{
               ...pulseType.cardTitle, fontSize: 'clamp(15px, 4.2vw, 17px)', color: pt.textPrimary, margin: 0,
@@ -319,6 +320,26 @@ export default function SubjectDeck({ dark, subjects, activeId, onSelect, allowD
           <div key={active.id} className="deck-grid">{children}</div>
         </LiquidGlassCard>
       )}
+    </div>
+  )
+}
+
+interface DeckActionProps {
+  dark: boolean
+  // Small right-aligned text about the chosen subject.
+  meta?: ReactNode
+  // Button label; no button when omitted.
+  label?: string
+  color?: string
+  onClick?: () => void
+}
+
+// Top-right corner of the sheet: a short count and, optionally, one button for the whole subject.
+export function DeckAction({ dark, meta, label, color, onClick }: DeckActionProps) {
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
+      {meta && <span style={{ color: getPulseTheme(dark).textMuted, fontSize: 11.5, textAlign: 'right' }}>{meta}</span>}
+      {label && <Button dark={dark} variant="solid" size="sm" color={color} onClick={onClick}>{label}</Button>}
     </div>
   )
 }

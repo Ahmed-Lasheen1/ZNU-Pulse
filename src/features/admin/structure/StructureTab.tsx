@@ -17,11 +17,12 @@ import SubjectForm from '@/features/admin/structure/SubjectForm'
 import LessonForm from '@/features/admin/structure/LessonForm'
 import StagesPanel from '@/features/admin/structure/StagesPanel'
 import { useStageOptions } from '@/features/admin/common/useStageOptions'
-import { miniBtn, groupHeading } from '@/features/admin/common/adminStyles'
+import { groupHeading } from '@/features/admin/common/adminStyles'
 import { deleteAdminEntity } from '@/features/admin/common/useAdminEntityCrud'
 import { SUBJECT_DEFAULTS, LESSON_FALLBACK_ICON, FALLBACK_STAGE_COLOR } from '@/features/admin/common/adminHelpers'
 import { plural } from '@/shared/utils/format'
 import type { AdminModule, AdminSubject, AdminLesson, AdminContext } from '@/features/admin/common/adminTypes'
+import Button from '@/shared/ui/controls/Button'
 
 type EntityKind = 'module' | 'subject' | 'lesson'
 
@@ -66,6 +67,7 @@ const ENTITY_COPY: Record<EntityKind, { table: string; label: string; deleteMess
 export default function StructureTab({ dark, modules, subjects, lessons, context, loading, refresh }: StructureTabProps) {
   const pt = getPulseTheme(dark)
   const showToast = useToast() as (message: string, type?: 'success' | 'error' | 'info') => void
+  // Shows a feedback message for the structure actions.
   const showMessage = useCallback(
     (text: string) => showToast(text, text.startsWith('❌') ? 'error' : 'success'),
     [showToast]
@@ -132,8 +134,10 @@ export default function StructureTab({ dark, modules, subjects, lessons, context
 
   const common = { dark, showMessage, onSaved: refresh, onDone: () => setEditingId(null) }
 
+  // Empty state asking the admin to pick something first.
   const prompt = (text: string) => <EmptyState dark={dark} message={text} />
 
+  // Empty state of a list with no items yet.
   const emptyList = (noun: string) => (
     <EmptyState dark={dark} message={<><ConstructionIcon color={pt.sub} size={14} /> No {noun} yet — add one on the left</>} />
   )
@@ -158,7 +162,7 @@ export default function StructureTab({ dark, modules, subjects, lessons, context
                 noun="module"
                 label={m.name}
                 active={editingId === m.id}
-                actions={<button type="button" onClick={() => openSubjects(m)} style={miniBtn(pt.sub)}>Subjects →</button>}
+                actions={<Button dark={dark} variant="outline" size="xs" color={pt.sub} onClick={() => openSubjects(m)}>Subjects →</Button>}
                 onEdit={() => setEditingId(m.id)}
                 onDelete={() => setDeleteTarget({ kind: 'module', id: m.id })}
               >
@@ -210,7 +214,7 @@ export default function StructureTab({ dark, modules, subjects, lessons, context
                 noun="subject"
                 label={s.name}
                 active={editingId === s.id}
-                actions={<button type="button" onClick={() => openLessons(s)} style={miniBtn(pt.sub)}>Lessons →</button>}
+                actions={<Button dark={dark} variant="outline" size="xs" color={pt.sub} onClick={() => openLessons(s)}>Lessons →</Button>}
                 onEdit={() => setEditingId(s.id)}
                 onDelete={() => setDeleteTarget({ kind: 'subject', id: s.id })}
               >

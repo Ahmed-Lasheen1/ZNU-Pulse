@@ -2,11 +2,11 @@ import { useState, useEffect, useRef } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { getPulseTheme, pulseType, ON_BACKGROUND } from '@/shared/theme/premiumTheme'
 import { useModules } from '@/core/contexts'
-import ErrorBanner from '@/shared/ui/feedback/ErrorBanner'
+import { ErrorBanner } from '@/shared/ui/feedback/StatusMessage'
 import DialogShell from '@/shared/ui/feedback/DialogShell'
 import TabRow from '@/shared/ui/controls/TabRow'
 import Button from '@/shared/ui/controls/Button'
-import MediaOverlay from '@/shared/ui/overlay/MediaOverlay'
+import FullscreenViewer from '@/shared/ui/overlay/FullscreenViewer'
 import LiquidGlassCard from '@/shared/ui/glass/liquid-glass-card'
 import PageShell from '@/shared/ui/layout/PageShell'
 import PageIntro from '@/shared/ui/layout/PageIntro'
@@ -72,7 +72,7 @@ function AudioViewer({ url, name, onClose, dark }: { url: string; name: string; 
 
   return (
     <DialogShell open onClose={onClose} labelledBy="audio-viewer-title" maxWidth={400} zIndex={Z.viewer} initialFocusRef={closeRef}>
-      <LiquidGlassCard dark delay={0} style={{ padding: 32, textAlign: 'center' }}>
+      <LiquidGlassCard dark style={{ padding: 32, textAlign: 'center' }}>
         <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 16 }}>
           <AudioIcon color={FILE_ACCENT} size={48} />
         </div>
@@ -221,7 +221,7 @@ export default function FilesPage({ dark }: { dark: boolean }) {
       {(loadError || modulesError) && <ErrorBanner />}
 
       {viewer && viewer.file_type === 'pdf' && (
-        <MediaOverlay
+        <FullscreenViewer
           dark={dark}
           onClose={() => setViewer(null)}
           src={getDriveOrRawUrl(viewer.url)}
@@ -230,7 +230,7 @@ export default function FilesPage({ dark }: { dark: boolean }) {
         />
       )}
       {viewer && viewer.file_type === 'video' && (
-        <MediaOverlay
+        <FullscreenViewer
           dark={dark}
           onClose={() => setViewer(null)}
           src={getVideoEmbedUrl(viewer.url)}

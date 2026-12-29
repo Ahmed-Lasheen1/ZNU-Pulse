@@ -42,7 +42,7 @@ export default function BulkStageBar({ dark, kind, ids, stageOptions, showMessag
 
   return (
     <div style={{ marginBottom: 16 }}>
-      <LiquidGlassCard dark={dark} delay={0} style={{ padding: '12px 16px', display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+      <LiquidGlassCard dark={dark} style={{ padding: '12px 16px', display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
         <span style={{ color: pt.text, fontWeight: 700, fontSize: 13 }}>{ids.length} selected</span>
         <select
           value={stage}

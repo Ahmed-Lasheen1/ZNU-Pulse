@@ -1,7 +1,20 @@
+import type { CSSProperties } from 'react'
+import { WarningIcon } from '@/shared/icons/tool-icons'
 import { getPulseTheme, pulseFonts } from '@/shared/theme/premiumTheme'
 import { RADIUS } from '@/shared/theme/tokens'
 import PulseGlassRow from '@/shared/ui/glass/PulseGlassRow'
 import { isSuccessMessage } from '@/shared/utils/messageStyle'
+
+// Tinted box shared by both banners; the text color is a CSS variable (see src/styles/index.css).
+function bannerStyle(ok: boolean): CSSProperties {
+  const rgb = ok ? '34,197,94' : '239,68,68'
+  return {
+    background: `rgba(${rgb},0.125)`, border: `1px solid rgba(${rgb},0.25)`,
+    borderRadius: RADIUS.md, padding: '10px 16px', marginBottom: 16,
+    display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+    color: ok ? 'var(--success-text)' : 'var(--danger-text)', fontSize: 13, textAlign: 'center', fontWeight: 600,
+  }
+}
 
 interface StatusMessageProps {
   message: string
@@ -31,12 +44,14 @@ export default function StatusMessage({ message, variant = 'flat', dark = true }
     )
   }
 
+  return <div role={role} style={bannerStyle(ok)}>{message}</div>
+}
+
+// Inline banner for load and save errors, announced to screen readers.
+export function ErrorBanner({ message = "Couldn't load data — check your connection and try again." }: { message?: string }) {
   return (
-    <div role={role} style={{
-      background: ok ? 'rgba(34,197,94,0.125)' : 'rgba(239,68,68,0.125)',
-      border: `1px solid ${ok ? 'rgba(34,197,94,0.25)' : 'rgba(239,68,68,0.25)'}`,
-      borderRadius: RADIUS.md, padding: '12px 16px', marginBottom: 16,
-      color: ok ? 'var(--success-text)' : 'var(--danger-text)', fontSize: 13, textAlign: 'center', fontWeight: 600,
-    }}>{message}</div>
+    <div role="alert" style={bannerStyle(false)}>
+      <WarningIcon color="var(--danger-text)" size={15} /> {message}
+    </div>
   )
 }

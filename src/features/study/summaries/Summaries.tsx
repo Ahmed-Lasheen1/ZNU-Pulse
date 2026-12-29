@@ -1,11 +1,11 @@
 import { useState, useEffect, useRef } from 'react'
 import { useLocation } from 'react-router-dom'
 import { getPulseTheme } from '@/shared/theme/premiumTheme'
-import ErrorBanner from '@/shared/ui/feedback/ErrorBanner'
+import { ErrorBanner } from '@/shared/ui/feedback/StatusMessage'
 import SummaryOverlay from '@/features/study/summaries/SummaryOverlay'
 import PageShell from '@/shared/ui/layout/PageShell'
 import PageIntro, { ModuleNameRow } from '@/shared/ui/layout/PageIntro'
-import SubjectDeck, { SummaryRow } from '@/shared/ui/layout/SubjectDeck'
+import SubjectDeck, { SummaryRow, DeckAction } from '@/shared/ui/layout/SubjectDeck'
 import ModuleFallbackPage from '@/shared/ui/layout/ModuleFallbackPage'
 import { StageTabRow } from '@/shared/ui/controls/TabRow'
 import SkeletonSwap from '@/shared/ui/motion/SkeletonSwap'
@@ -190,9 +190,7 @@ function ModuleSummaries({ mod, dark, initialStage, initialSummaryId }: {
                 id: sub.id, name: sub.name, icon: sub.icon, color: sub.color || mod.color, done: 0, total: 0,
               }))}
               action={active && (
-                <span style={{ color: pt.textMuted, fontSize: 11.5, flexShrink: 0 }}>
-                  {summaryCount(active.items.length)}
-                </span>
+                <DeckAction dark={dark} meta={summaryCount(active.items.length)} />
               )}
             >
               {active?.items.map(s => (

@@ -1,4 +1,4 @@
-import StatusMessage from '@/shared/ui/feedback/StatusMessage'
+import StatusMessage, { ErrorBanner } from '@/shared/ui/feedback/StatusMessage'
 import { useState, useEffect, useRef } from 'react'
 import { useLocation } from 'react-router-dom'
 import { supabase } from '@/core/supabase'
@@ -14,7 +14,6 @@ import Button from '@/shared/ui/controls/Button'
 import { QuestionCardsSkeleton } from '@/shared/ui/feedback/Skeletons'
 import EmptyState from '@/shared/ui/feedback/EmptyState'
 import OfflineNote from '@/shared/ui/feedback/OfflineNote'
-import ErrorBanner from '@/shared/ui/feedback/ErrorBanner'
 import { NotifyPermissionButton } from '@/features/notifications'
 import { useToast } from '@/shared/ui/feedback/ToastProvider'
 import ConfirmDialog from '@/shared/ui/feedback/ConfirmDialog'
@@ -40,7 +39,6 @@ const QUESTIONS_ACCENT = VIOLET_ACCENT
 const POLLS_ACCENT = '#2dd4bf'
 
 const RECENT_QUESTIONS_LIMIT = 300
-const INPUT_FONT_SIZE = 16
 // Matches the length limit enforced by the server.
 const QUESTION_MAX_LENGTH = 2000
 
@@ -357,7 +355,7 @@ export default function PulseCheck({ dark }: { dark: boolean }) {
 
   const answeredQs = questions.filter(q => q.answered)
   const unansweredQs = questions.filter(q => !q.answered)
-  const inStyle = { ...glassInput(pt, dark), padding: '13px 20px', fontSize: INPUT_FONT_SIZE }
+  const inStyle = glassInput(pt, dark, { compact: true })
   // Multi-line boxes use card corners instead of the single-line pill.
   const areaStyle = { ...inStyle, borderRadius: RADIUS.lg }
   // Returns right-to-left Arabic font styles when the text is Arabic.
@@ -392,7 +390,7 @@ export default function PulseCheck({ dark }: { dark: boolean }) {
           </div>
 
           <div style={{ marginBottom: 24 }}>
-            <LiquidGlassCard dark={dark} delay={0} style={{ padding: '20px 22px' }}>
+            <LiquidGlassCard dark={dark} style={{ padding: '20px 22px' }}>
               <h3 style={{ ...pulseType.sectionLabel, color: questionsText, marginBottom: 12, display: 'flex', alignItems: 'center', gap: 6 }}>
                 <QuestionMarkIcon color={questionsText} size={14} /> Ask a question or share a suggestion
               </h3>
@@ -466,7 +464,7 @@ export default function PulseCheck({ dark }: { dark: boolean }) {
 
           {isAdmin && (
             <div style={{ marginBottom: 24 }}>
-              <LiquidGlassCard dark={dark} delay={0} style={{ padding: '10px 16px', textAlign: 'center' }}>
+              <LiquidGlassCard dark={dark} style={{ padding: '10px 16px', textAlign: 'center' }}>
                 <span style={{ color: pt.cobalt, fontSize: 13, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                   <CheckCircleIcon color={pt.cobalt} size={14} /> Admin Mode Active — replies you post here are visible to everyone
                 </span>

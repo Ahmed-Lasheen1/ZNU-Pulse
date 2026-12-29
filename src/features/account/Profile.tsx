@@ -1,4 +1,4 @@
-import StatusMessage from '@/shared/ui/feedback/StatusMessage'
+import StatusMessage, { ErrorBanner } from '@/shared/ui/feedback/StatusMessage'
 import { useState, useEffect } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -11,13 +11,11 @@ import { cachedSnapshot, saveCached } from '@/core/dataCache'
 import { useToast } from '@/shared/ui/feedback/ToastProvider'
 import LiquidGlassCard from '@/shared/ui/glass/liquid-glass-card'
 import PageShell from '@/shared/ui/layout/PageShell'
-import PulseGlassRow from '@/shared/ui/glass/PulseGlassRow'
 import Button from '@/shared/ui/controls/Button'
 import { NotificationToggle } from '@/features/notifications'
 import OfflineNote from '@/shared/ui/feedback/OfflineNote'
 import EmptyState from '@/shared/ui/feedback/EmptyState'
 import { ProfileSkeleton, LeaderboardSkeleton } from '@/shared/ui/feedback/Skeletons'
-import ErrorBanner from '@/shared/ui/feedback/ErrorBanner'
 import ConfirmDialog from '@/shared/ui/feedback/ConfirmDialog'
 import { LeaderboardIcon, ClockIcon } from '@/shared/icons/tool-icons'
 import { Lock, User, Star, ClipboardList, Pencil, Award } from 'lucide-react'
@@ -92,7 +90,7 @@ function LeaderboardRow({ entry, rank, index, isLast, dark, reduced, onOpen }: {
       transition={{ duration: 0.35, delay: reduced ? 0 : index * 0.05, ease: [0.22, 1, 0.36, 1] }}
       style={{ marginBottom: isLast ? 0 : 10 }}
     >
-      <LiquidGlassCard dark={dark} delay={0} onClick={onOpen} style={{
+      <LiquidGlassCard dark={dark} onClick={onOpen} style={{
         padding: '16px 20px', display: 'flex', alignItems: 'center', gap: 16
       }}>
         <RankCircle rank={rank} dark={dark} />
@@ -120,7 +118,7 @@ function MyRankRow({ rank, name, points, dark, reduced, delay }: {
       transition={reduced ? { duration: 0 } : { type: 'spring', stiffness: 260, damping: 24, delay }}
     >
       <div aria-hidden style={{ textAlign: 'center', color: pt.textMuted, letterSpacing: 6, margin: '10px 0' }}>···</div>
-      <LiquidGlassCard dark={dark} delay={0} style={{ padding: '16px 20px', display: 'flex', alignItems: 'center', gap: 16 }}>
+      <LiquidGlassCard dark={dark} style={{ padding: '16px 20px', display: 'flex', alignItems: 'center', gap: 16 }}>
         <RankCircle rank={rank} dark={dark} />
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ ...pulseType.cardTitle, fontSize: 17, fontWeight: 700, color: pt.textPrimary }}>Your rank #{rank}</div>
@@ -148,7 +146,7 @@ function EditProfileForm({ profile, dark, onUpdated, onProfileRefresh }: {
   const [confirmPassword, setConfirmPassword] = useState('')
   const [saving, setSaving] = useState(false)
   const [msg, setMsg] = useState('')
-  const inStyle = { ...glassInput(pt, dark), padding: '13px 20px' }
+  const inStyle = glassInput(pt, dark, { compact: true })
 
   // Saves the new display name after the offline and profanity checks.
   async function saveName() {
@@ -184,7 +182,7 @@ function EditProfileForm({ profile, dark, onUpdated, onProfileRefresh }: {
 
   return (
     <div style={{ marginBottom: 22 }}>
-      <LiquidGlassCard dark={dark} delay={0} style={{ padding: '20px 22px' }}>
+      <LiquidGlassCard dark={dark} style={{ padding: '20px 22px' }}>
         <h3 style={{ ...pulseType.sectionLabel, fontSize: 14, color: pt.cobalt, marginBottom: 16, display: 'flex', alignItems: 'center', gap: 6 }}>
           <Pencil size={13} /> Edit Profile
         </h3>
@@ -339,7 +337,7 @@ export default function Profile({ dark }: { dark: boolean }) {
           {profilePending ? (
             <ProfileSkeleton />
           ) : !user ? (
-            <LiquidGlassCard dark={dark} delay={0} style={{ padding: 40, textAlign: 'center' }}>
+            <LiquidGlassCard dark={dark} style={{ padding: 40, textAlign: 'center' }}>
               <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 16 }}>
                 <Lock size={48} color={pt.cobalt} />
               </div>
@@ -352,7 +350,7 @@ export default function Profile({ dark }: { dark: boolean }) {
           ) : profile ? (
             <div>
               <div style={{ marginBottom: 16 }}>
-                <LiquidGlassCard dark={dark} delay={0} style={{ padding: '28px 24px', textAlign: 'center' }}>
+                <LiquidGlassCard dark={dark} style={{ padding: '28px 24px', textAlign: 'center' }}>
                   <h2 style={{ ...pulseType.sectionTitle, color: pt.cobalt, fontSize: 30, marginBottom: 8 }}>
                     Dr. {profile.name}
                   </h2>
@@ -376,15 +374,13 @@ export default function Profile({ dark }: { dark: boolean }) {
               </div>
 
               <div style={{ textAlign: 'center', marginBottom: 16 }}>
-                <PulseGlassRow dark={dark} radius={999} onClick={() => navigate('/review')} style={{ display: 'inline-block' }}>
-                  <div style={{ padding: '8px 18px', ...pulseType.small, fontWeight: 700, color: pt.sub, display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <ClockIcon color={pt.sub} size={13} /> View exam history & mistakes
-                  </div>
-                </PulseGlassRow>
+                <Button dark={dark} variant="glass" onClick={() => navigate('/review')}>
+                  <ClockIcon color={pt.sub} size={13} /> View exam history & mistakes
+                </Button>
               </div>
 
               <div style={{ marginBottom: 16 }}>
-                <LiquidGlassCard dark={dark} delay={0} style={{ padding: '20px 22px' }}>
+                <LiquidGlassCard dark={dark} style={{ padding: '20px 22px' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
                     <h3 style={{ ...pulseType.sectionLabel, fontSize: 14, color: pt.cobalt, display: 'flex', alignItems: 'center', gap: 6 }}>
                       <ClipboardList size={14} /> Account Info
@@ -430,7 +426,7 @@ export default function Profile({ dark }: { dark: boolean }) {
               </Button>
             </div>
           ) : (
-            <LiquidGlassCard dark={dark} delay={0} style={{ padding: 40, textAlign: 'center' }}>
+            <LiquidGlassCard dark={dark} style={{ padding: 40, textAlign: 'center' }}>
               <p style={{ color: pt.sub, marginBottom: 20, fontSize: 14 }}>We couldn't load your profile.</p>
               <Button dark={dark} variant="primary" size="md" onClick={() => fetchData()} style={{ padding: '12px 28px' }}>
                 Try again

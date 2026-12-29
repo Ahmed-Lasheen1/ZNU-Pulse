@@ -1,8 +1,8 @@
 import type { CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { useGoBack } from '@/shared/hooks/useGoBack'
-import { getPulseTheme, pulseType } from '@/shared/theme/premiumTheme'
-import PulseGlassRow from '@/shared/ui/glass/PulseGlassRow'
+import { pulseType } from '@/shared/theme/premiumTheme'
+import Button from '@/shared/ui/controls/Button'
 import { Z } from '@/shared/theme/tokens'
 
 interface BackButtonProps {
@@ -15,7 +15,6 @@ interface BackButtonProps {
 // Back pill fixed just below the header (16px padding + 44px row + 16px padding, plus the notch inset).
 // Portaled to the body so the page-transition transform can never move it.
 export default function BackButton({ dark, fallback = '/', onClick, style }: BackButtonProps) {
-  const pt = getPulseTheme(dark)
   const goBack = useGoBack(fallback)
   const handleClick = onClick || goBack
 
@@ -28,12 +27,9 @@ export default function BackButton({ dark, fallback = '/', onClick, style }: Bac
         zIndex: Z.backBar,
       }}
     >
-      <PulseGlassRow
-        dark={dark} radius={999} onClick={handleClick}
-        style={{ display: 'inline-flex', width: 'fit-content', ...style }}
-      >
-        <div style={{ padding: '8px 18px', ...pulseType.small, fontWeight: 700, color: pt.sub }}>← Back</div>
-      </PulseGlassRow>
+      <Button dark={dark} variant="glass" onClick={handleClick} style={{ padding: '8px 18px', ...pulseType.small, fontWeight: 700, ...style }}>
+        ← Back
+      </Button>
     </div>,
     document.body
   )

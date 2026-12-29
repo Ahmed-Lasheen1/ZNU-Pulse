@@ -4,7 +4,7 @@ import { useState, useRef, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import confetti from 'canvas-confetti'
-import { Lock, Eye, EyeOff, ArrowLeft, GraduationCap, Mail } from 'lucide-react'
+import { ArrowLeft, GraduationCap, Mail } from 'lucide-react'
 import { supabase } from '@/core/supabase'
 import { containsProfanity } from '@/shared/utils/moderation'
 import { isSuccessMessage } from '@/shared/utils/messageStyle'
@@ -14,7 +14,7 @@ import PulseBrand from '@/shared/ui/display/PulseBrand'
 import Button from '@/shared/ui/controls/Button'
 import PillTabs from '@/shared/ui/controls/PillTabs'
 import {
-  GlassField, inputResetStyle
+  GlassField, PasswordField, inputResetStyle
 } from '@/features/account/AuthPrimitives'
 import { MIN_PASSWORD_LENGTH } from '@/features/account/passwordRules'
 
@@ -285,17 +285,12 @@ export default function Auth({ dark = true }: { dark?: boolean }) {
                     style={inputResetStyle(pt)} />
                 </GlassField>
 
-                <GlassField dark={dark}>
-                  <Lock size={15} color={pt.faint} style={{ flexShrink: 0 }} />
-                  <input type={showPw ? 'text' : 'password'} value={password}
-                    onChange={e => setPassword(e.target.value)}
-                    onKeyDown={e => e.key === 'Enter' && handleSubmit()}
-                    placeholder="Password" name="password" autoComplete="current-password"
-                    style={inputResetStyle(pt)} />
-                  <button type="button" aria-label={showPw ? 'Hide password' : 'Show password'} onClick={() => setShowPw(!showPw)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: pt.sub, flexShrink: 0 }}>
-                    {showPw ? <EyeOff size={15} /> : <Eye size={15} />}
-                  </button>
-                </GlassField>
+                <PasswordField
+                  dark={dark} shown={showPw} onToggleShown={() => setShowPw(!showPw)} value={password}
+                  onChange={e => setPassword(e.target.value)}
+                  onKeyDown={e => e.key === 'Enter' && handleSubmit()}
+                  placeholder="Password" name="password" autoComplete="current-password"
+                />
 
                 <div style={{ textAlign: 'right' }}>
                   <TextButton dark={dark} onClick={handleForgotPassword} disabled={loading}>Forgot password?</TextButton>
@@ -335,28 +330,18 @@ export default function Auth({ dark = true }: { dark?: boolean }) {
                     name="signup-email" autoComplete="username" inputMode="email" style={inputResetStyle(pt)} />
                 </GlassField>
 
-                <GlassField dark={dark}>
-                  <Lock size={15} color={pt.faint} style={{ flexShrink: 0 }} />
-                  <input type={showPw ? 'text' : 'password'} value={password}
-                    onChange={e => setPassword(e.target.value)}
-                    placeholder={`Password (min ${MIN_PASSWORD_LENGTH} characters)`} name="password" autoComplete="new-password"
-                    style={inputResetStyle(pt)} />
-                  <button type="button" aria-label={showPw ? 'Hide password' : 'Show password'} onClick={() => setShowPw(!showPw)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: pt.sub, flexShrink: 0 }}>
-                    {showPw ? <EyeOff size={15} /> : <Eye size={15} />}
-                  </button>
-                </GlassField>
+                <PasswordField
+                  dark={dark} shown={showPw} onToggleShown={() => setShowPw(!showPw)} value={password}
+                  onChange={e => setPassword(e.target.value)}
+                  placeholder={`Password (min ${MIN_PASSWORD_LENGTH} characters)`} name="password" autoComplete="new-password"
+                />
 
-                <GlassField dark={dark}>
-                  <Lock size={15} color={pt.faint} style={{ flexShrink: 0 }} />
-                  <input type={showConfirmPw ? 'text' : 'password'} value={confirmPassword}
-                    onChange={e => setConfirmPassword(e.target.value)}
-                    onKeyDown={e => e.key === 'Enter' && handleSubmit()}
-                    placeholder="Confirm password" name="confirm-password" autoComplete="new-password"
-                    style={inputResetStyle(pt)} />
-                  <button type="button" aria-label={showConfirmPw ? 'Hide password' : 'Show password'} onClick={() => setShowConfirmPw(!showConfirmPw)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: pt.sub, flexShrink: 0 }}>
-                    {showConfirmPw ? <EyeOff size={15} /> : <Eye size={15} />}
-                  </button>
-                </GlassField>
+                <PasswordField
+                  dark={dark} shown={showConfirmPw} onToggleShown={() => setShowConfirmPw(!showConfirmPw)} value={confirmPassword}
+                  onChange={e => setConfirmPassword(e.target.value)}
+                  onKeyDown={e => e.key === 'Enter' && handleSubmit()}
+                  placeholder="Confirm password" name="confirm-password" autoComplete="new-password"
+                />
 
                 <Button dark={dark} variant="primary" size="lg" fullWidth disabled={loading} onClick={handleSubmit}>
                   {loading ? 'Creating account...' : 'Create Account'}

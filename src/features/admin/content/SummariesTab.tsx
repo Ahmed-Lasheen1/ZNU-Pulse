@@ -11,7 +11,7 @@ import AdminDeleteDialog from '@/features/admin/common/AdminDeleteDialog'
 import StageChips from '@/features/admin/common/StageChips'
 import BulkStageBar from '@/features/admin/common/BulkStageBar'
 import { inStyle as adminInStyle, fieldLabel } from '@/features/admin/common/adminStyles'
-import { useAdminMessage } from '@/features/admin/common/useAdminMessage'
+import { useTimedMessage } from '@/shared/hooks/useTimedMessage'
 import { useAdminEntityCrud } from '@/features/admin/common/useAdminEntityCrud'
 import { useConfirmDelete } from '@/features/admin/common/useConfirmDelete'
 import { useAdminList } from '@/features/admin/common/useAdminList'
@@ -52,7 +52,7 @@ const PUBLISH_MODES = [
 export default function SummariesTab({ dark, modules, subjects, context }: SummariesTabProps) {
   const pt = getPulseTheme(dark)
   const inStyle = adminInStyle(pt, dark)
-  const { message, showMessage } = useAdminMessage(4000)
+  const { message, showMessage } = useTimedMessage(4000)
   const stageOptions = useStageOptions(context.moduleId)
   const { map: lessonStageMap } = useLessonStages()
   const selection = useIdSelection()
@@ -68,6 +68,7 @@ export default function SummariesTab({ dark, modules, subjects, context }: Summa
   const [fileInputKey, setFileInputKey] = useState(0)
   const [publishing, setPublishing] = useState(false)
 
+  // Display name of a stage value.
   const stageLabel = (value: string) => stageOptions.find(s => s.value === value)?.label ?? value
 
   // Pre-ticks the stages of the chosen lesson for a new summary; an edit keeps its own stages.

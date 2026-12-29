@@ -16,7 +16,7 @@ interface EmptyStateProps {
 export default function EmptyState({ dark, icon, message, style }: EmptyStateProps) {
   const pt = getPulseTheme(dark)
   return (
-    <LiquidGlassCard dark={dark} delay={0} style={{ padding: 40, textAlign: 'center', ...style }}>
+    <LiquidGlassCard dark={dark} style={{ padding: 40, textAlign: 'center', ...style }}>
       <p style={{ color: pt.sub, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
         {icon}{message}
       </p>

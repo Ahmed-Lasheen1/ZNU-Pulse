@@ -24,7 +24,7 @@ export default function StageSummaryCard({ dark, name, title, icon, color, onOpe
 
   return (
     <LiquidGlassCard
-      dark={dark} delay={0}
+      dark={dark}
       onClick={onOpen}
       style={{
         padding: 'clamp(16px, 3vw, 20px) clamp(16px, 3vw, 24px)',

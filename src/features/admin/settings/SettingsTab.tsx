@@ -8,7 +8,7 @@ import ConfirmDialog from '@/shared/ui/feedback/ConfirmDialog'
 import { Skeleton, SkeletonDecor } from '@/shared/ui/feedback/Skeletons'
 import AdminFormCard from '@/features/admin/common/AdminFormCard'
 import { inStyle as adminInStyle, fieldLabel } from '@/features/admin/common/adminStyles'
-import { useAdminMessage } from '@/features/admin/common/useAdminMessage'
+import { useTimedMessage } from '@/shared/hooks/useTimedMessage'
 import { invalidateDriveUrlCache } from '@/services/content/siteSettings'
 import { invalidateHomeAnnouncement } from '@/services/content/homeData'
 import {
@@ -47,7 +47,7 @@ function SemesterSkeleton() {
 export default function SettingsTab({ dark }: SettingsTabProps) {
   const pt = getPulseTheme(dark)
   const inStyle = adminInStyle(pt, dark)
-  const { message, showMessage } = useAdminMessage()
+  const { message, showMessage } = useTimedMessage()
 
   const [announcement, setAnnouncement] = useState('')
   const [announcementSaving, setAnnouncementSaving] = useState(false)
@@ -220,7 +220,7 @@ export default function SettingsTab({ dark }: SettingsTabProps) {
           onSave={saveAnnouncement}
         >
           <div style={{ maxWidth: ANNOUNCEMENT_PREVIEW_MAX_WIDTH, marginBottom: 12, flex: 1 }}>
-            <LiquidGlassCard dark={dark} instant style={{ padding: '16px 20px', height: '100%' }}>
+            <LiquidGlassCard dark={dark} style={{ padding: '16px 20px', height: '100%' }}>
               <textarea
                 dir="auto"
                 placeholder="e.g. Pharma exam next week, study well!"

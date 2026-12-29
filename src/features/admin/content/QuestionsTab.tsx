@@ -12,9 +12,9 @@ import AdminGroupedList from '@/features/admin/common/AdminGroupedList'
 import AdminDeleteDialog from '@/features/admin/common/AdminDeleteDialog'
 import StageChips from '@/features/admin/common/StageChips'
 import BulkStageBar from '@/features/admin/common/BulkStageBar'
-import { inStyle as adminInStyle, fieldLabel, miniBtn, LIST_LIMIT } from '@/features/admin/common/adminStyles'
+import { inStyle as adminInStyle, fieldLabel, LIST_LIMIT, BULK_TEXT } from '@/features/admin/common/adminStyles'
 import type { PulseTheme } from '@/shared/theme/types'
-import { useAdminMessage } from '@/features/admin/common/useAdminMessage'
+import { useTimedMessage } from '@/shared/hooks/useTimedMessage'
 import { useAdminEntityCrud } from '@/features/admin/common/useAdminEntityCrud'
 import { useConfirmDelete } from '@/features/admin/common/useConfirmDelete'
 import { useAdminList } from '@/features/admin/common/useAdminList'
@@ -27,6 +27,7 @@ import { useLessonStages } from '@/services/content/useLessonStages'
 import { EditIcon, ListIcon, ConstructionIcon, SearchIcon2 } from '@/shared/icons/tool-icons'
 import type { AdminModule, AdminContext } from '@/features/admin/common/adminTypes'
 import { RADIUS } from '@/shared/theme/tokens'
+import Button from '@/shared/ui/controls/Button'
 
 interface QuestionRow {
   id: string
@@ -184,10 +185,10 @@ function correctBadge(pt: PulseTheme, active: boolean): CSSProperties {
 export default function QuestionsTab({ dark, modules, context }: QuestionsTabProps) {
   const pt = getPulseTheme(dark)
   const baseStyle = adminInStyle(pt, dark)
-  const inStyle: CSSProperties = { ...baseStyle, padding: '10px 14px', fontSize: 13, marginBottom: 8 }
+  const inStyle: CSSProperties = { ...baseStyle, padding: '10px 14px', marginBottom: 8 }
   const selectStyle: CSSProperties = { ...inStyle, marginBottom: 0 }
   const compactLabel: CSSProperties = { ...fieldLabel(pt), fontSize: 11, marginBottom: 3 }
-  const { message, showMessage } = useAdminMessage(5000)
+  const { message, showMessage } = useTimedMessage(5000)
   const stageOptions = useStageOptions(context.moduleId)
   const { map: lessonStageMap } = useLessonStages()
   const selection = useIdSelection()
@@ -363,9 +364,9 @@ export default function QuestionsTab({ dark, modules, context }: QuestionsTabPro
       onSave={bulkActive ? bulkAddQuestions : saveQuestion}
       onCancel={editingId ? resetForm : undefined}
       headerAction={!editingId && (
-        <button onClick={() => setBulkMode(m => !m)} style={miniBtn(pt.sub)}>
+        <Button dark={dark} variant="outline" size="xs" color={pt.sub} onClick={() => setBulkMode(m => !m)}>
           {bulkMode ? <><EditIcon color={pt.sub} size={12} /> Single Add</> : <><ListIcon color={pt.sub} size={12} /> Bulk Add</>}
-        </button>
+        </Button>
       )}
     >
       {bulkActive ? (
@@ -373,7 +374,7 @@ export default function QuestionsTab({ dark, modules, context }: QuestionsTabPro
           placeholder={BULK_PLACEHOLDER}
           value={bulkText}
           onChange={e => setBulkText(e.target.value)}
-          style={{ ...inStyle, minHeight: 'clamp(150px, 30vh, 260px)', resize: 'vertical', fontFamily: 'monospace', fontSize: 12, lineHeight: 1.5 }}
+          style={{ ...inStyle, minHeight: 'clamp(150px, 30vh, 260px)', ...BULK_TEXT }}
         />
       ) : (
         <>

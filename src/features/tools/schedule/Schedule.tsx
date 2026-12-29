@@ -2,10 +2,10 @@ import { useState, useEffect, useRef } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { supabase } from '@/core/supabase'
 import { getPulseTheme, ON_BACKGROUND } from '@/shared/theme/premiumTheme'
-import ErrorBanner from '@/shared/ui/feedback/ErrorBanner'
+import { ErrorBanner } from '@/shared/ui/feedback/StatusMessage'
 import TabRow from '@/shared/ui/controls/TabRow'
 import PillTabs from '@/shared/ui/controls/PillTabs'
-import MediaOverlay from '@/shared/ui/overlay/MediaOverlay'
+import FullscreenViewer from '@/shared/ui/overlay/FullscreenViewer'
 import PageShell from '@/shared/ui/layout/PageShell'
 import PageIntro from '@/shared/ui/layout/PageIntro'
 import EmptyState from '@/shared/ui/feedback/EmptyState'
@@ -206,7 +206,7 @@ export default function Schedule({ dark }: { dark: boolean }) {
       {savedCopy && <OfflineNote dark={dark} message="You're offline — showing the last saved schedules." />}
 
       {viewer && viewer.url && (
-        <MediaOverlay
+        <FullscreenViewer
           dark={dark}
           onClose={() => setViewer(null)}
           src={getDriveOrRawUrl(viewer.url)}

@@ -12,8 +12,8 @@ import AdminGroupedList from '@/features/admin/common/AdminGroupedList'
 import AdminDeleteDialog from '@/features/admin/common/AdminDeleteDialog'
 import StageChips from '@/features/admin/common/StageChips'
 import BulkStageBar from '@/features/admin/common/BulkStageBar'
-import { inStyle as adminInStyle, miniBtn, LIST_LIMIT } from '@/features/admin/common/adminStyles'
-import { useAdminMessage } from '@/features/admin/common/useAdminMessage'
+import { inStyle as adminInStyle, LIST_LIMIT, BULK_TEXT } from '@/features/admin/common/adminStyles'
+import { useTimedMessage } from '@/shared/hooks/useTimedMessage'
 import { useAdminEntityCrud } from '@/features/admin/common/useAdminEntityCrud'
 import { useConfirmDelete } from '@/features/admin/common/useConfirmDelete'
 import { useAdminList } from '@/features/admin/common/useAdminList'
@@ -26,6 +26,7 @@ import { useLessonStages } from '@/services/content/useLessonStages'
 import { EditIcon, ListIcon, ConstructionIcon, SearchIcon2 } from '@/shared/icons/tool-icons'
 import type { AdminModule, AdminLesson, AdminContext } from '@/features/admin/common/adminTypes'
 import { RADIUS } from '@/shared/theme/tokens'
+import Button from '@/shared/ui/controls/Button'
 
 interface FlashcardRow {
   id: string
@@ -103,7 +104,7 @@ async function loadLessonFronts(lessonId: string, excludeId: string | null) {
 export default function FlashcardsTab({ dark, modules, lessons, context }: FlashcardsTabProps) {
   const pt = getPulseTheme(dark)
   const baseStyle = adminInStyle(pt, dark)
-  const { message, showMessage } = useAdminMessage(5000)
+  const { message, showMessage } = useTimedMessage(5000)
   const stageOptions = useStageOptions(context.moduleId)
   const { map: lessonStageMap } = useLessonStages()
   const selection = useIdSelection()
@@ -126,7 +127,9 @@ export default function FlashcardsTab({ dark, modules, lessons, context }: Flash
   const [checking, setChecking] = useState(false)
 
   const bulkActive = bulkMode && !editingId
+  // Title of a lesson, or '' when unknown.
   const lessonTitle = (id: string) => lessons.find(l => l.id === id)?.title ?? ''
+  // Display name of a stage value.
   const stageLabel = (value: string) => stageOptions.find(s => s.value === value)?.label ?? value
 
   // Pre-ticks the stages of the chosen lesson for a new card; an edit keeps its own stages.
@@ -233,9 +236,9 @@ export default function FlashcardsTab({ dark, modules, lessons, context }: Flash
       onSave={bulkActive ? bulkAddCards : saveCard}
       onCancel={editingId ? resetForm : undefined}
       headerAction={!editingId && (
-        <button onClick={() => setBulkMode(m => !m)} style={miniBtn(pt.sub)}>
+        <Button dark={dark} variant="outline" size="xs" color={pt.sub} onClick={() => setBulkMode(m => !m)}>
           {bulkMode ? <><EditIcon color={pt.sub} size={12} /> Single Add</> : <><ListIcon color={pt.sub} size={12} /> Bulk Add</>}
-        </button>
+        </Button>
       )}
     >
       {bulkActive ? (
@@ -244,7 +247,7 @@ export default function FlashcardsTab({ dark, modules, lessons, context }: Flash
           placeholder={BULK_PLACEHOLDER}
           value={bulkText}
           onChange={e => setBulkText(e.target.value)}
-          style={{ ...baseStyle, minHeight: 'clamp(180px, 34vh, 300px)', resize: 'vertical', fontFamily: 'monospace', fontSize: 12, lineHeight: 1.5 }}
+          style={{ ...baseStyle, minHeight: 'clamp(180px, 34vh, 300px)', ...BULK_TEXT }}
         />
       ) : (
         <>

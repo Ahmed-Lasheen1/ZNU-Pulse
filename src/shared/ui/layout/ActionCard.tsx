@@ -21,7 +21,7 @@ interface ActionCardProps {
 // The row never wraps: the text block shrinks and the action keeps its size.
 export default function ActionCard({ dark, accent, icon, title, subtitle, action, children, padding = '22px 24px' }: ActionCardProps) {
   return (
-    <LiquidGlassCard dark={dark} delay={0} style={{ padding }}>
+    <LiquidGlassCard dark={dark} style={{ padding }}>
       <style>{`
         .action-card-row { display: flex; align-items: center; gap: 18px; }
         .action-card-icon {

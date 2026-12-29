@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import PageShell from '@/shared/ui/layout/PageShell'
-import ErrorBanner from '@/shared/ui/feedback/ErrorBanner'
+import { ErrorBanner } from '@/shared/ui/feedback/StatusMessage'
 import { CardRowsSkeleton } from '@/shared/ui/feedback/Skeletons'
 import { ON_BACKGROUND } from '@/shared/theme/premiumTheme'
 

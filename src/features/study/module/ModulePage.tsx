@@ -10,7 +10,7 @@ import StudyByLessonSection from '@/features/study/module/StudyByLessonSection'
 import { useModuleOfflineStatus } from '@/features/study/module/useModuleOfflineStatus'
 import { StageTabRow } from '@/shared/ui/controls/TabRow'
 import { PageSectionsSkeleton } from '@/shared/ui/feedback/Skeletons'
-import ErrorBanner from '@/shared/ui/feedback/ErrorBanner'
+import { ErrorBanner } from '@/shared/ui/feedback/StatusMessage'
 import { SummaryOverlay } from '@/features/study/summaries'
 import { SimulatorCard } from '@/features/practice'
 import { useModules } from '@/core/contexts'
@@ -330,7 +330,7 @@ export default function ModulePage({ dark }: { dark: boolean }) {
           <div className="module-actions-row" style={{ marginBottom: 32 }}>
             {hasSummaries && (
               <div>
-                <LiquidGlassCard dark={dark} delay={0} onClick={openSummaries} style={{ padding: 24, textAlign: 'center' }}>
+                <LiquidGlassCard dark={dark} onClick={openSummaries} style={{ padding: 24, textAlign: 'center' }}>
                   <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 8 }}>
                     <NotesIcon color={pt.success} size={30} />
                   </div>
@@ -346,7 +346,7 @@ export default function ModulePage({ dark }: { dark: boolean }) {
 
             {hasFlashcards && (
               <div>
-                <LiquidGlassCard dark={dark} delay={0} onClick={openFlashcards} style={{ padding: 24, textAlign: 'center' }}>
+                <LiquidGlassCard dark={dark} onClick={openFlashcards} style={{ padding: 24, textAlign: 'center' }}>
                   <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 8 }}>
                     <FlashcardIcon color={flashcardText} size={30} />
                   </div>
@@ -360,7 +360,7 @@ export default function ModulePage({ dark }: { dark: boolean }) {
 
             {hasQuestions && (
               <div>
-                <LiquidGlassCard dark={dark} delay={0} onClick={openPractice} style={{ padding: 24, textAlign: 'center' }}>
+                <LiquidGlassCard dark={dark} onClick={openPractice} style={{ padding: 24, textAlign: 'center' }}>
                   <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 8 }}>
                     <ExamIcon color={mcqText} size={30} />
                   </div>

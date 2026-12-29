@@ -1,5 +1,5 @@
 import { getPulseTheme } from '@/shared/theme/premiumTheme'
-import ErrorBanner from '@/shared/ui/feedback/ErrorBanner'
+import { ErrorBanner } from '@/shared/ui/feedback/StatusMessage'
 import { Skeleton, SkeletonDecor } from '@/shared/ui/feedback/Skeletons'
 import AdminFormCard from '@/features/admin/common/AdminFormCard'
 import { ProgressRow, RankRow } from '@/features/admin/analytics/AnalyticsWidgets'

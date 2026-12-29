@@ -1,5 +1,4 @@
 import type { CSSProperties } from 'react'
-import { pulseFonts } from '@/shared/theme/premiumTheme'
 import { glassInput } from '@/shared/ui/glass/PulseUI'
 import type { PulseTheme } from '@/shared/theme/types'
 import { RADIUS } from '@/shared/theme/tokens'
@@ -11,23 +10,8 @@ export function inStyle(pt: PulseTheme, dark: boolean): CSSProperties {
   return { ...glassInput(pt, dark), borderRadius: RADIUS.md }
 }
 
-// Small outlined action button used in admin rows and forms.
-export function miniBtn(color: string): CSSProperties {
-  return {
-    background: 'transparent',
-    border: `1px solid ${color}66`,
-    padding: '6px 12px',
-    borderRadius: RADIUS.md,
-    cursor: 'pointer',
-    fontSize: 12,
-    fontWeight: 700,
-    color,
-    fontFamily: pulseFonts.body,
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: 4,
-  }
-}
+// Monospace look of the bulk-add text areas; 16px keeps iOS from zooming on focus.
+export const BULK_TEXT: CSSProperties = { resize: 'vertical', fontFamily: 'monospace', fontSize: 16, lineHeight: 1.5 }
 
 // Label above an admin form field.
 export function fieldLabel(pt: PulseTheme): CSSProperties {

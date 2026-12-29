@@ -2,13 +2,13 @@ import Badge from '@/shared/ui/display/Badge'
 import { useLocation } from 'react-router-dom'
 import { getPulseTheme, pulseType } from '@/shared/theme/premiumTheme'
 import { adaptColor } from '@/shared/theme/adaptColor'
-import ErrorBanner from '@/shared/ui/feedback/ErrorBanner'
+import { ErrorBanner } from '@/shared/ui/feedback/StatusMessage'
 import EmptyState from '@/shared/ui/feedback/EmptyState'
 import InfoNotice from '@/shared/ui/feedback/InfoNotice'
 import Button from '@/shared/ui/controls/Button'
 import { StageTabRow } from '@/shared/ui/controls/TabRow'
 import ActionCard, { CardScope } from '@/shared/ui/layout/ActionCard'
-import SubjectDeck, { DeckRow } from '@/shared/ui/layout/SubjectDeck'
+import SubjectDeck, { DeckRow, DeckAction } from '@/shared/ui/layout/SubjectDeck'
 import PageShell from '@/shared/ui/layout/PageShell'
 import PageIntro, { ModuleNameRow } from '@/shared/ui/layout/PageIntro'
 import { CardRowsSkeleton, TabRowSkeleton } from '@/shared/ui/feedback/Skeletons'
@@ -135,15 +135,10 @@ export default function FlashcardsBrowse({
               total,
             }))}
             action={activeGroup && (
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
-                <span style={{ color: pt.textMuted, fontSize: 11.5, textAlign: 'right' }}>
-                  {plural(activeGroup.total, 'card')}
-                  {activeGroup.due > 0 && <span style={{ color: accentText }}><br />{activeGroup.due} due</span>}
-                </span>
-                <Button dark={dark} variant="solid" size="sm" color={FLASHCARD_ACCENT} onClick={() => onStartSubject(activeGroup.subject.id)} style={{ flexShrink: 0 }}>
-                  Study All
-                </Button>
-              </div>
+              <DeckAction
+                dark={dark} color={FLASHCARD_ACCENT} label="Study All" onClick={() => onStartSubject(activeGroup.subject.id)}
+                meta={<>{plural(activeGroup.total, 'card')}{activeGroup.due > 0 && <span style={{ color: accentText }}><br />{activeGroup.due} due</span>}</>}
+              />
             )}
           >
             {activeGroup?.rows.map(({ lesson, total: lessonTotal, toStudy }) => (

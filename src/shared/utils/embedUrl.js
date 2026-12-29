@@ -75,7 +75,7 @@ function isYouTubeUrl(url) {
 }
 
 // Classifies a URL (optionally with an explicit file_type hint) into
-// how SummaryOverlay/MediaOverlay should render it: 'image' -> <img>,
+// how SummaryOverlay/FullscreenViewer should render it: 'image' -> <img>,
 // 'video' -> embedded video iframe, 'iframe' -> everything else.
 export function previewKindFor(url, fileTypeHint) {
   if (fileTypeHint === 'video') return 'video'

@@ -21,10 +21,17 @@ function isTrustedEmbedHost(url) {
   }
 }
 
-// Shared full-screen "back + preview" viewer used by SummaryOverlay and MediaOverlay, portaled to
+// Shared full-screen "back + preview" viewer used by the summaries, files and schedule pages, portaled to
 // document.body so its z-index competes globally against the site header. `srcDoc` renders saved
 // HTML (always without allow-same-origin, since it would inherit the app's origin); `notice`
 // replaces the preview with a message; `frameRef` gives the caller the iframe to verify messages.
+/**
+ * @param {{
+ *   dark: boolean, onClose: () => void, src?: string, srcDoc?: string, notice?: import('react').ReactNode,
+ *   title?: string, fileType?: string, allow?: string, allowFullScreen?: boolean,
+ *   frameRef?: import('react').Ref<HTMLIFrameElement>,
+ * }} props
+ */
 export default function FullscreenViewer({ dark, onClose, src, srcDoc, notice, title, fileType, allow, allowFullScreen, frameRef }) {
   const pt = getPulseTheme(dark)
   const kind = previewKindFor(src, fileType)

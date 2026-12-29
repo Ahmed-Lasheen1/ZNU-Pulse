@@ -62,7 +62,7 @@ export default function NotificationToggle({ dark, switchSize = 1 }: { dark: boo
   }
 
   return (
-    <LiquidGlassCard dark={dark} delay={0} style={{ padding: '16px 20px' }}>
+    <LiquidGlassCard dark={dark} style={{ padding: '16px 20px' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
         <div style={{ minWidth: 0 }}>
           <div style={{ ...pulseType.cardTitle, color: pt.textPrimary, display: 'flex', alignItems: 'center', gap: 6 }}>

@@ -4,7 +4,7 @@ import { forwardRef, type ButtonHTMLAttributes, type CSSProperties, type ReactNo
 import { getPulseTheme, pulseFonts } from '@/shared/theme/premiumTheme'
 import { liquidGlassBackdrop, liquidGlassShadow, liquidGlassLift, liquidGlassTint } from '@/shared/theme/liquidGlass'
 import { ON_ACCENT, DISABLED_OPACITY, RADIUS } from '@/shared/theme/tokens'
-import { useLiquidPress, LiquidPressLens, pressClassName } from '@/shared/ui/glass/liquidPress'
+import { useLiquidPress, LiquidPressLens, pressClassName, withPressHandlers } from '@/shared/ui/glass/liquidPress'
 
 // solid: filled; tinted: soft fill; outline: accent border; ghost: neutral border; primary: gradient; glass: glass pill.
 export type ButtonVariant = 'solid' | 'tinted' | 'outline' | 'ghost' | 'primary' | 'glass'
@@ -35,8 +35,7 @@ const SIZES: Record<ButtonSize, CSSProperties> = {
 // Shared pill button that lifts into tinted liquid glass while pressed (press logic lives in ui/glass/liquidPress).
 const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
   {
-    dark, variant = 'solid', size = 'sm', color, onColor, fullWidth = false, type = 'button', disabled, className, style, children,
-    onPointerDown, onPointerUp, onPointerCancel, onPointerLeave, onKeyDown, onKeyUp, onBlur, ...rest
+    dark, variant = 'solid', size = 'sm', color, onColor, fullWidth = false, type = 'button', disabled, className, style, children, ...rest
   },
   ref
 ) {
@@ -75,14 +74,7 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
       {...rest}
       data-pressed={press.pressed}
       // Press handlers also call the caller's own handlers.
-      onPointerDown={e => { press.handlers.onPointerDown(e); onPointerDown?.(e) }}
-      onPointerMove={press.handlers.onPointerMove}
-      onPointerUp={e => { press.handlers.onPointerUp(); onPointerUp?.(e) }}
-      onPointerCancel={e => { press.handlers.onPointerCancel(); onPointerCancel?.(e) }}
-      onPointerLeave={e => { press.handlers.onPointerLeave(); onPointerLeave?.(e) }}
-      onKeyDown={e => { press.handlers.onKeyDown(e); onKeyDown?.(e) }}
-      onKeyUp={e => { press.handlers.onKeyUp(); onKeyUp?.(e) }}
-      onBlur={e => { press.handlers.onBlur(); onBlur?.(e) }}
+      {...withPressHandlers(press.handlers, rest)}
       className={['study-btn', 'glass-focus-ring', pressClassName(wide ? 'wide' : 'pill'), 'liquid-press-btn', lifted ? 'glass-lift' : '', className].filter(Boolean).join(' ')}
       style={{
         position: 'relative',

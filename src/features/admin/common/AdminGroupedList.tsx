@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { getPulseTheme } from '@/shared/theme/premiumTheme'
-import ErrorBanner from '@/shared/ui/feedback/ErrorBanner'
+import { ErrorBanner } from '@/shared/ui/feedback/StatusMessage'
 import EmptyState from '@/shared/ui/feedback/EmptyState'
 import { CardRowsSkeleton } from '@/shared/ui/feedback/Skeletons'
 import { ModuleIcon } from '@/shared/icons/medicalIcons'
@@ -20,6 +20,7 @@ interface AdminGroupedListProps<T> {
   limitNote?: string
 }
 
+// Admin list grouped under headings, with loading, error and empty states.
 export default function AdminGroupedList<T>({
   dark, modules, items, moduleOf, renderItem, loading, error, noun, emptyMessage, limitNote
 }: AdminGroupedListProps<T>) {

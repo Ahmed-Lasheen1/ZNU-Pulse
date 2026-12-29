@@ -1,4 +1,4 @@
-import ErrorBanner from '@/shared/ui/feedback/ErrorBanner'
+import { ErrorBanner } from '@/shared/ui/feedback/StatusMessage'
 import { ModulePageSkeleton } from '@/shared/ui/feedback/PageSkeletons'
 import { ON_BACKGROUND } from '@/shared/theme/premiumTheme'
 

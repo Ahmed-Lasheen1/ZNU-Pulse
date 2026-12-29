@@ -49,7 +49,7 @@ export default function StudyMaterialsSection({ dark, moduleKey, presentFileType
   if (cards.length === 0) return null
 
   const rendered = cards.map(({ key, Icon, title, hint, onOpen }) => (
-    <LiquidGlassCard key={key} dark={dark} delay={0} onClick={onOpen}
+    <LiquidGlassCard key={key} dark={dark} onClick={onOpen}
       style={{ padding: '16px 20px', display: 'flex', alignItems: 'center', gap: 14 }}>
       <div style={{
         background: `${pt.cobalt}20`, border: `1px solid ${pt.cobaltBorder}`,

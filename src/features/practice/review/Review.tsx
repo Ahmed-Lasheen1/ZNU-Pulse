@@ -6,13 +6,12 @@ import { getPulseTheme, pulseType, ON_BACKGROUND } from '@/shared/theme/premiumT
 import { adaptColor } from '@/shared/theme/adaptColor'
 import { glassInput } from '@/shared/ui/glass/PulseUI'
 import { useToast } from '@/shared/ui/feedback/ToastProvider'
-import ErrorBanner from '@/shared/ui/feedback/ErrorBanner'
+import { ErrorBanner } from '@/shared/ui/feedback/StatusMessage'
 import ConfirmDialog from '@/shared/ui/feedback/ConfirmDialog'
 import InfoNotice from '@/shared/ui/feedback/InfoNotice'
 import Button from '@/shared/ui/controls/Button'
 import SearchInput from '@/shared/ui/controls/SearchInput'
 import LiquidGlassCard from '@/shared/ui/glass/liquid-glass-card'
-import PulseGlassRow from '@/shared/ui/glass/PulseGlassRow'
 import PageShell from '@/shared/ui/layout/PageShell'
 import PageIntro from '@/shared/ui/layout/PageIntro'
 import { CardRowsSkeleton, QuestionCardsSkeleton } from '@/shared/ui/feedback/Skeletons'
@@ -36,6 +35,7 @@ import { MCQ_ACCENT } from '@/shared/theme/accents'
 import { SECTION_GAP } from '@/shared/theme/layout'
 import { ON_ACCENT, RADIUS } from '@/shared/theme/tokens'
 import PillTabs from '@/shared/ui/controls/PillTabs'
+import type { CSSProperties } from 'react'
 
 const ITEM_GAP = 16
 
@@ -122,6 +122,15 @@ function pendingToHistoryRow(attempt: any): HistoryRow {
   }
 }
 
+// Full-width button that retries one question, used by the incorrect and flagged lists.
+function RetryOneButton({ dark, onClick, style }: { dark: boolean; onClick: () => void; style?: CSSProperties }) {
+  return (
+    <Button dark={dark} variant="glass" fullWidth onClick={onClick} style={style}>
+      <RefreshIcon color={getPulseTheme(dark).sub} size={13} /> Retry this one
+    </Button>
+  )
+}
+
 // Review page: exam history with per-question details, and flagged questions to retry.
 export default function Review({ dark }: { dark: boolean }) {
   const { user } = useAuth() as { user: { id: string } | null }
@@ -138,6 +147,7 @@ export default function Review({ dark }: { dark: boolean }) {
   const badTint = pt.dangerTint
   // The accent as text color (fills keep the original), and a module's color adjusted for text and icons.
   const accentText = adaptColor(MCQ_ACCENT, dark)
+  // Module color adjusted to stay readable in the current mode.
   const modText = (mod: ReviewModule) => adaptColor(mod.color, dark)
 
   const [tab, setTab] = useState<ReviewTab>('history')
@@ -197,9 +207,11 @@ export default function Review({ dark }: { dark: boolean }) {
     return () => { ignore = true }
   }, [selectedHistory])
 
+  // Title shown for one history entry.
   const historyName = (h: HistoryRow) =>
     quizName(h.quiz_type, h.stage && h.module_id ? stageTitles[`${h.module_id}:${h.stage}`] : undefined)
 
+  // Cache key of one user's flagged questions.
   const flaggedKey = (userId: string) => `user:${userId}:review-flagged`
 
   // Loads the active tab's data: history (account or guest) or flagged questions.
@@ -307,6 +319,7 @@ export default function Review({ dark }: { dark: boolean }) {
   // Finds a module by id.
   function moduleFor(id?: string | null) { return modules.find(m => m.id === id) }
 
+  // The four options of a question, in A to D order.
   const optionsOf = (item: { option_a: string; option_b: string; option_c: string; option_d: string }) =>
     [item.option_a, item.option_b, item.option_c, item.option_d]
 
@@ -319,7 +332,7 @@ export default function Review({ dark }: { dark: boolean }) {
   const modulesInFlagged = [...new Set(flaggedItems.map(i => i.module_id).filter(Boolean))] as string[]
   const showModuleFilter = modulesInFlagged.length > 1
 
-  const inStyle = { ...glassInput(pt, dark), padding: '13px 20px', marginBottom: 0 }
+  const inStyle = { ...glassInput(pt, dark, { compact: true }), marginBottom: 0 }
 
   const reviewTabs = [
     { id: 'history' as const, label: 'History', Icon: ClockIcon },
@@ -440,21 +453,17 @@ export default function Review({ dark }: { dark: boolean }) {
 
             {pending && (
               <div style={{ marginBottom: SECTION_GAP }}>
-                <LiquidGlassCard dark={dark} delay={0} style={{ padding: '14px 18px', textAlign: 'center' }}>
+                <LiquidGlassCard dark={dark} style={{ padding: '14px 18px', textAlign: 'center' }}>
                   <div style={{ color: pending.error ? pt.danger : pt.amber, fontSize: 13, fontWeight: 700, marginBottom: 12, ...wrapText }}>
                     {pending.error
                       ? `Couldn't sync: ${pending.error}`
                       : "Saved on this device — waiting to sync. Points are added when it syncs."}
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'center', gap: 10 }}>
-                    <PulseGlassRow dark={dark} radius={999} onClick={retrySync}>
-                      <div style={{ padding: '8px 18px', ...pulseType.small, fontWeight: 700, color: pt.sub, display: 'flex', alignItems: 'center', gap: 6 }}>
-                        <RefreshIcon color={pt.sub} size={13} /> {syncBusy ? 'Syncing...' : 'Retry sync'}
-                      </div>
-                    </PulseGlassRow>
-                    <PulseGlassRow dark={dark} radius={999} onClick={() => setConfirmDiscardId(pending.id)}>
-                      <div style={{ padding: '8px 18px', ...pulseType.small, fontWeight: 700, color: pt.danger }}>Remove</div>
-                    </PulseGlassRow>
+                    <Button dark={dark} variant="glass" onClick={retrySync}>
+                      <RefreshIcon color={pt.sub} size={13} /> {syncBusy ? 'Syncing...' : 'Retry sync'}
+                    </Button>
+                    <Button dark={dark} variant="glass" color={pt.danger} onClick={() => setConfirmDiscardId(pending.id)}>Remove</Button>
                   </div>
                 </LiquidGlassCard>
               </div>
@@ -528,11 +537,7 @@ export default function Review({ dark }: { dark: boolean }) {
                     )}
 
                     <div style={{ marginTop: 14 }}>
-                      <PulseGlassRow dark={dark} radius={12} onClick={() => retryAll([item])}>
-                        <div style={{ padding: '8px', textAlign: 'center', color: pt.sub, ...pulseType.small, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-                          <RefreshIcon color={pt.sub} size={13} /> Retry this one
-                        </div>
-                      </PulseGlassRow>
+                      <RetryOneButton dark={dark} onClick={() => retryAll([item])} />
                     </div>
                   </LiquidGlassCard>
                 </div>
@@ -627,11 +632,7 @@ export default function Review({ dark }: { dark: boolean }) {
                   )}
 
                   <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
-                    <PulseGlassRow dark={dark} radius={12} onClick={() => retryAll([item])} style={{ flex: 1 }}>
-                      <div style={{ padding: '8px', textAlign: 'center', color: pt.sub, ...pulseType.small, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-                        <RefreshIcon color={pt.sub} size={13} /> Retry this one
-                      </div>
-                    </PulseGlassRow>
+                    <RetryOneButton dark={dark} onClick={() => retryAll([item])} style={{ flex: 1 }} />
                     <Button
                       dark={dark} variant="outline" size="sm" color={badColor} onClick={() => unflag(qId)}
                       style={{ padding: '8px 12px', borderRadius: 8, gap: 5, border: `1px solid ${badColor}40` }}

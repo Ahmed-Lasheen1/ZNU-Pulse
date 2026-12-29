@@ -17,7 +17,7 @@ export default function NotFound({ dark }) {
         display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20
       }}>
         <div style={{ width: '100%', maxWidth: 420 }}>
-          <LiquidGlassCard dark={dark} delay={0} style={{ padding: '40px 32px', textAlign: 'center' }}>
+          <LiquidGlassCard dark={dark} style={{ padding: '40px 32px', textAlign: 'center' }}>
             <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 16 }}>
               <CompassIcon color={pt.cobalt} size={56} />
             </div>

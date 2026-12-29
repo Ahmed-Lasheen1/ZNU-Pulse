@@ -2,10 +2,10 @@ import { useState } from 'react'
 import { getPulseTheme } from '@/shared/theme/premiumTheme'
 import AdminFormCard from '@/features/admin/common/AdminFormCard'
 import { BarChart, Signal } from '@/features/admin/analytics/AnalyticsWidgets'
-import { miniBtn } from '@/features/admin/common/adminStyles'
 import { plural } from '@/shared/utils/format'
 import { ChartBarIcon, WarningIcon } from '@/shared/icons/tool-icons'
 import { daysSince, type AnalyticsData, type AnalyticsSectionProps } from '@/features/admin/analytics/analyticsShared'
+import Button from '@/shared/ui/controls/Button'
 
 const CHART_METRICS = [
   { id: 'active', label: 'Active students', color: '#22c55e' },
@@ -16,6 +16,7 @@ const CHART_METRICS = [
 
 type ChartMetric = typeof CHART_METRICS[number]['id']
 
+// Lists what needs the admin's attention, or a single all-clear line.
 function buildSignals(d: AnalyticsData) {
   const signals: { tone: 'warn' | 'ok'; text: string }[] = []
 
@@ -38,6 +39,7 @@ function buildSignals(d: AnalyticsData) {
   return signals.length > 0 ? signals : [{ tone: 'ok' as const, text: 'Nothing needs attention right now' }]
 }
 
+// Overview tab: headline numbers, activity chart and attention list.
 export default function OverviewSection({ dark, data }: AnalyticsSectionProps) {
   const pt = getPulseTheme(dark)
   const [metric, setMetric] = useState<ChartMetric>('active')
@@ -66,11 +68,10 @@ export default function OverviewSection({ dark, data }: AnalyticsSectionProps) {
         headerAction={
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
             {CHART_METRICS.map(m => (
-              <button
-                key={m.id}
-                onClick={() => setMetric(m.id)}
-                style={{ ...miniBtn(metric === m.id ? m.color : pt.sub), background: metric === m.id ? `${m.color}22` : 'transparent' }}
-              >{m.label}</button>
+              <Button
+                key={m.id} dark={dark} size="xs" variant={metric === m.id ? 'tinted' : 'outline'}
+                color={metric === m.id ? m.color : pt.sub} onClick={() => setMetric(m.id)} aria-pressed={metric === m.id}
+              >{m.label}</Button>
             ))}
           </div>
         }

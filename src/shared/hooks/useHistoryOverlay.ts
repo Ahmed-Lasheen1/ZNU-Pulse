@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 
-// Makes a full-screen overlay (SummaryOverlay, MediaOverlay, a
+// Makes a full-screen overlay (SummaryOverlay, FullscreenViewer, a
 // module-summaries drill-down, etc.) respond to the phone's hardware
 // or browser back button by closing itself instead of leaving the
 // page entirely — the same expectation a native app's modal meets.
@@ -34,6 +34,7 @@ export function useHistoryOverlay(isOpen: boolean, onClose: () => void) {
     window.history.pushState({ overlay: true }, '')
     pushedRef.current = true
 
+    // Closes the overlay when the browser goes back.
     function handlePopState() {
       if (!pushedRef.current) return
       pushedRef.current = false

@@ -6,7 +6,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { useAuth, useModules, useHomeEntrance } from '@/core/contexts'
 import { getPulseTheme, pulseFonts, pulseType, ON_BACKGROUND } from '@/shared/theme/premiumTheme'
 import { adaptColor } from '@/shared/theme/adaptColor'
-import ErrorBanner from '@/shared/ui/feedback/ErrorBanner'
+import { ErrorBanner } from '@/shared/ui/feedback/StatusMessage'
 import { computeStreak } from '@/features/home/streak'
 import { nextUpcomingExam } from '@/features/home/upcomingExam'
 import { dueReminderFilter } from '@/features/home/finishedExams'
@@ -191,6 +191,7 @@ export default function Home({ dark }: { dark: boolean }) {
   // Loads the streak (quiz attempts plus flashcard reviews) and the weekly quiz report.
   useEffect(() => {
     let ignore = false
+    // Fetches recent activity and derives the streak and weekly report.
     async function loadStreakAndWeeklySummary() {
       // A report already shown from the snapshot stays visible while it refreshes.
       if (!cached.report) setReportLoading(true)
@@ -250,6 +251,7 @@ export default function Home({ dark }: { dark: boolean }) {
   useEffect(() => {
     if (!modulesLoaded) return
     let ignore = false
+    // Counts the flashcards due now across live modules.
     async function loadDue() {
       const liveByModule: Record<string, Set<string>> = {}
       const [{ data: exams }, { map: lessonStages }] = await Promise.all([fetchExamSchedules(), fetchLessonStageMap()])
@@ -724,7 +726,7 @@ export default function Home({ dark }: { dark: boolean }) {
                               visible: { opacity: 1, y: 0, transition: { duration: 0.28, ease: [0.22, 1, 0.36, 1] } }
                             }}
                           >
-                            <LiquidGlassCard dark={dark} delay={0} instant
+                            <LiquidGlassCard dark={dark}
                               onClick={() => navigate(modulePath(mod))}
                               style={{
                                 borderRadius: RADIUS.pill, padding: '10px 18px 10px 10px',

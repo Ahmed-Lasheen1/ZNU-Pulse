@@ -20,7 +20,7 @@ export default function InfoNotice({ dark, children, tone = 'info', Icon, margin
 
   return (
     <div style={{ marginBottom }}>
-      <LiquidGlassCard dark={dark} delay={0} style={{ padding: '12px 18px', textAlign: 'center' }}>
+      <LiquidGlassCard dark={dark} style={{ padding: '12px 18px', textAlign: 'center' }}>
         <span style={{ color, fontSize: 13, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
           <NoticeIcon color={color} size={14} /> {children}
         </span>

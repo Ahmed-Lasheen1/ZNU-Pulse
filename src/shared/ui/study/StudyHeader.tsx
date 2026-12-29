@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { X } from 'lucide-react'
-import { getPulseTheme, pulseFonts, ON_BACKGROUND } from '@/shared/theme/premiumTheme'
-import PulseGlassRow from '@/shared/ui/glass/PulseGlassRow'
+import { ON_BACKGROUND } from '@/shared/theme/premiumTheme'
+import Button from '@/shared/ui/controls/Button'
 
 interface StudyHeaderProps {
   dark: boolean
@@ -17,18 +17,13 @@ interface StudyHeaderProps {
 function TopButton({ dark, onClick, ariaLabel, children }: {
   dark: boolean; onClick: () => void; ariaLabel: string; children: ReactNode
 }) {
-  const pt = getPulseTheme(dark)
   return (
-    <PulseGlassRow
-      dark={dark} radius={999} onClick={onClick}
-      aria-label={ariaLabel}
+    <Button
+      dark={dark} variant="glass" onClick={onClick} aria-label={ariaLabel} className="study-top-btn"
+      style={{ height: 44, padding: 0, fontSize: 14, fontWeight: 700 }}
     >
-      <div className="study-top-btn" style={{
-        height: 44, boxSizing: 'border-box',
-        display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
-        fontFamily: pulseFonts.body, fontSize: 14, fontWeight: 700, color: pt.sub, whiteSpace: 'nowrap',
-      }}>{children}</div>
-    </PulseGlassRow>
+      {children}
+    </Button>
   )
 }
 

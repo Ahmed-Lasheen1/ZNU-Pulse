@@ -11,7 +11,7 @@ import PageShell from '@/shared/ui/layout/PageShell'
 import PageIntro from '@/shared/ui/layout/PageIntro'
 import { ChecklistSkeleton } from '@/shared/ui/feedback/Skeletons'
 import OfflineNote from '@/shared/ui/feedback/OfflineNote'
-import ErrorBanner from '@/shared/ui/feedback/ErrorBanner'
+import { ErrorBanner } from '@/shared/ui/feedback/StatusMessage'
 import InfoNotice from '@/shared/ui/feedback/InfoNotice'
 import EmptyState from '@/shared/ui/feedback/EmptyState'
 import Button from '@/shared/ui/controls/Button'
@@ -293,7 +293,7 @@ export default function Checklist({ dark }: { dark: boolean }) {
   const totalTasks = shownTasks.length
   const percent = totalTasks > 0 ? Math.round((doneTasks / totalTasks) * 100) : 0
 
-  const inStyle = { ...glassInput(pt, dark), padding: '13px 20px', marginBottom: 0 }
+  const inStyle = { ...glassInput(pt, dark, { compact: true }), marginBottom: 0 }
 
   // Renders one task row with its checkbox, deadline label and delete button.
   function renderTaskRow(task: ChecklistTask, delay: number) {
