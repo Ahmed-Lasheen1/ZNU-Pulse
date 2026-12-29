@@ -1,3 +1,4 @@
+import { RADIUS } from '@/shared/theme/tokens'
 import { motion } from 'framer-motion'
 import { getPulseTheme } from '@/shared/theme/premiumTheme'
 import { LiquidPressLens, pressClassName, PRESS_SCALE_TRANSITION } from '@/shared/ui/glass/liquidPress'
@@ -57,11 +58,10 @@ export default function PulseSwitch({ on, onClick, disabled, dark, ariaLabel, si
         position: 'relative',
         display: 'flex', alignItems: 'center',
         width: trackW, height: trackH, flexShrink: 0,
-        borderRadius: 999, padding,
+        borderRadius: RADIUS.pill, padding,
         border: `${borderWidth}px solid ${pt.border}`,
         cursor: disabled ? 'not-allowed' : 'pointer',
         opacity: disabled ? 0.55 : 1,
-        outline: 'none',
         // Sideways drags belong to the thumb; vertical scrolling still works.
         touchAction: 'pan-y pinch-zoom',
         background: on
@@ -82,7 +82,7 @@ export default function PulseSwitch({ on, onClick, disabled, dark, ariaLabel, si
         aria-hidden
         style={{
           position: 'relative', zIndex: 2, display: 'block',
-          width: thumbSize, height: thumbSize, borderRadius: 999,
+          width: thumbSize, height: thumbSize, borderRadius: RADIUS.pill,
           x: thumb.x, y: thumb.y, scaleX: thumb.scaleX, scaleY: thumb.scaleY,
         }}
       >

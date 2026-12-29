@@ -78,11 +78,6 @@ export function glassBorderColor(dark) {
   return dark ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.55)'
 }
 
-// Hover overlay tint shared by glass rows and pills.
-export function glassHoverTint(dark) {
-  return dark ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.35)'
-}
-
 // Flat fill of rows and options that sit inside a glass card.
 export function glassRowTint(dark) {
   return dark ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.45)'

@@ -272,8 +272,9 @@ export default function StagesPanel({ dark, module, subjects, showMessage }: Sta
                     placeholder="icon"
                     style={{ ...inStyle, marginBottom: 0, textAlign: 'center', padding: '8px 4px' }}
                   />
-                  <input value={stage.title} onChange={e => updateStage(stage.key, 'title', e.target.value)} style={{ ...inStyle, marginBottom: 0 }} />
+                  <input aria-label="Stage title" value={stage.title} onChange={e => updateStage(stage.key, 'title', e.target.value)} style={{ ...inStyle, marginBottom: 0 }} />
                   <input
+                    aria-label="Stage color"
                     type="color"
                     value={stage.color}
                     onChange={e => updateStage(stage.key, 'color', e.target.value)}
@@ -305,7 +306,7 @@ export default function StagesPanel({ dark, module, subjects, showMessage }: Sta
         onSave={saveSimulator}
       >
         <label style={fieldLabel(pt)}>Stage</label>
-        <select value={simStage} onChange={e => setSimStage(e.target.value)} style={inStyle}>
+        <select aria-label="Simulator stage" value={simStage} onChange={e => setSimStage(e.target.value)} style={inStyle}>
           <option value="">Select a stage</option>
           {stages.map(s => <option key={s.key} value={s.value}>{s.title}</option>)}
         </select>

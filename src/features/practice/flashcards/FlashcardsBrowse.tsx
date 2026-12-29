@@ -1,3 +1,4 @@
+import Badge from '@/shared/ui/display/Badge'
 import { useLocation } from 'react-router-dom'
 import { getPulseTheme, pulseType } from '@/shared/theme/premiumTheme'
 import { adaptColor } from '@/shared/theme/adaptColor'
@@ -151,12 +152,9 @@ export default function FlashcardsBrowse({
                   <div style={{ color: pt.textPrimary, fontSize: 13, fontWeight: 600, overflowWrap: 'anywhere' }}>{lesson.title}</div>
                   <div style={{ color: pt.textMuted, fontSize: 11, marginTop: 1 }}>{plural(lessonTotal, 'card')}</div>
                 </span>
-                <span style={{
-                  flexShrink: 0, fontSize: 11, fontWeight: 700, borderRadius: 999, padding: '3px 10px', whiteSpace: 'nowrap',
-                  background: toStudy > 0 ? `${FLASHCARD_ACCENT}26` : 'transparent',
-                  color: toStudy > 0 ? accentText : pt.textMuted,
-                  border: toStudy > 0 ? 'none' : `1px solid ${pt.border}`,
-                }}>{toStudy > 0 ? `${toStudy} to study` : 'Review anyway'}</span>
+                <Badge color={toStudy > 0 ? accentText : pt.textMuted} variant={toStudy > 0 ? 'tint' : 'outline'}>
+                  {toStudy > 0 ? `${toStudy} to study` : 'Review anyway'}
+                </Badge>
               </DeckRow>
             ))}
           </SubjectDeck>

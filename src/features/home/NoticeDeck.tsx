@@ -1,6 +1,6 @@
+import DisclosureChevron from '@/shared/ui/display/DisclosureChevron'
 import { useState, type ReactNode } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { ChevronDown } from 'lucide-react'
 import { getPulseTheme, pulseType } from '@/shared/theme/premiumTheme'
 import PulseGlassRow from '@/shared/ui/glass/PulseGlassRow'
 import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion'
@@ -105,15 +105,7 @@ export default function NoticeDeck({ dark, items, entrance }: NoticeDeckProps) {
           <PulseGlassRow dark={dark} radius={999} onClick={() => setOpen(!expanded)}>
             <div style={{ ...pulseType.small, fontWeight: 700, color: pt.textSecondary, padding: '7px 16px', display: 'flex', alignItems: 'center', gap: 6 }}>
               {label}
-              <motion.span
-                aria-hidden
-                initial={false}
-                animate={{ rotate: expanded ? 180 : 0 }}
-                transition={{ duration: reduced ? 0 : 0.25 }}
-                style={{ display: 'inline-flex' }}
-              >
-                <ChevronDown size={14} />
-              </motion.span>
+              <DisclosureChevron open={expanded} />
             </div>
           </PulseGlassRow>
         </motion.div>

@@ -1,3 +1,4 @@
+import StatusMessage from '@/shared/ui/feedback/StatusMessage'
 import { useState, useEffect, useRef } from 'react'
 import { useLocation } from 'react-router-dom'
 import { supabase } from '@/core/supabase'
@@ -22,7 +23,6 @@ import Badge from '@/shared/ui/display/Badge'
 import DateStamp from '@/shared/ui/display/DateStamp'
 import PollsSection from '@/features/tools/pulse-check/PollsSection'
 import { containsProfanity } from '@/shared/utils/moderation'
-import { isSuccessMessage } from '@/shared/utils/messageStyle'
 import { useTimedMessage } from '@/shared/hooks/useTimedMessage'
 import { storageGet, storageSet } from '@/core/safeStorage'
 import { networkFirst, cachedSnapshot } from '@/core/dataCache'
@@ -357,8 +357,6 @@ export default function PulseCheck({ dark }: { dark: boolean }) {
 
   const answeredQs = questions.filter(q => q.answered)
   const unansweredQs = questions.filter(q => !q.answered)
-
-  const isSuccess = isSuccessMessage(msg)
   const inStyle = { ...glassInput(pt, dark), padding: '13px 20px', fontSize: INPUT_FONT_SIZE }
   // Multi-line boxes use card corners instead of the single-line pill.
   const areaStyle = { ...inStyle, borderRadius: RADIUS.lg }
@@ -403,9 +401,7 @@ export default function PulseCheck({ dark }: { dark: boolean }) {
                 placeholder="Ask anything, or suggest an idea for the platform..."
                 value={newQ} onChange={e => setNewQ(e.target.value)}
                 style={{ ...areaStyle, ...arabicFont(newQ), minHeight: 80, resize: 'vertical' }} />
-              {msg && (
-                <div style={{ color: isSuccess ? okColor : pt.danger, fontSize: 13, marginBottom: 8 }}>{msg}</div>
-              )}
+              <StatusMessage variant="text" dark={dark} message={msg} />
               <Button
                 dark={dark} variant="solid" size="md" color={QUESTIONS_ACCENT} fullWidth
                 onClick={submitQuestion} disabled={submitDisabled}
@@ -456,7 +452,7 @@ export default function PulseCheck({ dark }: { dark: boolean }) {
                       {q.answered && q.answer && (
                         <div dir={textDir(q.answer)} style={{
                           background: okSoft, border: `1px solid ${okBorder}`,
-                          borderRadius: 12, padding: '10px 14px', marginTop: 10
+                          borderRadius: RADIUS.md, padding: '10px 14px', marginTop: 10
                         }}>
                           <AutoDirText text={q.answer} style={{ color: pt.textPrimary, fontSize: 13 }} />
                         </div>
@@ -552,7 +548,7 @@ export default function PulseCheck({ dark }: { dark: boolean }) {
                     ) : (
                       <div dir={textDir(q.answer || '')} style={{
                         background: okSoft, border: `1px solid ${okBorder}`,
-                        borderRadius: 12, padding: '12px 16px'
+                        borderRadius: RADIUS.md, padding: '12px 16px'
                       }}>
                         <div style={{ color: okColor, fontSize: 12, fontWeight: 700, marginBottom: 4, display: 'flex', alignItems: 'center', gap: 5 }}>
                           <LightbulbIcon color={okColor} size={12} /> Answer

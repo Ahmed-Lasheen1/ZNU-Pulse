@@ -11,8 +11,6 @@ interface PulseGlassRowProps {
   radius?: number
   active?: boolean
   activeTint?: string
-  // Deprecated and ignored: the hover hint now comes from the shared lens of every clickable row.
-  hoverTint?: string
   // Press scale of a clickable row; defaults to pill for fully round rows and wide otherwise.
   pressScale?: PressSize
   onClick?: () => void
@@ -34,7 +32,7 @@ const LENS_STRENGTH: Record<PressSize, number> = { pill: 1, wide: 0.7, card: 0.4
 // A row with an onClick is a keyboard-accessible button by default (role, tab stop, Enter/Space) and
 // shares the liquid press (hover hint, scale and clear lens); callers may still pass their own role, tabIndex or onKeyDown.
 export default function PulseGlassRow({
-  dark, radius = RADIUS.lg, active, activeTint, hoverTint: _hoverTint, pressScale, onClick, style = {}, blur, children, role, tabIndex, onKeyDown, ...rest
+  dark, radius = RADIUS.lg, active, activeTint, pressScale, onClick, style = {}, blur, children, role, tabIndex, onKeyDown, ...rest
 }: PulseGlassRowProps) {
   const interactive = !!onClick
   // A row inside a card is flat: tint and edge only.

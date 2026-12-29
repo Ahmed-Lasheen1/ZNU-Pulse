@@ -1,6 +1,6 @@
+import { RADIUS } from '@/shared/theme/tokens'
 import type { ReactNode } from 'react'
 import { getPulseTheme, pulseType } from '@/shared/theme/premiumTheme'
-import { glassHoverTint } from '@/shared/theme/liquidGlass'
 import PulseGlassRow from '@/shared/ui/glass/PulseGlassRow'
 
 export interface PillTab<T extends string> {
@@ -37,7 +37,6 @@ export default function PillTabs<T extends string>({
   dark, tabs, active, onSelect, marginBottom, size = 'fixed', layout = 'center', fill = false,
 }: PillTabsProps<T>) {
   const pt = getPulseTheme(dark)
-  const hoverTint = glassHoverTint(dark)
   const fixed = size === 'fixed'
   const compact = size === 'compact'
   const scroll = layout === 'scroll'
@@ -76,7 +75,7 @@ export default function PillTabs<T extends string>({
         return (
           <PulseGlassRow
             key={t.id} dark={dark} radius={999} active={isActive}
-            activeTint={tint} hoverTint={hoverTint}
+            activeTint={tint}
             pressScale="wide"
             onClick={() => onSelect(t.id as T)}
             aria-pressed={isActive}
@@ -91,7 +90,7 @@ export default function PillTabs<T extends string>({
             >
               {t.Icon && <t.Icon color={color} size={15} />} {t.label}
               {!!t.badge && t.badge > 0 && (
-                <span style={{ background: pt.amber, color: dark ? '#0f172a' : '#ffffff', borderRadius: 999, padding: '0 7px', fontSize: 11, fontWeight: 800 }}>{t.badge}</span>
+                <span style={{ background: pt.amber, color: dark ? '#0f172a' : '#ffffff', borderRadius: RADIUS.pill, padding: '0 7px', fontSize: 11, fontWeight: 800 }}>{t.badge}</span>
               )}
             </div>
           </PulseGlassRow>

@@ -3,7 +3,6 @@ import { createPortal } from 'react-dom'
 import { useGoBack } from '@/shared/hooks/useGoBack'
 import { getPulseTheme, pulseType } from '@/shared/theme/premiumTheme'
 import PulseGlassRow from '@/shared/ui/glass/PulseGlassRow'
-import { glassHoverTint } from '@/shared/theme/liquidGlass'
 import { Z } from '@/shared/theme/tokens'
 
 interface BackButtonProps {
@@ -19,7 +18,6 @@ export default function BackButton({ dark, fallback = '/', onClick, style }: Bac
   const pt = getPulseTheme(dark)
   const goBack = useGoBack(fallback)
   const handleClick = onClick || goBack
-  const hoverTint = glassHoverTint(dark)
 
   return createPortal(
     <div
@@ -31,7 +29,7 @@ export default function BackButton({ dark, fallback = '/', onClick, style }: Bac
       }}
     >
       <PulseGlassRow
-        dark={dark} radius={999} hoverTint={hoverTint} onClick={handleClick}
+        dark={dark} radius={999} onClick={handleClick}
         style={{ display: 'inline-flex', width: 'fit-content', ...style }}
       >
         <div style={{ padding: '8px 18px', ...pulseType.small, fontWeight: 700, color: pt.sub }}>← Back</div>

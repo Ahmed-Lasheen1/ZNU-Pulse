@@ -70,11 +70,11 @@ export default function SubjectForm({ dark, subject, module, subjects, showMessa
       <div className="admin-form-row-2">
         <div>
           <label style={fieldLabel(pt)}>Color</label>
-          <input type="color" value={color} onChange={e => setColor(e.target.value)} style={{ ...inStyle, padding: 4, height: 48, marginBottom: 0 }} />
+          <input aria-label="Subject color" type="color" value={color} onChange={e => setColor(e.target.value)} style={{ ...inStyle, padding: 4, height: 48, marginBottom: 0 }} />
         </div>
         <div>
           <label style={fieldLabel(pt)}>Type</label>
-          <select value={type} onChange={e => setType(e.target.value)} style={{ ...inStyle, marginBottom: 0 }}>
+          <select aria-label="Subject type" value={type} onChange={e => setType(e.target.value)} style={{ ...inStyle, marginBottom: 0 }}>
             <option value="both">Theory + Practical</option>
             <option value="theory">Theory Only</option>
             <option value="practical">Practical Only</option>

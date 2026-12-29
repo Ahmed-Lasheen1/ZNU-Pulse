@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, type CSSProperties } from 'react'
+import { useState, useRef, useEffect, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { getPulseTheme, pulseFonts } from '@/shared/theme/premiumTheme'
 import { liquidGlassShadow, glassBorderColor } from '@/shared/theme/liquidGlass'
@@ -89,10 +89,36 @@ export default function GlassSelect({
     }
   }, [open])
 
+  // Moves focus to the selected option (or the first) once the panel is placed.
+  const placed = !!rect
+  useEffect(() => {
+    if (!open || !placed) return
+    const panel = panelRef.current
+    const target = panel?.querySelector<HTMLElement>('[aria-selected="true"]') ?? panel?.querySelector<HTMLElement>('[role="option"]')
+    target?.focus()
+  }, [open, placed])
+
+  // Closes the panel and returns focus to the trigger.
+  function close() {
+    setOpen(false)
+    triggerRef.current?.querySelector<HTMLElement>('[role="button"]')?.focus()
+  }
+
+  // Arrow keys, Home and End move between options; Escape and Tab close the list.
+  function onListKeyDown(e: ReactKeyboardEvent<HTMLDivElement>) {
+    if (e.key === 'Escape' || e.key === 'Tab') { e.preventDefault(); close(); return }
+    const items = Array.from(e.currentTarget.querySelectorAll<HTMLElement>('[role="option"]'))
+    const at = items.indexOf(document.activeElement as HTMLElement)
+    const next = ({ ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: items.length - 1 } as Record<string, number>)[e.key]
+    if (next === undefined) return
+    e.preventDefault()
+    items[Math.max(0, Math.min(items.length - 1, next))]?.focus()
+  }
+
   // Selects an option and closes the panel.
   function pick(id: string) {
     onChange(id)
-    setOpen(false)
+    close()
   }
 
   // Renders one selectable option row.
@@ -133,6 +159,7 @@ export default function GlassSelect({
         <div
           ref={panelRef}
           role="listbox"
+          onKeyDown={onListKeyDown}
           style={{
             position: 'fixed', top: rect.top, left: rect.left, width: rect.width, zIndex: Z.panel,
             maxHeight: rect.maxHeight, overflowY: 'auto', borderRadius: RADIUS.md,

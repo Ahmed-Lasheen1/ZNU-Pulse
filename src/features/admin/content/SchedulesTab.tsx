@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect } from 'react'
 import { getPulseTheme } from '@/shared/theme/premiumTheme'
-import InlineMessage from '@/shared/ui/feedback/InlineMessage'
+import StatusMessage from '@/shared/ui/feedback/StatusMessage'
 import PillTabs from '@/shared/ui/controls/PillTabs'
 import AdminContextBar from '@/features/admin/common/AdminContextBar'
 import AdminSplitLayout from '@/features/admin/common/AdminSplitLayout'
@@ -475,7 +475,7 @@ export default function SchedulesTab({ dark, modules, subjects, lessons, context
   return (
     <div>
       <AdminContextBar dark={dark} modules={modules} subjects={subjects} lessons={lessons} context={context} depth={1} />
-      <InlineMessage message={message} />
+      <StatusMessage message={message} />
       <AdminSplitLayout form={form} list={list} />
       <AdminDeleteDialog dark={dark} noun="schedule" del={del} />
     </div>

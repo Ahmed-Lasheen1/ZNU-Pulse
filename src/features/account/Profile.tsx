@@ -1,3 +1,4 @@
+import StatusMessage from '@/shared/ui/feedback/StatusMessage'
 import { useState, useEffect } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -6,7 +7,6 @@ import { useAuth } from '@/core/contexts'
 import { getPulseTheme, pulseType } from '@/shared/theme/premiumTheme'
 import { glassInput } from '@/shared/ui/glass/PulseUI'
 import { containsProfanity } from '@/shared/utils/moderation'
-import { isSuccessMessage } from '@/shared/utils/messageStyle'
 import { cachedSnapshot, saveCached } from '@/core/dataCache'
 import { useToast } from '@/shared/ui/feedback/ToastProvider'
 import LiquidGlassCard from '@/shared/ui/glass/liquid-glass-card'
@@ -148,11 +148,7 @@ function EditProfileForm({ profile, dark, onUpdated, onProfileRefresh }: {
   const [confirmPassword, setConfirmPassword] = useState('')
   const [saving, setSaving] = useState(false)
   const [msg, setMsg] = useState('')
-
-  const isSuccess = isSuccessMessage(msg)
   const inStyle = { ...glassInput(pt, dark), padding: '13px 20px' }
-  // Banner colors come from the theme status color (12% fill, 35% border).
-  const statusColor = isSuccess ? pt.success : pt.danger
 
   // Saves the new display name after the offline and profanity checks.
   async function saveName() {
@@ -193,18 +189,11 @@ function EditProfileForm({ profile, dark, onUpdated, onProfileRefresh }: {
           <Pencil size={13} /> Edit Profile
         </h3>
 
-        {msg && (
-          <div style={{
-            background: `${statusColor}1F`,
-            border: `1px solid ${statusColor}59`,
-            borderRadius: 12, padding: '10px 16px', marginBottom: 16,
-            color: statusColor, fontSize: 13, textAlign: 'center', fontWeight: 600
-          }}>{msg}</div>
-        )}
+        <StatusMessage message={msg} />
 
         <label style={{ ...pulseType.small, color: pt.textMuted, display: 'block', marginBottom: 6 }}>Full Name</label>
         <div style={{ display: 'flex', gap: 8, marginBottom: 20 }}>
-          <input value={name} maxLength={MAX_NAME_LENGTH} onChange={e => setName(e.target.value)} style={{ ...inStyle, flex: 1, marginBottom: 0 }} />
+          <input aria-label="Full name" value={name} maxLength={MAX_NAME_LENGTH} onChange={e => setName(e.target.value)} style={{ ...inStyle, flex: 1, marginBottom: 0 }} />
           <Button
             dark={dark} variant="solid" size="sm" color={pt.cobalt} onColor="#fff"
             onClick={saveName} disabled={saving} style={{ padding: '0 20px', fontSize: 13 }}

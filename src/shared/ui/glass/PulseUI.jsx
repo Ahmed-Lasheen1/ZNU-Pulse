@@ -1,3 +1,4 @@
+import { RADIUS } from '@/shared/theme/tokens'
 import { pulseFonts } from '@/shared/theme/premiumTheme'
 import { liquidGlassBackdrop, liquidGlassTint } from '@/shared/theme/liquidGlass'
 
@@ -10,9 +11,9 @@ import { liquidGlassBackdrop, liquidGlassTint } from '@/shared/theme/liquidGlass
 export function glassInput(pt, dark) {
   return {
     width: '100%', padding: '15px 20px', marginBottom: 14,
-    borderRadius: 999, border: `1px solid ${pt.border}`,
+    borderRadius: RADIUS.pill, border: `1px solid ${pt.border}`,
     background: liquidGlassTint(dark),
     ...liquidGlassBackdrop(),
-    color: pt.text, fontSize: 14, fontFamily: pulseFonts.body, outline: 'none', boxSizing: 'border-box'
+    color: pt.text, fontSize: 14, fontFamily: pulseFonts.body, boxSizing: 'border-box'
   }
 }

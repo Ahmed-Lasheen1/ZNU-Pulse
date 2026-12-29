@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { supabase } from '@/core/supabase'
 import { fetchAllRows } from '@/core/fetchAllRows'
 import { getPulseTheme } from '@/shared/theme/premiumTheme'
-import InlineMessage from '@/shared/ui/feedback/InlineMessage'
+import StatusMessage from '@/shared/ui/feedback/StatusMessage'
 import SearchInput from '@/shared/ui/controls/SearchInput'
 import Badge from '@/shared/ui/display/Badge'
 import AdminSplitLayout from '@/features/admin/common/AdminSplitLayout'
@@ -335,7 +335,7 @@ export default function FlashcardsTab({ dark, modules, lessons, context }: Flash
 
   return (
     <div>
-      <InlineMessage message={message} />
+      <StatusMessage message={message} />
       <AdminSplitLayout form={form} list={list} />
       <AdminDeleteDialog dark={dark} noun="flashcard" del={del} />
     </div>

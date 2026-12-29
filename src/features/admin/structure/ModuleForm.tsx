@@ -106,11 +106,11 @@ export default function ModuleForm({ dark, module, modules, showMessage, onSaved
       <div className="admin-form-row-2">
         <div>
           <label style={fieldLabel(pt)}>Color</label>
-          <input type="color" value={color} onChange={e => setColor(e.target.value)} style={{ ...inStyle, padding: 4, height: 48, marginBottom: 0 }} />
+          <input aria-label="Module color" type="color" value={color} onChange={e => setColor(e.target.value)} style={{ ...inStyle, padding: 4, height: 48, marginBottom: 0 }} />
         </div>
         <div>
           <label style={fieldLabel(pt)}>Status</label>
-          <select value={status} onChange={e => setStatus(e.target.value as AdminModule['status'])} style={{ ...inStyle, marginBottom: 0 }}>
+          <select aria-label="Module status" value={status} onChange={e => setStatus(e.target.value as AdminModule['status'])} style={{ ...inStyle, marginBottom: 0 }}>
             <option value="active">Active</option>
             <option value="completed">Completed</option>
           </select>

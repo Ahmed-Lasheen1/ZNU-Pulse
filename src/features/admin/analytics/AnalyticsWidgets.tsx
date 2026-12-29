@@ -1,3 +1,5 @@
+import { glassTrack } from '@/shared/theme/liquidGlass'
+import ProgressBar from '@/shared/ui/display/ProgressBar'
 import type { ReactNode } from 'react'
 import { getPulseTheme } from '@/shared/theme/premiumTheme'
 import LiquidGlassCard from '@/shared/ui/glass/liquid-glass-card'
@@ -89,9 +91,7 @@ export function ProgressRow({ dark, label, value, total, color }: ProgressRowPro
         <span style={{ color: pt.text, fontSize: 12, fontWeight: 600 }}>{label}</span>
         <span style={{ color: pt.textMuted, fontSize: 12, fontWeight: 700, whiteSpace: 'nowrap' }}>{value} · {percent}%</span>
       </div>
-      <div style={{ height: 6, borderRadius: 999, overflow: 'hidden', background: dark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.07)' }}>
-        <div style={{ height: '100%', width: `${percent}%`, borderRadius: 999, background: color, transition: 'width 0.4s ease' }} />
-      </div>
+      <ProgressBar value={percent} label={label} height={6} fill={color} track={glassTrack(dark)} />
     </div>
   )
 }

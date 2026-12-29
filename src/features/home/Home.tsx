@@ -1,7 +1,8 @@
+import DisclosureChevron from '@/shared/ui/display/DisclosureChevron'
+import Badge from '@/shared/ui/display/Badge'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
-import { ChevronDown } from 'lucide-react'
 import { useAuth, useModules, useHomeEntrance } from '@/core/contexts'
 import { getPulseTheme, pulseFonts, pulseType, ON_BACKGROUND } from '@/shared/theme/premiumTheme'
 import { adaptColor } from '@/shared/theme/adaptColor'
@@ -530,7 +531,7 @@ export default function Home({ dark }: { dark: boolean }) {
                         <div style={{
                           display: 'inline-block', marginTop: 6,
                           background: `${weeklyFeedback.color}18`, border: `1px solid ${weeklyFeedback.color}40`,
-                          color: weeklyFeedback.color, borderRadius: 999, padding: '2px 10px',
+                          color: weeklyFeedback.color, borderRadius: RADIUS.pill, padding: '2px 10px',
                           fontSize: 11, fontWeight: 700
                         }}>{weeklyFeedback.label}</div>
                       )}
@@ -685,26 +686,15 @@ export default function Home({ dark }: { dark: boolean }) {
                     onClick={() => setArchiveOpen(o => !o)}
                     aria-expanded={archiveOpen}
                     aria-label={archiveOpen ? 'Collapse completed modules' : 'Expand completed modules'}
-                    style={{ padding: '10px 22px', borderRadius: 999 }}
+                    style={{ padding: '10px 22px', borderRadius: RADIUS.pill }}
                   >
                     <div style={{
                       display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
                       ...pulseType.sectionLabel, color: pt.textSecondary,
                     }}>
                       ✓ Completed Modules
-                      <span style={{
-                        background: dark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.06)',
-                        border: `1px solid ${pt.border}`,
-                        borderRadius: 999, padding: '1px 8px', fontSize: 10, fontWeight: 700,
-                        color: pt.textMuted,
-                      }}>{completedModules.length}</span>
-                      <motion.span
-                        animate={{ rotate: archiveOpen ? 180 : 0 }}
-                        transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-                        style={{ display: 'inline-flex' }}
-                      >
-                        <ChevronDown size={14} color={pt.textSecondary} />
-                      </motion.span>
+                      <Badge dark={dark} color={pt.textMuted} variant="neutral" size="sm">{completedModules.length}</Badge>
+                      <DisclosureChevron open={archiveOpen} color={pt.textSecondary} />
                     </div>
                   </LiquidGlassCard>
                 </motion.div>
@@ -737,7 +727,7 @@ export default function Home({ dark }: { dark: boolean }) {
                             <LiquidGlassCard dark={dark} delay={0} instant
                               onClick={() => navigate(modulePath(mod))}
                               style={{
-                                borderRadius: 999, padding: '10px 18px 10px 10px',
+                                borderRadius: RADIUS.pill, padding: '10px 18px 10px 10px',
                                 display: 'flex', alignItems: 'center', gap: 14, opacity: 0.85,
                               }}>
                               <div style={{

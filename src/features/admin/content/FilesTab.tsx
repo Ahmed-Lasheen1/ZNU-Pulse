@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { getPulseTheme } from '@/shared/theme/premiumTheme'
-import InlineMessage from '@/shared/ui/feedback/InlineMessage'
+import StatusMessage from '@/shared/ui/feedback/StatusMessage'
 import Badge from '@/shared/ui/display/Badge'
 import AdminSplitLayout from '@/features/admin/common/AdminSplitLayout'
 import AdminFormCard from '@/features/admin/common/AdminFormCard'
@@ -127,7 +127,7 @@ export default function FilesTab({ dark, modules, context }: FilesTabProps) {
       <div className="admin-form-row-2">
         <div>
           <label style={fieldLabel(pt)}>Content Type</label>
-          <select value={type} onChange={e => setType(e.target.value)} style={inStyle}>
+          <select aria-label="File section" value={type} onChange={e => setType(e.target.value)} style={inStyle}>
             <option value="sharah">Explanation Files</option>
             <option value="questions">Question Files</option>
             <option value="lectures">Lecture Recordings</option>
@@ -136,7 +136,7 @@ export default function FilesTab({ dark, modules, context }: FilesTabProps) {
         </div>
         <div>
           <label style={fieldLabel(pt)}>File Type</label>
-          <select value={fileType} onChange={e => setFileType(e.target.value as FileRow['file_type'])} style={inStyle}>
+          <select aria-label="File type" value={fileType} onChange={e => setFileType(e.target.value as FileRow['file_type'])} style={inStyle}>
             <option value="pdf">PDF</option>
             <option value="video">Video</option>
             <option value="audio">Audio</option>
@@ -193,7 +193,7 @@ export default function FilesTab({ dark, modules, context }: FilesTabProps) {
 
   return (
     <div>
-      <InlineMessage message={message} />
+      <StatusMessage message={message} />
       <AdminSplitLayout form={form} list={list} />
       <AdminDeleteDialog dark={dark} noun="file" del={del} />
     </div>

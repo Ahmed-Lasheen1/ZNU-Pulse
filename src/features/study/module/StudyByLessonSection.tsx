@@ -1,3 +1,5 @@
+import TextButton from '@/shared/ui/controls/TextButton'
+import Badge from '@/shared/ui/display/Badge'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { getPulseTheme } from '@/shared/theme/premiumTheme'
@@ -192,14 +194,9 @@ export default function StudyByLessonSection({
                 color: isDone ? pt.textMuted : pt.textPrimary,
               }}>{name}</span>
               {weak && (
-                <span
-                  title="Your recent accuracy in this lesson"
-                  aria-label={`Accuracy ${stat.accuracy} percent, needs practice`}
-                  style={{
-                    flexShrink: 0, fontSize: 10.5, fontWeight: 800, borderRadius: 999, padding: '3px 8px',
-                    color: weakColor, background: `${weakColor}22`, border: `1px solid ${weakColor}44`,
-                  }}
-                >{stat.accuracy}%</span>
+                <span title="Your recent accuracy in this lesson" aria-label={`Accuracy ${stat.accuracy} percent, needs practice`} style={{ flexShrink: 0 }}>
+                  <Badge color={weakColor} variant="outline" size="sm">{stat.accuracy}%</Badge>
+                </span>
               )}
             </div>
             <div className="lesson-actions" style={{ display: 'flex', flexWrap: 'nowrap', gap: 6 }}>
@@ -225,10 +222,7 @@ export default function StudyByLessonSection({
             {openPickerLessonId === lesson.id && summaries.length > 1 && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                 {summaries.map(s => (
-                  <button key={s.id} onClick={() => onOpenSummary(s)} style={{
-                    background: 'transparent', border: 'none', textAlign: 'left', cursor: 'pointer',
-                    color: pt.sub, fontSize: 12, fontWeight: 600, padding: '4px 0', fontFamily: 'inherit'
-                  }}>• {s.title}</button>
+                  <TextButton key={s.id} dark={dark} onClick={() => onOpenSummary(s)} style={{ textAlign: 'start', color: pt.sub, padding: '4px 0' }}>• {s.title}</TextButton>
                 ))}
               </div>
             )}

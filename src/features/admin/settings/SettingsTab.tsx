@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { motion, AnimatePresence, MotionConfig } from 'framer-motion'
 import { supabase } from '@/core/supabase'
 import { getPulseTheme, pulseType } from '@/shared/theme/premiumTheme'
-import InlineMessage from '@/shared/ui/feedback/InlineMessage'
+import StatusMessage from '@/shared/ui/feedback/StatusMessage'
 import LiquidGlassCard from '@/shared/ui/glass/liquid-glass-card'
 import ConfirmDialog from '@/shared/ui/feedback/ConfirmDialog'
 import { Skeleton, SkeletonDecor } from '@/shared/ui/feedback/Skeletons'
@@ -176,12 +176,12 @@ export default function SettingsTab({ dark }: SettingsTabProps) {
 
   const semesterPill = {
     background: `${pt.cobalt}22`, color: pt.cobalt, border: `1px solid ${pt.cobaltBorder}`,
-    borderRadius: 999, padding: '4px 14px', fontWeight: 800, fontSize: 15,
+    borderRadius: RADIUS.pill, padding: '4px 14px', fontWeight: 800, fontSize: 15,
   } as const
 
   return (
     <div>
-      <InlineMessage message={message} />
+      <StatusMessage message={message} />
 
       <style>{`
         .settings-row {
@@ -228,7 +228,7 @@ export default function SettingsTab({ dark }: SettingsTabProps) {
                 onChange={e => setAnnouncement(e.target.value)}
                 style={{
                   display: 'block', width: '100%', height: '100%', minHeight: 102, padding: 0,
-                  border: 'none', background: 'transparent', outline: 'none',
+                  border: 'none', background: 'transparent',
                   ...pulseType.bodyEmphasis, fontSize: 13, color: pt.textPrimary,
                   lineHeight: 1.5, textAlign: 'left', fontFamily: 'inherit',
                   whiteSpace: 'pre-line', wordBreak: 'break-word',
@@ -290,7 +290,7 @@ export default function SettingsTab({ dark }: SettingsTabProps) {
                           animate={{ opacity: 1, scale: 1 }}
                           transition={{ duration: 0.25, delay: i * 0.05 }}
                           style={{
-                            border: `1px solid ${pt.border}`, borderRadius: 999, padding: '4px 12px',
+                            border: `1px solid ${pt.border}`, borderRadius: RADIUS.pill, padding: '4px 12px',
                             color: pt.textSecondary, fontSize: 12, fontWeight: 700,
                           }}
                         >{item.semester} · {plural(item.students, 'student')}</motion.span>

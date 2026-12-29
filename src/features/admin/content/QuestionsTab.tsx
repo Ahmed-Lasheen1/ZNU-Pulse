@@ -1,7 +1,7 @@
 import { useState, useEffect, type CSSProperties } from 'react'
 import { supabase } from '@/core/supabase'
 import { getPulseTheme, pulseFonts } from '@/shared/theme/premiumTheme'
-import InlineMessage from '@/shared/ui/feedback/InlineMessage'
+import StatusMessage from '@/shared/ui/feedback/StatusMessage'
 import QuestionSourceBadge from '@/shared/ui/display/QuestionSourceBadge'
 import Badge from '@/shared/ui/display/Badge'
 import SearchInput from '@/shared/ui/controls/SearchInput'
@@ -421,13 +421,13 @@ export default function QuestionsTab({ dark, modules, context }: QuestionsTabPro
       <div className="admin-form-row-2">
         <div>
           <label style={compactLabel}>Use in</label>
-          <select value={draft.examType} onChange={e => setField('examType', e.target.value)} style={selectStyle}>
+          <select aria-label="Exam type" value={draft.examType} onChange={e => setField('examType', e.target.value)} style={selectStyle}>
             {EXAM_TYPES.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
           </select>
         </div>
         <div>
           <label style={compactLabel}>Source</label>
-          <select value={draft.source} onChange={e => setField('source', e.target.value)} style={selectStyle}>
+          <select aria-label="Question source" value={draft.source} onChange={e => setField('source', e.target.value)} style={selectStyle}>
             {SOURCES.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
           </select>
         </div>
@@ -505,7 +505,7 @@ export default function QuestionsTab({ dark, modules, context }: QuestionsTabPro
 
   return (
     <div>
-      <InlineMessage message={message} />
+      <StatusMessage message={message} />
       <AdminSplitLayout form={form} list={list} />
       <AdminDeleteDialog dark={dark} noun="question" del={del} />
     </div>

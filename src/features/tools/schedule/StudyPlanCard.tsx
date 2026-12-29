@@ -1,9 +1,11 @@
+import DisclosureChevron from '@/shared/ui/display/DisclosureChevron'
+import TextButton from '@/shared/ui/controls/TextButton'
+import ProgressBar from '@/shared/ui/display/ProgressBar'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ChevronDown } from 'lucide-react'
 import { getPulseTheme, pulseType } from '@/shared/theme/premiumTheme'
 import { adaptColor } from '@/shared/theme/adaptColor'
-import { ON_ACCENT } from '@/shared/theme/tokens'
+import { ON_ACCENT, RADIUS } from '@/shared/theme/tokens'
 import LiquidGlassCard from '@/shared/ui/glass/liquid-glass-card'
 import PulseGlassRow from '@/shared/ui/glass/PulseGlassRow'
 import Button from '@/shared/ui/controls/Button'
@@ -189,10 +191,7 @@ export default function StudyPlanCard({ dark, schedule, accent, delay, defaultOp
         {pickerItemId === item.id && summaries.length > 1 && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4, padding: '6px 4px 0 34px' }}>
             {summaries.map(s => (
-              <button key={s.id} onClick={() => openSummaryPage(s.id)} style={{
-                background: 'transparent', border: 'none', textAlign: 'start', cursor: 'pointer',
-                color: pt.sub, fontSize: 12, fontWeight: 600, padding: '4px 0', fontFamily: 'inherit',
-              }}>• {s.title}</button>
+              <TextButton key={s.id} dark={dark} onClick={() => openSummaryPage(s.id)} style={{ textAlign: 'start', color: pt.sub, padding: '4px 0' }}>• {s.title}</TextButton>
             ))}
           </div>
         )}
@@ -243,12 +242,10 @@ export default function StudyPlanCard({ dark, schedule, accent, delay, defaultOp
           {subtitle && <div style={{ ...pulseType.small, color: pt.textMuted, marginTop: 2 }}>{subtitle}</div>}
         </div>
         {hasItems ? (
-          <span style={{ display: 'inline-flex', transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s ease', flexShrink: 0 }}>
-            <ChevronDown size={16} color={pt.textMuted} />
-          </span>
+          <DisclosureChevron open={open} size={16} color={pt.textMuted} />
         ) : (
           <span style={{
-            background: accent, color: ON_ACCENT, borderRadius: 12, padding: '7px 13px',
+            background: accent, color: ON_ACCENT, borderRadius: RADIUS.md, padding: '7px 13px',
             fontWeight: 700, fontSize: 12, flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 6,
           }}>
             <SearchIcon2 color={ON_ACCENT} size={13} /> View
@@ -257,12 +254,10 @@ export default function StudyPlanCard({ dark, schedule, accent, delay, defaultOp
       </button>
 
       {hasItems && (
-        <div
-          role="progressbar" aria-label="Plan progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}
-          style={{ height: 4, borderRadius: 999, margin: open ? '0 18px 12px' : '0 18px 16px', background: glassTrack(dark), overflow: 'hidden', transition: 'margin 0.25s ease' }}
-        >
-          <div style={{ height: '100%', width: `${percent}%`, background: accent, borderRadius: 999, transition: 'width 0.3s ease' }} />
-        </div>
+        <ProgressBar
+          value={percent} label="Plan progress" height={4} track={glassTrack(dark)} fill={accent} duration={0.3}
+          style={{ margin: open ? '0 18px 12px' : '0 18px 16px', transition: 'margin 0.25s ease' }}
+        />
       )}
 
       {hasItems && (

@@ -1,3 +1,5 @@
+import TextButton from '@/shared/ui/controls/TextButton'
+import StatusMessage from '@/shared/ui/feedback/StatusMessage'
 import { useState, useRef, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
@@ -12,7 +14,7 @@ import PulseBrand from '@/shared/ui/display/PulseBrand'
 import Button from '@/shared/ui/controls/Button'
 import PillTabs from '@/shared/ui/controls/PillTabs'
 import {
-  GlassField, TextLink, AuthMessage, inputResetStyle
+  GlassField, inputResetStyle
 } from '@/features/account/AuthPrimitives'
 import { MIN_PASSWORD_LENGTH } from '@/features/account/passwordRules'
 
@@ -245,7 +247,7 @@ export default function Auth({ dark = true }: { dark?: boolean }) {
               </div>
             )}
 
-            <AuthMessage dark={dark} message={message} />
+            <StatusMessage variant="glass" dark={dark} message={message} />
 
             {step === 'verify' ? (
               <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -264,9 +266,9 @@ export default function Auth({ dark = true }: { dark?: boolean }) {
                 </Button>
                 <Button dark={dark} variant="glass" size="field" fullWidth color={pt.text} onClick={handleResend} disabled={loading}>Resend code</Button>
                 <div style={{ textAlign: 'center' }}>
-                  <TextLink pt={pt} muted onClick={() => setStep('form')}>
+                  <TextButton dark={dark} muted onClick={() => setStep('form')}>
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><ArrowLeft size={13} /> Go back</span>
-                  </TextLink>
+                  </TextButton>
                 </div>
               </motion.div>
             ) : mode === 'signin' ? (
@@ -290,13 +292,13 @@ export default function Auth({ dark = true }: { dark?: boolean }) {
                     onKeyDown={e => e.key === 'Enter' && handleSubmit()}
                     placeholder="Password" name="password" autoComplete="current-password"
                     style={inputResetStyle(pt)} />
-                  <button type="button" onClick={() => setShowPw(!showPw)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: pt.sub, flexShrink: 0 }}>
+                  <button type="button" aria-label={showPw ? 'Hide password' : 'Show password'} onClick={() => setShowPw(!showPw)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: pt.sub, flexShrink: 0 }}>
                     {showPw ? <EyeOff size={15} /> : <Eye size={15} />}
                   </button>
                 </GlassField>
 
                 <div style={{ textAlign: 'right' }}>
-                  <TextLink pt={pt} onClick={handleForgotPassword} disabled={loading}>Forgot password?</TextLink>
+                  <TextButton dark={dark} onClick={handleForgotPassword} disabled={loading}>Forgot password?</TextButton>
                 </div>
 
                 <Button dark={dark} variant="primary" size="lg" fullWidth disabled={loading} onClick={handleSubmit}>
@@ -307,7 +309,7 @@ export default function Auth({ dark = true }: { dark?: boolean }) {
                   Don't have an account? Sign Up
                 </Button>
                 <div style={{ textAlign: 'center' }}>
-                  <TextLink pt={pt} muted onClick={() => navigate('/')}>Continue without account →</TextLink>
+                  <TextButton dark={dark} muted onClick={() => navigate('/')}>Continue without account →</TextButton>
                 </div>
               </motion.div>
             ) : (
@@ -339,7 +341,7 @@ export default function Auth({ dark = true }: { dark?: boolean }) {
                     onChange={e => setPassword(e.target.value)}
                     placeholder={`Password (min ${MIN_PASSWORD_LENGTH} characters)`} name="password" autoComplete="new-password"
                     style={inputResetStyle(pt)} />
-                  <button type="button" onClick={() => setShowPw(!showPw)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: pt.sub, flexShrink: 0 }}>
+                  <button type="button" aria-label={showPw ? 'Hide password' : 'Show password'} onClick={() => setShowPw(!showPw)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: pt.sub, flexShrink: 0 }}>
                     {showPw ? <EyeOff size={15} /> : <Eye size={15} />}
                   </button>
                 </GlassField>
@@ -351,7 +353,7 @@ export default function Auth({ dark = true }: { dark?: boolean }) {
                     onKeyDown={e => e.key === 'Enter' && handleSubmit()}
                     placeholder="Confirm password" name="confirm-password" autoComplete="new-password"
                     style={inputResetStyle(pt)} />
-                  <button type="button" onClick={() => setShowConfirmPw(!showConfirmPw)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: pt.sub, flexShrink: 0 }}>
+                  <button type="button" aria-label={showConfirmPw ? 'Hide password' : 'Show password'} onClick={() => setShowConfirmPw(!showConfirmPw)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: pt.sub, flexShrink: 0 }}>
                     {showConfirmPw ? <EyeOff size={15} /> : <Eye size={15} />}
                   </button>
                 </GlassField>
@@ -364,7 +366,7 @@ export default function Auth({ dark = true }: { dark?: boolean }) {
                   Already have an account? Sign In
                 </Button>
                 <div style={{ textAlign: 'center' }}>
-                  <TextLink pt={pt} muted onClick={() => navigate('/')}>Continue without account →</TextLink>
+                  <TextButton dark={dark} muted onClick={() => navigate('/')}>Continue without account →</TextButton>
                 </div>
               </motion.div>
             )}

@@ -33,9 +33,8 @@ import { wrapText } from '@/shared/utils/textStyles'
 import { BookIcon, ClockIcon, FlagIcon, TargetIcon, EmptyBoxIcon, CelebrationIcon, RefreshIcon, SearchIcon2 } from '@/shared/icons/tool-icons'
 import { optionLabels, ReviewOption, ExplanationNote } from '@/features/practice/mcqShared'
 import { MCQ_ACCENT } from '@/shared/theme/accents'
-import { glassHoverTint } from '@/shared/theme/liquidGlass'
 import { SECTION_GAP } from '@/shared/theme/layout'
-import { ON_ACCENT } from '@/shared/theme/tokens'
+import { ON_ACCENT, RADIUS } from '@/shared/theme/tokens'
 import PillTabs from '@/shared/ui/controls/PillTabs'
 
 const ITEM_GAP = 16
@@ -320,7 +319,6 @@ export default function Review({ dark }: { dark: boolean }) {
   const modulesInFlagged = [...new Set(flaggedItems.map(i => i.module_id).filter(Boolean))] as string[]
   const showModuleFilter = modulesInFlagged.length > 1
 
-  const hoverTint = glassHoverTint(dark)
   const inStyle = { ...glassInput(pt, dark), padding: '13px 20px', marginBottom: 0 }
 
   const reviewTabs = [
@@ -406,7 +404,7 @@ export default function Review({ dark }: { dark: boolean }) {
                     <div style={{
                       background: h.score >= 60 ? okTint : badTint,
                       color: h.score >= 60 ? okColor : badColor,
-                      borderRadius: 999, padding: '4px 14px', fontWeight: 900, fontSize: 14, flexShrink: 0
+                      borderRadius: RADIUS.pill, padding: '4px 14px', fontWeight: 900, fontSize: 14, flexShrink: 0
                     }}>{h.score}%</div>
                   </LiquidGlassCard>
                 </div>
@@ -449,12 +447,12 @@ export default function Review({ dark }: { dark: boolean }) {
                       : "Saved on this device — waiting to sync. Points are added when it syncs."}
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'center', gap: 10 }}>
-                    <PulseGlassRow dark={dark} radius={999} hoverTint={hoverTint} onClick={retrySync}>
+                    <PulseGlassRow dark={dark} radius={999} onClick={retrySync}>
                       <div style={{ padding: '8px 18px', ...pulseType.small, fontWeight: 700, color: pt.sub, display: 'flex', alignItems: 'center', gap: 6 }}>
                         <RefreshIcon color={pt.sub} size={13} /> {syncBusy ? 'Syncing...' : 'Retry sync'}
                       </div>
                     </PulseGlassRow>
-                    <PulseGlassRow dark={dark} radius={999} hoverTint={hoverTint} onClick={() => setConfirmDiscardId(pending.id)}>
+                    <PulseGlassRow dark={dark} radius={999} onClick={() => setConfirmDiscardId(pending.id)}>
                       <div style={{ padding: '8px 18px', ...pulseType.small, fontWeight: 700, color: pt.danger }}>Remove</div>
                     </PulseGlassRow>
                   </div>
@@ -530,7 +528,7 @@ export default function Review({ dark }: { dark: boolean }) {
                     )}
 
                     <div style={{ marginTop: 14 }}>
-                      <PulseGlassRow dark={dark} radius={12} hoverTint={hoverTint} onClick={() => retryAll([item])}>
+                      <PulseGlassRow dark={dark} radius={12} onClick={() => retryAll([item])}>
                         <div style={{ padding: '8px', textAlign: 'center', color: pt.sub, ...pulseType.small, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
                           <RefreshIcon color={pt.sub} size={13} /> Retry this one
                         </div>
@@ -565,7 +563,7 @@ export default function Review({ dark }: { dark: boolean }) {
                   style={{ paddingTop: 13, paddingBottom: 13, paddingRight: 20 }}
                 />
                 {showModuleFilter && (
-                  <select value={moduleFilter} onChange={e => setModuleFilter(e.target.value)} style={{ ...inStyle, width: 'auto' }}>
+                  <select aria-label="Filter by module" value={moduleFilter} onChange={e => setModuleFilter(e.target.value)} style={{ ...inStyle, width: 'auto' }}>
                     <option value="all">All modules</option>
                     {modulesInFlagged.map(id => {
                       const mod = moduleFor(id)
@@ -629,7 +627,7 @@ export default function Review({ dark }: { dark: boolean }) {
                   )}
 
                   <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
-                    <PulseGlassRow dark={dark} radius={12} hoverTint={hoverTint} onClick={() => retryAll([item])} style={{ flex: 1 }}>
+                    <PulseGlassRow dark={dark} radius={12} onClick={() => retryAll([item])} style={{ flex: 1 }}>
                       <div style={{ padding: '8px', textAlign: 'center', color: pt.sub, ...pulseType.small, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
                         <RefreshIcon color={pt.sub} size={13} /> Retry this one
                       </div>

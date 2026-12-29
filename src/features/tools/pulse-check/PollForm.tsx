@@ -136,7 +136,7 @@ export default function PollForm({ dark, accent, initial, busy, onSubmit, onCanc
       </div>
 
       <label style={{ ...pulseType.small, color: pt.textMuted, display: 'block', marginBottom: 6 }}>Closes at (optional)</label>
-      <input type="datetime-local" value={closesAt} onChange={e => setClosesAt(e.target.value)} style={{ ...inStyle, marginBottom: 16 }} />
+      <input aria-label="Poll closing time" type="datetime-local" value={closesAt} onChange={e => setClosesAt(e.target.value)} style={{ ...inStyle, marginBottom: 16 }} />
       <div style={{ display: 'flex', gap: 8 }}>
         <Button
           dark={dark} variant="ghost" size="sm" onClick={onCancel} disabled={busy}

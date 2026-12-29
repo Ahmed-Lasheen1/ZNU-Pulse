@@ -1,10 +1,11 @@
+import StatusMessage from '@/shared/ui/feedback/StatusMessage'
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '@/core/supabase'
 import { getPulseTheme, pulseFonts, ON_BACKGROUND } from '@/shared/theme/premiumTheme'
 import PulseBrand from '@/shared/ui/display/PulseBrand'
 import Button from '@/shared/ui/controls/Button'
-import { GlassField, AuthMessage, inputResetStyle } from '@/features/account/AuthPrimitives'
+import { GlassField, inputResetStyle } from '@/features/account/AuthPrimitives'
 import { MIN_PASSWORD_LENGTH } from '@/features/account/passwordRules'
 
 // Reset-password page opened from the emailed link.
@@ -51,7 +52,7 @@ export default function ResetPassword({ dark = true }: { dark?: boolean }) {
             Set a new password
           </p>
 
-          <AuthMessage dark={dark} message={message} />
+          <StatusMessage variant="glass" dark={dark} message={message} />
 
           {ready ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>

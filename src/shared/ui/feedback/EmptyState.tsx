@@ -10,7 +10,7 @@ interface EmptyStateProps {
 }
 
 // Shared "nothing here yet" card — the same icon + centered-text glass
-// card repeated across Schedule, AnonQuestions, Search, and Review.
+// card repeated across Schedule, Pulse Check, Search, and Review.
 // `style` merges onto the card itself for the rare cases that need a
 // different padding or extra margin.
 export default function EmptyState({ dark, icon, message, style }: EmptyStateProps) {

@@ -8,7 +8,7 @@ import { navItems } from '@/app/shell/navItems'
 import { SignOutIcon, UserIcon, StarFilledIcon } from '@/shared/icons/tool-icons'
 import { getPulseTheme, pulseFonts, ON_BACKGROUND } from '@/shared/theme/premiumTheme'
 import { liquidGlassShadow, liquidGlassLift, liquidGlassBackdrop, liquidGlassTint, NAV_BLUR } from '@/shared/theme/liquidGlass'
-import { PRESS_TOUCH_DELAY_MS } from '@/shared/theme/tokens'
+import { PRESS_TOUCH_DELAY_MS, Z, RADIUS } from '@/shared/theme/tokens'
 import { useLiquidPress, LiquidPressLens, pressClassName, PRESS_SCALE_TRANSITION } from '@/shared/ui/glass/liquidPress'
 import ConfirmDialog from '@/shared/ui/feedback/ConfirmDialog'
 import type { PulseTheme } from '@/shared/theme/types'
@@ -74,7 +74,7 @@ function pillStyle(pt: PulseTheme): CSSProperties {
   return {
     display: 'flex', alignItems: 'center', justifyContent: 'flex-start', gap: 10,
     width: PILL_W, height: PILL_H, padding: '0 18px', margin: 0,
-    border: 'none', borderRadius: 999, boxSizing: 'border-box',
+    border: 'none', borderRadius: RADIUS.pill, boxSizing: 'border-box',
     backgroundColor: 'transparent',
     color: pt.text, fontFamily: 'inherit', fontSize: 14, fontWeight: 600,
     whiteSpace: 'nowrap', textAlign: 'left',
@@ -349,7 +349,7 @@ export default function NavMenu({ dark, toggleTheme, align = 'left' }: NavMenuPr
     boxSizing: 'border-box',
     overflow: 'hidden',
     pointerEvents: 'none',
-    zIndex: 1999,
+    zIndex: Z.navMenu - 1,
   } as CSSProperties
 
   // Layout of the pill column and the CSS variables its styles read.
@@ -524,7 +524,7 @@ export default function NavMenu({ dark, toggleTheme, align = 'left' }: NavMenuPr
 
       <div style={{
         position: 'absolute', top: 0, [cornerSide]: 0,
-        width: BUTTON_SIZE, height: BUTTON_SIZE, zIndex: 2000,
+        width: BUTTON_SIZE, height: BUTTON_SIZE, zIndex: Z.navMenu,
         display: 'flex', alignItems: 'center', justifyContent: 'center',
       }}>
         <button

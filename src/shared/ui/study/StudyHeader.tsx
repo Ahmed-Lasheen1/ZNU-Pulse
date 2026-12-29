@@ -2,7 +2,6 @@ import type { ReactNode } from 'react'
 import { X } from 'lucide-react'
 import { getPulseTheme, pulseFonts, ON_BACKGROUND } from '@/shared/theme/premiumTheme'
 import PulseGlassRow from '@/shared/ui/glass/PulseGlassRow'
-import { glassHoverTint } from '@/shared/theme/liquidGlass'
 
 interface StudyHeaderProps {
   dark: boolean
@@ -21,7 +20,7 @@ function TopButton({ dark, onClick, ariaLabel, children }: {
   const pt = getPulseTheme(dark)
   return (
     <PulseGlassRow
-      dark={dark} radius={999} hoverTint={glassHoverTint(dark)} onClick={onClick}
+      dark={dark} radius={999} onClick={onClick}
       aria-label={ariaLabel}
     >
       <div className="study-top-btn" style={{

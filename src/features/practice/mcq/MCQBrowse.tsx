@@ -1,3 +1,4 @@
+import TextButton from '@/shared/ui/controls/TextButton'
 import { useRef, type ReactNode } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { getPulseTheme, pulseFonts, pulseType } from '@/shared/theme/premiumTheme'
@@ -20,13 +21,12 @@ import { BookIcon, PauseIcon, PlayIcon, EmptyBoxIcon, GraduationCapIcon } from '
 import { useWeakSpots } from '@/features/practice/mcq/useWeakSpots'
 import SimulatorCard from '@/features/practice/SimulatorCard'
 import { MCQ_ACCENT } from '@/shared/theme/accents'
-import { ON_ACCENT } from '@/shared/theme/tokens'
+import { ON_ACCENT, RADIUS } from '@/shared/theme/tokens'
 import { stagesOf, stageLessonTitle } from '@/services/content/lessonStages'
 import { useLessonStages } from '@/services/content/useLessonStages'
 import { simulatorPool, simulatorTotal, QUIZ_MAX_QUESTIONS } from '@/services/exam/stageSimulator'
 import { WEAK_BELOW } from '@/services/history/weakSpots'
 import { quizName } from '@/features/practice/quizNames'
-import { glassHoverTint } from '@/shared/theme/liquidGlass'
 import { accuracyColor } from '@/shared/utils/accuracy'
 import { countLabel, plural } from '@/shared/utils/format'
 import { useRememberedChoice, useRememberedFilter } from '@/shared/hooks/useRememberedChoice'
@@ -122,10 +122,7 @@ function SourceChoiceDialog({
           >
             <GraduationCapIcon color={pt.cobalt} size={14} /> University Doctors Only ({doctorCount})
           </Button>
-          <button ref={cancelRef} onClick={onCancel} style={{
-            padding: '10px', background: 'transparent', border: 'none', cursor: 'pointer',
-            color: pt.sub, fontSize: 12, fontWeight: 700, fontFamily: pulseFonts.body
-          }}>Cancel</button>
+          <TextButton ref={cancelRef} dark={dark} onClick={onCancel} style={{ padding: 10, fontWeight: 700, color: pt.sub }}>Cancel</TextButton>
         </div>
       </LiquidGlassCard>
     </DialogShell>
@@ -143,7 +140,6 @@ export default function MCQBrowse({
 }: MCQBrowseProps) {
   const pt = getPulseTheme(dark)
   const navigate = useNavigate()
-  const hoverTint = glassHoverTint(dark)
   const { search } = useLocation()
   const [savedSubjectId, chooseDeckSubject] = useRememberedChoice(`study_subject_${activeModuleObj?.id}`)
   const lessonAccuracy = useWeakSpots(questions)
@@ -276,7 +272,7 @@ export default function MCQBrowse({
       )}
 
       <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 16 }}>
-        <PulseGlassRow dark={dark} radius={999} hoverTint={hoverTint} onClick={() => navigate('/review')}>
+        <PulseGlassRow dark={dark} radius={999} onClick={() => navigate('/review')}>
           <div style={{ padding: '8px 18px', ...pulseType.small, fontWeight: 700, color: pt.sub, display: 'flex', alignItems: 'center', gap: 6 }}>
             <BookIcon color={pt.sub} size={14} /> Review Incorrect & Flagged
           </div>
@@ -378,7 +374,7 @@ export default function MCQBrowse({
                 </div>
                 <span style={{
                   flexShrink: 0, fontWeight: 800, fontSize: 13, color: accuracyColor(stat.accuracy, pt),
-                  background: `${accuracyColor(stat.accuracy, pt)}22`, borderRadius: 999, padding: '3px 11px'
+                  background: `${accuracyColor(stat.accuracy, pt)}22`, borderRadius: RADIUS.pill, padding: '3px 11px'
                 }}>{stat.accuracy}%</span>
                 <Button dark={dark} variant="solid" size="sm" color={MCQ_ACCENT} onClick={() => onStartQuiz('practice', null, lesson.id)} style={{ flexShrink: 0 }}>
                   Practice

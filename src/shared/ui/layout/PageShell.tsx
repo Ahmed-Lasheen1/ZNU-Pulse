@@ -13,7 +13,7 @@ interface PageShellProps {
 }
 
 // Shared full-page chrome (container + "← Back" pill) used by
-// Schedule, Checklist, FilesPage, AnonQuestions, Search, and Review —
+// Schedule, Checklist, FilesPage, Pulse Check, Search, and Review —
 // pages only supply their content.
 export default function PageShell({
   dark, children, backFallback = '/', onBack,

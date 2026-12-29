@@ -1,4 +1,4 @@
-// Shows an in-page notification (used by Checklist and AnonQuestions).
+// Shows an in-page notification (used by Checklist and Pulse Check).
 // Why this exists: Chrome for Android doesn't allow `new Notification()`
 // from a page — it throws "Illegal constructor. Use
 // ServiceWorkerRegistration.showNotification() instead." Because that

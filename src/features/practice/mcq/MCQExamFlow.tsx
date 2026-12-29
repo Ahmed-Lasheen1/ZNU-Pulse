@@ -1,3 +1,4 @@
+import TextButton from '@/shared/ui/controls/TextButton'
 import { useState } from 'react'
 import { getPulseTheme, pulseFonts, pulseType, ON_BACKGROUND } from '@/shared/theme/premiumTheme'
 import { adaptColor } from '@/shared/theme/adaptColor'
@@ -21,7 +22,7 @@ import {
   StatChip, ReviewOption, ExplanationNote,
 } from '@/features/practice/mcqShared'
 import { MCQ_ACCENT } from '@/shared/theme/accents'
-import { ON_ACCENT } from '@/shared/theme/tokens'
+import { ON_ACCENT, RADIUS } from '@/shared/theme/tokens'
 import { accuracyTier, accuracyColor } from '@/shared/utils/accuracy'
 import { SUBJECT_ACCENT } from '@/shared/theme/accents'
 
@@ -320,7 +321,7 @@ export default function MCQExamFlow({
                             ['--opt-hover-bg' as any]: hoverBgFinal,
                             display: 'flex', alignItems: 'flex-start', gap: 12, flexShrink: 0, minWidth: 0,
                             background: bg, border: `1.5px solid ${border}`,
-                            borderRadius: 12, padding: 'clamp(14px, 1.8vh, 20px) clamp(16px, 2vw, 24px)', marginBottom: 12,
+                            borderRadius: RADIUS.md, padding: 'clamp(14px, 1.8vh, 20px) clamp(16px, 2vw, 24px)', marginBottom: 12,
                             cursor: revealed ? 'default' : 'pointer', opacity: isStruck && !revealed ? 0.5 : 1,
                             transition: 'opacity 0.15s ease'
                           }}>
@@ -415,11 +416,11 @@ export default function MCQExamFlow({
                     <span style={{ color: ON_BACKGROUND.secondary, fontSize: 12, fontWeight: 700 }}>{s.accuracy}</span>
                   </div>
                   <div style={{
-                    height: 4, borderRadius: 999, overflow: 'hidden',
+                    height: 4, borderRadius: RADIUS.pill, overflow: 'hidden',
                     background: dark ? 'rgba(255,255,255,0.15)' : 'rgba(6,43,80,0.15)'
                   }}>
                     <div style={{
-                      height: '100%', width: `${s.accuracy}%`, borderRadius: 999,
+                      height: '100%', width: `${s.accuracy}%`, borderRadius: RADIUS.pill,
                       background: accuracyColor(s.accuracy, pt),
                       transition: 'width 0.6s ease'
                     }} />
@@ -466,11 +467,9 @@ export default function MCQExamFlow({
         <div style={{ paddingBottom: 20 }}>
           <div style={{ height: 1, background: ON_BACKGROUND.divider, marginBottom: 16 }} />
 
-          <button onClick={() => setShowReview(false)} className="study-btn" style={{
-            background: 'transparent', border: 'none', cursor: 'pointer',
-            color: ON_BACKGROUND.primary,
-            fontSize: 12, fontWeight: 700, letterSpacing: 1, marginBottom: 16, display: 'block'
-          }}>← BACK TO RESULTS</button>
+          <TextButton dark={dark} onClick={() => setShowReview(false)} className="study-btn" style={{
+            color: ON_BACKGROUND.primary, fontWeight: 700, letterSpacing: 1, marginBottom: 16, display: 'block'
+          }}>← BACK TO RESULTS</TextButton>
 
           {quizQuestions.map((q, qi) => {
             const result = results[q.id]

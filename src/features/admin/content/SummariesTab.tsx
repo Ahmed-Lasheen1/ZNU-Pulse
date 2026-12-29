@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { getPulseTheme } from '@/shared/theme/premiumTheme'
-import InlineMessage from '@/shared/ui/feedback/InlineMessage'
+import StatusMessage from '@/shared/ui/feedback/StatusMessage'
 import PillTabs from '@/shared/ui/controls/PillTabs'
 import Badge from '@/shared/ui/display/Badge'
 import AdminSplitLayout from '@/features/admin/common/AdminSplitLayout'
@@ -178,7 +178,7 @@ export default function SummariesTab({ dark, modules, subjects, context }: Summa
       ) : (
         <>
           <label style={fieldLabel(pt)}>HTML File</label>
-          <input
+          <input aria-label="Summary HTML file"
             key={`html-${fileInputKey}`}
             type="file"
             accept=".html,.htm"
@@ -186,7 +186,7 @@ export default function SummariesTab({ dark, modules, subjects, context }: Summa
             style={{ ...inStyle, padding: '10px 12px' }}
           />
           <label style={fieldLabel(pt)}>Images (optional — referenced by the HTML with relative paths)</label>
-          <input
+          <input aria-label="Summary image files"
             key={`images-${fileInputKey}`}
             type="file"
             accept="image/*"
@@ -250,7 +250,7 @@ export default function SummariesTab({ dark, modules, subjects, context }: Summa
 
   return (
     <div>
-      <InlineMessage message={message} />
+      <StatusMessage message={message} />
       <AdminSplitLayout form={form} list={list} />
       <AdminDeleteDialog dark={dark} noun="summary" del={del} />
     </div>

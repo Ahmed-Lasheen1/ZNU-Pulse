@@ -1,6 +1,7 @@
+import DisclosureChevron from '@/shared/ui/display/DisclosureChevron'
+import ProgressBar from '@/shared/ui/display/ProgressBar'
 import { useState, useEffect, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ChevronDown } from 'lucide-react'
 import { supabase } from '@/core/supabase'
 import { useAuth, useModules } from '@/core/contexts'
 import { getPulseTheme, pulseFonts, ON_BACKGROUND } from '@/shared/theme/premiumTheme'
@@ -410,17 +411,10 @@ export default function Checklist({ dark }: { dark: boolean }) {
                 <span style={{ color: pt.text, fontWeight: 700, fontSize: 14 }}>Overall Progress</span>
                 <span style={{ ...statNumStyle, fontSize: 20, color: pt.amber }}>{doneTasks}/{totalTasks}</span>
               </div>
-              <div style={{
-                background: glassTrack(dark),
-                borderRadius: 20, height: 7, overflow: 'hidden',
-                boxShadow: dark ? 'inset 0 1px 2px rgba(0,0,0,0.4)' : 'inset 0 1px 2px rgba(0,0,0,0.08)'
-              }}>
-                <div style={{
-                  height: '100%', borderRadius: 20,
-                  background: percent === 100 ? `linear-gradient(90deg, ${pt.cobalt}, ${pt.indigo})` : `linear-gradient(90deg, ${pt.amber}, ${pt.terracotta})`,
-                  width: `${percent}%`, transition: 'width 0.5s ease'
-                }} />
-              </div>
+              <ProgressBar
+                value={percent} label="Checklist progress" height={7} track={glassTrack(dark)} duration={0.5}
+                fill={percent === 100 ? `linear-gradient(90deg, ${pt.cobalt}, ${pt.indigo})` : `linear-gradient(90deg, ${pt.amber}, ${pt.terracotta})`}
+              />
               <div style={{ textAlign: 'center', marginTop: 12, color: percent === 100 ? pt.cobalt : pt.amber, fontWeight: 700, fontSize: 13, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
                 {percent}% {percent === 100 ? (<><CelebrationIcon color={pt.cobalt} size={14} /> Ready for exam!</>) : 'completed'}
               </div>
@@ -492,12 +486,7 @@ export default function Checklist({ dark }: { dark: boolean }) {
             >
               <CheckCircleIcon color={pt.textMuted} size={14} />
               Completed ({completedTasks.length})
-              <span style={{
-                display: 'inline-flex', transform: showCompleted ? 'rotate(180deg)' : 'none',
-                transition: 'transform 0.2s ease'
-              }}>
-                <ChevronDown size={14} color={pt.textMuted} />
-              </span>
+              <DisclosureChevron open={showCompleted} color={pt.textMuted} />
             </Button>
 
             {showCompleted && completedTasks.map((task, i) => (

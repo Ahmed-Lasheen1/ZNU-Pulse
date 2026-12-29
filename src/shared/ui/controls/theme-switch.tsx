@@ -1,5 +1,6 @@
 'use client'
 
+import { RADIUS } from '@/shared/theme/tokens'
 import { Sun, Moon } from 'lucide-react'
 import { useState, useEffect, useRef } from 'react'
 import { motion } from 'framer-motion'
@@ -84,14 +85,14 @@ export default function ThemeSwitch({ dark, onToggle, scale = 1, stretchX = 1 }:
             position: 'relative',
             display: 'flex', height: BASE_H, width: trackW, alignItems: 'center',
             // The padding includes the old border width, so the thumb keeps its place.
-            borderRadius: 999, padding: TRACK_PADDING + BORDER_WIDTH, border: 'none',
+            borderRadius: RADIUS.pill, padding: TRACK_PADDING + BORDER_WIDTH, border: 'none',
             // Sideways drags belong to the thumb; vertical scrolling still works.
             touchAction: 'pan-y pinch-zoom',
             // The track is the shared liquid glass.
             background: liquidGlassTint(dark),
             boxShadow: `${liquidGlassShadow(dark)}, ${liquidGlassLift(dark)}`,
             ...liquidGlassBackdrop(NAV_BLUR),
-            outline: 'none', cursor: 'pointer',
+            cursor: 'pointer',
           }}
           aria-label={`Switch to ${isDark ? 'light' : 'dark'} mode`}
           role="switch"
@@ -109,14 +110,14 @@ export default function ThemeSwitch({ dark, onToggle, scale = 1, stretchX = 1 }:
             style={{
               position: 'relative', zIndex: 1,
               display: 'flex', height: THUMB_SIZE, width: THUMB_SIZE, alignItems: 'center', justifyContent: 'center',
-              borderRadius: 999,
+              borderRadius: RADIUS.pill,
               x: thumb.x, y: thumb.y, scaleX: thumb.scaleX, scaleY: thumb.scaleY,
             }}
           >
             <div
               className="liquid-press-solid-fade"
               style={{
-                position: 'absolute', inset: 0, borderRadius: 999, overflow: 'hidden',
+                position: 'absolute', inset: 0, borderRadius: RADIUS.pill, overflow: 'hidden',
                 background: isDark
                   ? `linear-gradient(145deg, #7fb0ff 0%, ${pt.cobalt} 55%, #2a5cd8 100%)`
                   : `linear-gradient(145deg, #ffffff 0%, #fefefe 50%, ${pt.surfaceFlat} 100%)`,
@@ -127,13 +128,13 @@ export default function ThemeSwitch({ dark, onToggle, scale = 1, stretchX = 1 }:
               }}
             >
               <div style={{
-                position: 'absolute', inset: 0, borderRadius: 999, pointerEvents: 'none',
+                position: 'absolute', inset: 0, borderRadius: RADIUS.pill, pointerEvents: 'none',
                 background: 'linear-gradient(to bottom, rgba(255,255,255,0.45) 0%, transparent 40%, rgba(0,0,0,0.06) 100%)',
                 mixBlendMode: 'overlay',
               }} />
             </div>
 
-            <div style={{ position: 'absolute', inset: 0, borderRadius: 999, overflow: 'hidden', pointerEvents: 'none' }}>
+            <div style={{ position: 'absolute', inset: 0, borderRadius: RADIUS.pill, overflow: 'hidden', pointerEvents: 'none' }}>
               {isAnimating && particles.map((particle) => (
                 <div key={particle.id} style={{
                   position: 'absolute', inset: 0, display: 'flex',
@@ -141,7 +142,7 @@ export default function ThemeSwitch({ dark, onToggle, scale = 1, stretchX = 1 }:
                 }}>
                   <motion.div
                     style={{
-                      position: 'absolute', borderRadius: 999,
+                      position: 'absolute', borderRadius: RADIUS.pill,
                       width: 10, height: 10,
                       background: isDark
                         ? `radial-gradient(circle, #7fb0ff80 0%, #7fb0ff00 70%)`
@@ -153,7 +154,7 @@ export default function ThemeSwitch({ dark, onToggle, scale = 1, stretchX = 1 }:
                     transition={{ duration: isDark ? 0.5 : particle.duration, delay: particle.delay, ease: 'easeOut' }}
                   >
                     <div style={{
-                      position: 'absolute', inset: 0, borderRadius: 999, opacity: 0.4,
+                      position: 'absolute', inset: 0, borderRadius: RADIUS.pill, opacity: 0.4,
                       backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E")`,
                       mixBlendMode: 'overlay',
                     }} />

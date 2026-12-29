@@ -1,3 +1,4 @@
+import { RADIUS } from '@/shared/theme/tokens'
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { MotionConfig, motion } from 'framer-motion'
@@ -25,7 +26,7 @@ const SEARCH_WOBBLE = { duration: 0.5, ease: 'easeOut' } as const
 // The shared glass with the navigation blur.
 function barGlass(dark: boolean): Record<string, string | number> {
   return {
-    height: HEIGHT, borderRadius: 999, boxSizing: 'border-box',
+    height: HEIGHT, borderRadius: RADIUS.pill, boxSizing: 'border-box',
     background: liquidGlassTint(dark),
     boxShadow: `${liquidGlassShadow(dark)}, ${liquidGlassLift(dark)}`,
     ...liquidGlassBackdrop(NAV_BLUR),
@@ -59,7 +60,7 @@ function BarButton({ label, accent, secondary, onClick, style, expanded, dark, c
       aria-expanded={expanded}
       style={{
         position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7,
-        flexShrink: 0, minWidth: 36, height: 36, padding: '0 9px', border: 'none', borderRadius: 999,
+        flexShrink: 0, minWidth: 36, height: 36, padding: '0 9px', border: 'none', borderRadius: RADIUS.pill,
         background: 'transparent', fontFamily: 'inherit', fontSize: 13, fontWeight: 700, cursor: 'pointer',
         ...(dark === undefined ? {} : barGlass(dark)),
         ...style,
@@ -184,7 +185,7 @@ export default function TopBar({ dark, toggleTheme, centred, shown, swapSeconds 
             onMouseDown={e => e.preventDefault()}
             // Opens or closes the field with an empty query.
             onClick={() => { setSearching(s => !s); setQuery('') }}
-            style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, width: 40, height: 40, padding: 0, border: 'none', borderRadius: 999, background: 'transparent', color: pt.text, cursor: 'pointer' }}
+            style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, width: 40, height: 40, padding: 0, border: 'none', borderRadius: RADIUS.pill, background: 'transparent', color: pt.text, cursor: 'pointer' }}
           >
             <motion.span animate={{ rotate: searching ? 90 : 0 }} style={{ display: 'flex' }}><SearchIcon size={17} /></motion.span>
           </button>
@@ -205,7 +206,7 @@ export default function TopBar({ dark, toggleTheme, centred, shown, swapSeconds 
                 onBlur={() => { if (!query) setSearching(false) }}
                 initial={{ opacity: 0, x: -8 }}
                 animate={{ opacity: 1, x: 0 }}
-                style={{ flex: 1, minWidth: 0, margin: 0, padding: '0 10px 0 6px', border: 'none', outline: 'none', background: 'transparent', color: pt.text, font: 'inherit', fontSize: 14 }}
+                style={{ flex: 1, minWidth: 0, margin: 0, padding: '0 10px 0 6px', border: 'none', background: 'transparent', color: pt.text, font: 'inherit', fontSize: 14 }}
               />
             )}
         </form>

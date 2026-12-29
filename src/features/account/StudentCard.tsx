@@ -86,7 +86,7 @@ export default function StudentCard({ dark, entry, rank, semester, onClose }: St
       <style>{`
         .sc-root { position: fixed; inset: 0; z-index: ${Z.dialog}; display: flex; align-items: flex-end; justify-content: center;
           padding: 0 12px calc(12px + env(safe-area-inset-bottom, 0px)); }
-        .sc-backdrop { position: absolute; inset: 0; background: rgba(0,0,0,0.55); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+        .sc-backdrop { position: absolute; inset: 0; background: var(--scrim); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
         .sc-sheet { position: relative; width: 100%; max-width: 420px; }
         .sc-scroll { max-height: min(78dvh, 560px); overflow-y: auto; overscroll-behavior: contain; padding: 22px 22px 24px; }
         @media (min-width: 640px) { .sc-root { align-items: center; padding: 20px; } }

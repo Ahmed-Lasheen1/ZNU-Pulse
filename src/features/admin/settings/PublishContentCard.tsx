@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { supabase } from '@/core/supabase'
-import InlineMessage from '@/shared/ui/feedback/InlineMessage'
+import StatusMessage from '@/shared/ui/feedback/StatusMessage'
 import AdminFormCard from '@/features/admin/common/AdminFormCard'
 import { useAdminMessage } from '@/features/admin/common/useAdminMessage'
 import { UploadIcon } from '@/shared/icons/tool-icons'
@@ -31,7 +31,7 @@ export default function PublishContentCard({ dark }: { dark: boolean }) {
 
   return (
     <div style={{ marginBottom: 16 }}>
-      <InlineMessage message={message} />
+      <StatusMessage message={message} />
       <AdminFormCard
         dark={dark}
         title="Publish Content"

@@ -9,6 +9,7 @@
   --on-bg-divider: rgba(255, 255, 255, 0.28);
   /* Dim layer behind dialogs (see src/shared/ui/feedback/DialogShell.tsx). */
   --scrim: rgba(0, 0, 0, 0.55);
+  --focus-ring: #38BDF8;
   /* Status text colors for messages drawn directly on the page (no glass), e.g. error banners. */
   --danger-text: #F87171;
   --success-text: #4ADE80;
@@ -29,6 +30,7 @@
   --on-bg-divider: rgba(6, 43, 80, 0.28);
   /* Much lighter than the dark value, so dark text on the dialog glass stays readable. */
   --scrim: rgba(6, 43, 80, 0.24);
+  --focus-ring: #075985;
   --danger-text: #991B1B;
   --success-text: #166534;
   --blueprint-ink: #075985;
@@ -69,6 +71,12 @@ input, textarea, select {
   color: #e2e8f0;
   font-size: 16px;
   margin-top: 8px;
+}
+
+/* Keyboard focus ring of form fields and switches. The menu search draws its own. */
+input:not(.nav-search-input):focus-visible, textarea:focus-visible, select:focus-visible, button[role='switch']:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
 }
 
 /* Headings */

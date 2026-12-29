@@ -18,7 +18,3 @@ export const EXAM_STAGES = [
 // Fallback for unrecognized stage values.
 export const FALLBACK_STAGE = { value: 'general', title: 'General', Icon: PinIcon, emoji: '📌', color: '#64748b' }
 
-// Finds a default stage by value, falling back to the generic stage.
-export function stageMeta(value) {
-  return EXAM_STAGES.find(s => s.value === value) || FALLBACK_STAGE
-}
