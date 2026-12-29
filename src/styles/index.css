@@ -7,6 +7,8 @@
   --on-bg-secondary: rgba(255, 255, 255, 0.84);
   --on-bg-muted: rgba(255, 255, 255, 0.66);
   --on-bg-divider: rgba(255, 255, 255, 0.28);
+  /* Dim layer behind dialogs (see src/shared/ui/feedback/DialogShell.tsx). */
+  --scrim: rgba(0, 0, 0, 0.55);
   /* Status text colors for messages drawn directly on the page (no glass), e.g. error banners. */
   --danger-text: #F87171;
   --success-text: #4ADE80;
@@ -25,6 +27,8 @@
   --on-bg-secondary: #062B50;
   --on-bg-muted: rgba(6, 43, 80, 0.78);
   --on-bg-divider: rgba(6, 43, 80, 0.28);
+  /* Much lighter than the dark value, so dark text on the dialog glass stays readable. */
+  --scrim: rgba(6, 43, 80, 0.24);
   --danger-text: #991B1B;
   --success-text: #166534;
   --blueprint-ink: #075985;
@@ -38,6 +42,8 @@ html {
   background-color: var(--page-bg);
   scrollbar-gutter: stable;
 }
+
+/* Base reset and element defaults */
 
 * {
   margin: 0;
@@ -53,6 +59,7 @@ body {
   text-size-adjust: 100%;
 }
 
+/* Form fields */
 input, textarea, select {
   width: 100%;
   padding: 10px;
@@ -64,6 +71,7 @@ input, textarea, select {
   margin-top: 8px;
 }
 
+/* Headings */
 h1, h2, h3 {
   margin-bottom: 16px;
   color: #60a5fa;
@@ -143,6 +151,7 @@ h1, h2, h3 {
 /* Drop shadow of glass buttons; kept before the focus ring so the ring wins. */
 .glass-lift { box-shadow: var(--glass-lift); }
 
+/* Keyboard focus ring of glass controls. */
 .glass-focus-ring:focus-visible {
   outline: none;
   box-shadow:

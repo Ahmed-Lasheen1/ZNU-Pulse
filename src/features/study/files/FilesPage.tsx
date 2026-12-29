@@ -15,7 +15,6 @@ import { FilesSkeleton, TabRowSkeleton } from '@/shared/ui/feedback/Skeletons'
 import EmptyState from '@/shared/ui/feedback/EmptyState'
 import { FileTypeIcon, FileActionIcon, fileActionLabel } from '@/shared/icons/FileTypeIcon'
 import { useHistoryOverlay } from '@/shared/hooks/useHistoryOverlay'
-import { useBodyScrollLock } from '@/shared/hooks/useBodyScrollLock'
 import { fetchSubjectsForModule } from '@/services/content/subjects'
 import { fetchModuleFiles } from '@/services/content/moduleContent'
 import { selectableModules, findModule, moduleKey, modulePagePath } from '@/services/content/modules'
@@ -24,6 +23,7 @@ import { getDriveOrRawUrl, getVideoEmbedUrl, isSafeExternalUrl } from '@/shared/
 import { Z, ON_ACCENT } from '@/shared/theme/tokens'
 import { BookIcon, QuestionMarkIcon, VideoIcon, GraduationCapIcon, AudioIcon, FolderIcon } from '@/shared/icons/tool-icons'
 
+// Module shown in the module tabs.
 interface FilesModule {
   id: string
   slug?: string | null
@@ -33,6 +33,7 @@ interface FilesModule {
   status: 'active' | 'completed'
 }
 
+// One file of a module.
 interface FileRow {
   id: string
   name: string
@@ -43,16 +44,20 @@ interface FileRow {
   subject_id?: string | null
 }
 
+// Subject used by the subject filter.
 interface FilesSubject {
   id: string
   module_id: string
   name: string
 }
 
+// Accent color of the Files page.
 const FILE_ACCENT = '#38bdf8'
 
+// Display order of the content type tabs.
 const TYPE_ORDER = ['sharah', 'questions', 'lectures', 'courses'] as const
 
+// Icon and label of each content type.
 const TYPE_META: Record<string, { Icon: (p: { color?: string; size?: number }) => JSX.Element; label: string }> = {
   sharah: { Icon: BookIcon, label: 'Explanation Files' },
   questions: { Icon: QuestionMarkIcon, label: 'Question Files' },
@@ -64,7 +69,6 @@ const TYPE_META: Record<string, { Icon: (p: { color?: string; size?: number }) =
 function AudioViewer({ url, name, onClose, dark }: { url: string; name: string; onClose: () => void; dark: boolean }) {
   const pt = getPulseTheme(dark)
   const closeRef = useRef<HTMLButtonElement>(null)
-  useBodyScrollLock(true)
 
   return (
     <DialogShell open onClose={onClose} labelledBy="audio-viewer-title" maxWidth={400} zIndex={Z.viewer} initialFocusRef={closeRef}>
@@ -104,11 +108,14 @@ export default function FilesPage({ dark }: { dark: boolean }) {
   const fileParam = params.get('file')
   const typeMeta = activeType ? TYPE_META[activeType] : null
 
+  // Makes the browser Back button close an open viewer.
   useHistoryOverlay(!!viewer, () => setViewer(null))
 
+  // Modules offered in the tabs, and whether there are none.
   const tabModules = selectableModules(modules)
   const noModules = modulesLoaded && tabModules.length === 0
 
+  // Remember which linked module and file were already applied, so each link acts once.
   const appliedModuleParamRef = useRef<string | null>(null)
   const openedFileRef = useRef<string | null>(null)
 
@@ -153,6 +160,7 @@ export default function FilesPage({ dark }: { dark: boolean }) {
     return () => { ignore = true }
   }, [activeModule])
 
+  // Content types that have at least one file.
   const availableTypes = TYPE_ORDER.filter(t => files.some(f => f.type === t))
 
   // Selects the content type from the link, or the first available one.
@@ -201,6 +209,7 @@ export default function FilesPage({ dark }: { dark: boolean }) {
     if (next) navigate(modulePagePath('files', moduleKey(next)), { replace: true })
   }
 
+  // Files matching the chosen type and subject.
   const filtered = files.filter(f => {
     const typeMatch = f.type === activeType
     const subjectMatch = activeSubject === 'all' || f.subject_id === activeSubject
