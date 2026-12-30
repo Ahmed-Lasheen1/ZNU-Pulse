@@ -28,6 +28,8 @@ import { accuracyTier, accuracyColor } from '@/shared/utils/accuracy'
 import { SUBJECT_ACCENT } from '@/shared/theme/accents'
 
 interface MCQExamFlowProps {
+  // Memory changes of the submitted quiz; empty when there are none.
+  memoryNote: string
   dark: boolean
   quizMode: string
   quizTitle: string
@@ -62,7 +64,7 @@ interface MCQExamFlowProps {
 
 // Exam screen: question flow, results summary and answer review for every MCQ mode.
 export default function MCQExamFlow({
-  dark, quizMode, quizTitle, submitted, grading, quizQuestions, answers, results,
+  memoryNote, dark, quizMode, quizTitle, submitted, grading, quizQuestions, answers, results,
   flaggedIds, struckOut, currentIndex, setCurrentIndex,
   elapsedSeconds, finishTimeSec, fontScale, cycleFontScale,
   showReview, setShowReview, subjects, lessons, lessonFilter,
@@ -408,6 +410,9 @@ export default function MCQExamFlow({
               <StatChip label="INCORRECT" value={total - score} color={pt.danger} />
               <StatChip label="TIME" value={formatTime(finishTimeSec)} color={ON_BACKGROUND.primary} />
             </div>
+            {memoryNote && (
+              <p style={{ marginTop: 12, fontSize: 13, fontWeight: 700, color: ON_BACKGROUND.primary }}>Memory: {memoryNote}</p>
+            )}
           </div>
 
           {subjectStats.length > 1 && (

@@ -1,3 +1,6 @@
+import { useState } from 'react'
+import { useModules } from '@/core/contexts'
+import { saveModulePref } from '@/services/question-memory/modulePrefs'
 import { getPulseTheme, pulseType } from '@/shared/theme/premiumTheme'
 import LiquidGlassCard from '@/shared/ui/glass/liquid-glass-card'
 import Button from '@/shared/ui/controls/Button'
@@ -17,7 +20,19 @@ export default function MemoryTab({ dark, userId, moduleId, onStart }: {
   onStart: (questions: any[]) => void
 }) {
   const pt = getPulseTheme(dark)
-  const all = useDueQuestions(userId)
+  // Bumped after a Stop or Resume to read the choices again.
+  const [reload, setReload] = useState(0)
+  const [saveFailed, setSaveFailed] = useState(false)
+  const { modules } = useModules() as { modules: { id: string; name: string }[] }
+  const data = useDueQuestions(userId, reload)
+  const all = data?.questions
+  const shownModules = data?.modules.filter(m => !moduleId || m.id === moduleId) ?? []
+  // Stops or resumes reviewing one module.
+  async function setReviewing(id: string, reviewing: boolean) {
+    const saved = await saveModulePref(userId, id, reviewing)
+    setSaveFailed(!saved)
+    if (saved) setReload(n => n + 1)
+  }
   const due = all && (moduleId ? all.filter(q => q.module_id === moduleId) : all)
   // Counts the due questions of one level.
   const count = (level: string) => due?.filter(q => q.level === level).length ?? 0
@@ -36,6 +51,19 @@ export default function MemoryTab({ dark, userId, moduleId, onStart }: {
         <Button dark={dark} variant="solid" size="md" color={MCQ_ACCENT} onClick={() => onStart(due.slice(0, SESSION_SIZE))}>
           Start review →
         </Button>
+      )}
+      {shownModules.map(m => (
+        <div key={m.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginTop: 14, textAlign: 'left' }}>
+          <span dir="auto" style={{ ...pulseType.small, color: pt.textPrimary }}>
+            {modules.find(x => x.id === m.id)?.name ?? 'Module'} · {m.active ? `${m.count} due` : 'stopped'}
+          </span>
+          <Button dark={dark} variant="glass" onClick={() => setReviewing(m.id, !m.active)}>
+            {m.active ? 'Stop reviewing' : 'Resume'}
+          </Button>
+        </div>
+      ))}
+      {saveFailed && (
+        <p style={{ ...pulseType.small, color: pt.danger, marginTop: 10 }}>Could not save. Check your connection and try again.</p>
       )}
     </LiquidGlassCard>
   )

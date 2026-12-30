@@ -19,7 +19,7 @@ import { getGuestFlags, toggleGuestFlag, enrichGuestFlagsWithResults, addGuestHi
 import { loadSavedActiveExam, persistActiveExam, clearActiveExam } from '@/services/exam/activeExam'
 import { fetchSimulatorConfig, drawSimulator, drawProportional, simulatorSourceChoice, simulatorTotal, QUIZ_MAX_QUESTIONS } from '@/services/exam/stageSimulator'
 import { loadRecentQuestions, rememberServedQuestions } from '@/services/exam/recentQuestions'
-import { useMemory, memoryRank, refreshMemory } from '@/services/question-memory/memory'
+import { useMemory, memoryRank, refreshMemory, isDue } from '@/services/question-memory/memory'
 import { clearHomeHistory } from '@/services/content/homeData'
 import { saveFullAttempt } from '@/services/history/fullHistory'
 import { invalidateFirstTryAnswers } from '@/services/history/firstTryAnswers'
@@ -99,6 +99,8 @@ export default function MCQ({ dark }: { dark: boolean }) {
   const [submitted, setSubmitted] = useState(false)
   const [grading, setGrading] = useState(false)
   const [results, setResults] = useState<Record<string, any>>({})
+  // What the last submitted quiz changed in Memory, for the result screen.
+  const [memoryNote, setMemoryNote] = useState('')
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(false)
   const [elapsedSeconds, setElapsedSeconds] = useState(0)
@@ -855,6 +857,15 @@ export default function MCQ({ dark }: { dark: boolean }) {
     if (!isMountedRef.current) { submittingRef.current = false; return }
 
     setResults(resultMap)
+    // Compares the answers with the review state from before this quiz (signed-in only).
+    const before = new Map((memoryRows ?? []).map(row => [row.question_id, row]))
+    const answered = quizQuestions.filter((q, i) => answers[i] && resultMap[q.id])
+    const mastered = answered.filter(q => {
+      const row = before.get(q.id)
+      return resultMap[q.id].is_correct && row?.memory_step === 3 && isDue(row)
+    }).length
+    const missed = answered.filter(q => !resultMap[q.id].is_correct).length
+    setMemoryNote(user ? [mastered && `${mastered} newly mastered`, missed && `${missed} to review`].filter(Boolean).join(' · ') : '')
     setGrading(false)
     setSubmitted(true)
     window.scrollTo({ top: 0 })
@@ -885,6 +896,7 @@ export default function MCQ({ dark }: { dark: boolean }) {
   if (quizMode) {
     return (
       <MCQExamFlow
+        memoryNote={memoryNote}
         dark={dark}
         quizMode={quizMode}
         quizTitle={quizTitle}

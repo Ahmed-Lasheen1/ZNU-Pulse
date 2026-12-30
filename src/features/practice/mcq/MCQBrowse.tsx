@@ -143,7 +143,7 @@ export default function MCQBrowse({
   const pt = getPulseTheme(dark)
   const navigate = useNavigate()
   const { user } = useAuth() as { user: { id: string } | null }
-  const dueCount = useDueQuestions(user?.id)?.filter(q => q.module_id === activeModuleObj?.id).length ?? 0
+  const dueCount = useDueQuestions(user?.id)?.questions.filter(q => q.module_id === activeModuleObj?.id).length ?? 0
   const { search } = useLocation()
   const [savedSubjectId, chooseDeckSubject] = useRememberedChoice(`study_subject_${activeModuleObj?.id}`)
   const lessonAccuracy = useWeakSpots(questions)
@@ -235,7 +235,7 @@ export default function MCQBrowse({
         title="Mock Exam"
         subtitle={
           <>
-            {!loading && <CardScope dark={dark} label={mockSubject?.name ?? 'All subjects'} />}
+            {!loading && <CardScope dark={dark} label={`${mockSubject?.name ?? 'All subjects'} · smart mix`} />}
             <CountText dark={dark}>
               {loading ? '…' : mockBank > QUIZ_MAX_QUESTIONS
                 ? `${mockCount} of ${mockBank} per exam`

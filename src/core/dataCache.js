@@ -188,6 +188,7 @@ export async function clearUserCaches() {
   }
   const keys = await idbKeys()
   keys.forEach(key => {
-    if (typeof key === 'string' && key.startsWith(USER_PREFIX)) idbDelete(key)
+    // Flashcard progress stays: it may hold reviews that have not synced yet, and its key names the owner.
+    if (typeof key === 'string' && key.startsWith(USER_PREFIX) && !key.includes(':flashcards:')) idbDelete(key)
   })
 }

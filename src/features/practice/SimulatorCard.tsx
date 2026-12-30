@@ -29,7 +29,7 @@ export default function SimulatorCard({ dark, title, total, subjectCount, onStar
       title={`${title} Simulator`}
       subtitle={
         <>
-          <CardScope dark={dark} label={plural(subjectCount, 'subject')} />
+          <CardScope dark={dark} label={`${plural(subjectCount, 'subject')} · smart mix`} />
           <span style={{
             display: 'inline-block', color: pt.textSecondary, fontSize: 12, fontWeight: 600,
             fontFamily: pulseFonts.body, whiteSpace: 'nowrap',
