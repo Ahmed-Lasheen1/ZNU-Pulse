@@ -18,6 +18,7 @@ import { fetchLessonStageMap, inStage } from '@/services/content/lessonStages'
 import { getGuestFlags, toggleGuestFlag, enrichGuestFlagsWithResults, addGuestHistory } from '@/services/history/reviewStorage'
 import { loadSavedActiveExam, persistActiveExam, clearActiveExam } from '@/services/exam/activeExam'
 import { fetchSimulatorConfig, drawSimulator, drawProportional, simulatorSourceChoice, simulatorTotal, QUIZ_MAX_QUESTIONS } from '@/services/exam/stageSimulator'
+import { loadRecentQuestions, rememberServedQuestions } from '@/services/exam/recentQuestions'
 import { useMemory, memoryRank, refreshMemory } from '@/services/question-memory/memory'
 import { clearHomeHistory } from '@/services/content/homeData'
 import { saveFullAttempt } from '@/services/history/fullHistory'
@@ -499,7 +500,8 @@ export default function MCQ({ dark }: { dark: boolean }) {
     const qs = drawProportional(
       type === 'mock' ? getFilteredQuestions('mock', sourceFilter, subjectId) : getPracticeQuestions(subjectId, lessonId, sourceFilter),
       QUIZ_MAX_QUESTIONS,
-      rank
+      rank,
+      loadRecentQuestions()
     )
 
     if (qs.length === 0) {
@@ -508,18 +510,20 @@ export default function MCQ({ dark }: { dark: boolean }) {
       return
     }
 
+    rememberServedQuestions(qs)
     beginQuiz(qs, type, { type, subjectId, lessonId, sourceFilter, simulatorStage: null, stage: activeStage === 'all' ? null : activeStage })
   }
 
   // Draws the admin-configured question mix for a stage and starts the simulator.
   function startSimulator(stage: string, sourceFilter: string | null = null) {
     const rows = simRows.filter(r => r.stage === stage)
-    const qs = drawSimulator(questions, rows, stage, lessonStageMap, sourceFilter, rank)
+    const qs = drawSimulator(questions, rows, stage, lessonStageMap, sourceFilter, rank, loadRecentQuestions())
     if (qs.length === 0) {
       linkedStartRef.current = false
       showToast('❌ No simulator questions available for this stage yet', 'error')
       return
     }
+    rememberServedQuestions(qs)
     beginQuiz(qs, 'simulator', { type: 'simulator', subjectId: null, lessonId: null, sourceFilter, simulatorStage: stage, stage })
   }
 
