@@ -37,7 +37,7 @@ export function refreshMemory(userId: string) {
 
 // Names the level of a tracked question.
 export function memoryLevel(row: MemoryRow) {
-  if (row.memory_step >= 4) return 'mastered'
+  if (row.memory_step >= 3) return 'mastered'
   return row.memory_step === 0 && row.memory_misses >= 2 ? 'weak' : 'learning'
 }
 

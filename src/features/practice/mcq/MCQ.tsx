@@ -862,7 +862,7 @@ export default function MCQ({ dark }: { dark: boolean }) {
     const answered = quizQuestions.filter((q, i) => answers[i] && resultMap[q.id])
     const mastered = answered.filter(q => {
       const row = before.get(q.id)
-      return resultMap[q.id].is_correct && row?.memory_step === 3 && isDue(row)
+      return resultMap[q.id].is_correct && row?.memory_step === 2 && isDue(row)
     }).length
     const missed = answered.filter(q => !resultMap[q.id].is_correct).length
     setMemoryNote(user ? [mastered && `${mastered} newly mastered`, missed && `${missed} to review`].filter(Boolean).join(' · ') : '')
