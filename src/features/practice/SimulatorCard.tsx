@@ -1,6 +1,6 @@
-import { getPulseTheme, pulseType } from '@/shared/theme/premiumTheme'
+import { getPulseTheme, pulseFonts } from '@/shared/theme/premiumTheme'
 import { adaptColor } from '@/shared/theme/adaptColor'
-import ActionCard from '@/shared/ui/layout/ActionCard'
+import ActionCard, { CardScope } from '@/shared/ui/layout/ActionCard'
 import Button from '@/shared/ui/controls/Button'
 import { TargetIcon } from '@/shared/icons/tool-icons'
 import { MCQ_ACCENT } from '@/shared/theme/accents'
@@ -16,37 +16,31 @@ interface SimulatorCardProps {
 }
 
 // Stage simulator card shown on the module page and in the MCQ bank (a thin wrapper over ActionCard).
-// On phones the subtitle drops the "new mix each time" note.
+// Its two subtitle lines and padding match the Mock Exam card, so switching stage tabs does not shift the page.
 export default function SimulatorCard({ dark, title, total, subjectCount, onStart }: SimulatorCardProps) {
   const pt = getPulseTheme(dark)
-  const base = `${countLabel(total)} · ${plural(subjectCount, 'subject')}`
 
   return (
-    <>
-      <style>{`
-        .sim-sub-short { display: none; }
-        @media (max-width: 480px) {
-          .sim-sub-full { display: none; }
-          .sim-sub-short { display: inline; }
-        }
-      `}</style>
-      <ActionCard
-        dark={dark}
-        accent={MCQ_ACCENT}
-        icon={<TargetIcon color={adaptColor(MCQ_ACCENT, dark)} size={28} />}
-        title={`${title} Simulator`}
-        subtitle={
-          <span style={{ ...pulseType.small, color: pt.textSecondary, fontWeight: 600 }}>
-            <span className="sim-sub-full">{base} · new mix each time</span>
-            <span className="sim-sub-short">{base}</span>
-          </span>
-        }
-        action={
-          <Button dark={dark} variant="solid" size="md" color={MCQ_ACCENT} onClick={onStart} style={{ flexShrink: 0 }}>
-            Start →
-          </Button>
-        }
-      />
-    </>
+    <ActionCard
+      dark={dark}
+      accent={MCQ_ACCENT}
+      padding="22px 24px 20px"
+      icon={<TargetIcon color={adaptColor(MCQ_ACCENT, dark)} size={28} />}
+      title={`${title} Simulator`}
+      subtitle={
+        <>
+          <CardScope dark={dark} label={plural(subjectCount, 'subject')} />
+          <span style={{
+            display: 'inline-block', color: pt.textSecondary, fontSize: 12, fontWeight: 600,
+            fontFamily: pulseFonts.body, whiteSpace: 'nowrap',
+          }}>{countLabel(total)}</span>
+        </>
+      }
+      action={
+        <Button dark={dark} variant="solid" size="md" color={MCQ_ACCENT} onClick={onStart} style={{ flexShrink: 0 }}>
+          Start →
+        </Button>
+      }
+    />
   )
 }

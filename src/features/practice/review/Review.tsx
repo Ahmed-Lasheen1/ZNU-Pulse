@@ -1,4 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
+import { useLocation } from 'react-router-dom'
+import MemoryTab from '@/features/practice/review/MemoryTab'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '@/core/supabase'
 import { useAuth, useModules } from '@/core/contexts'
@@ -101,7 +103,7 @@ interface FlaggedItem {
   attempted?: boolean
 }
 
-type ReviewTab = 'history' | 'flagged'
+type ReviewTab = 'memory' | 'history' | 'flagged'
 type DetailFilter = 'incorrect' | 'all'
 
 // Converts an attempt saved on this device (not yet synced) into a history row.
@@ -165,7 +167,9 @@ export default function Review({ dark }: { dark: boolean }) {
   // Module color adjusted to stay readable in the current mode.
   const modText = (mod: ReviewModule) => adaptColor(mod.color, dark)
 
-  const [tab, setTab] = useState<ReviewTab>('history')
+  // Set when the page is opened from a module's MCQ page.
+  const memoryModuleId = (useLocation().state as { moduleId?: string } | null)?.moduleId
+  const [tab, setTab] = useState<ReviewTab>(user ? 'memory' : 'history')
 
   const [history, setHistory] = useState<HistoryRow[]>([])
   const [selectedHistory, setSelectedHistory] = useState<HistoryRow | null>(null)
@@ -326,7 +330,7 @@ export default function Review({ dark }: { dark: boolean }) {
       id: item.question_id || item.id,
       question: item.question,
       option_a: item.option_a, option_b: item.option_b, option_c: item.option_c, option_d: item.option_d,
-      module_id: item.module_id, subject_id: item.subject_id
+      module_id: item.module_id, subject_id: item.subject_id, lesson_id: item.lesson_id
     }))
     navigate('/mcq', { state: { retryQuestions } })
   }
@@ -350,6 +354,7 @@ export default function Review({ dark }: { dark: boolean }) {
   const inStyle = { ...glassInput(pt, dark, { compact: true }), marginBottom: 0 }
 
   const reviewTabs = [
+    ...(user ? [{ id: 'memory' as const, label: 'Memory', Icon: RefreshIcon }] : []),
     { id: 'history' as const, label: 'History', Icon: ClockIcon },
     { id: 'flagged' as const, label: 'Flagged', Icon: FlagIcon },
   ]
@@ -377,9 +382,13 @@ export default function Review({ dark }: { dark: boolean }) {
         </InfoNotice>
       )}
 
-      {loading && (tab === 'history'
+      {loading && tab !== 'memory' && (tab === 'history'
         ? <CardRowsSkeleton count={4} label="Loading history" />
         : <QuestionCardsSkeleton count={2} />)}
+
+      {tab === 'memory' && user && (
+        <MemoryTab dark={dark} userId={user.id} moduleId={memoryModuleId} onStart={retryAll} />
+      )}
 
       {tab === 'history' && !loading && !selectedHistory && (() => {
         const totalAttempted = history.reduce((a, h) => a + h.total, 0)

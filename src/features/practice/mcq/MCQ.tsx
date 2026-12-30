@@ -18,6 +18,7 @@ import { fetchLessonStageMap, inStage } from '@/services/content/lessonStages'
 import { getGuestFlags, toggleGuestFlag, enrichGuestFlagsWithResults, addGuestHistory } from '@/services/history/reviewStorage'
 import { loadSavedActiveExam, persistActiveExam, clearActiveExam } from '@/services/exam/activeExam'
 import { fetchSimulatorConfig, drawSimulator, drawProportional, simulatorSourceChoice, simulatorTotal, QUIZ_MAX_QUESTIONS } from '@/services/exam/stageSimulator'
+import { useMemory, memoryRank, refreshMemory } from '@/services/question-memory/memory'
 import { clearHomeHistory } from '@/services/content/homeData'
 import { saveFullAttempt } from '@/services/history/fullHistory'
 import { invalidateFirstTryAnswers } from '@/services/history/firstTryAnswers'
@@ -135,6 +136,9 @@ export default function MCQ({ dark }: { dark: boolean }) {
   // stripped with replace, which gives the page a new router key and would otherwise hide a direct link.
   const canGoBackRef = useRef(location.key !== 'default')
   const isMountedRef = useRef(true)
+  // Review history that decides which questions are drawn first; reloaded after each quiz.
+  const memoryRows = useMemory(user?.id, quizMode)
+  const rank = memoryRank(new Map((memoryRows ?? []).map(row => [row.question_id, row])))
   const userRef = useRef(user)
   useEffect(() => { userRef.current = user }, [user])
 
@@ -494,7 +498,8 @@ export default function MCQ({ dark }: { dark: boolean }) {
   function startQuiz(type: string, subjectId: string | null = null, lessonId: string | null = null, sourceFilter: string | null = null) {
     const qs = drawProportional(
       type === 'mock' ? getFilteredQuestions('mock', sourceFilter, subjectId) : getPracticeQuestions(subjectId, lessonId, sourceFilter),
-      QUIZ_MAX_QUESTIONS
+      QUIZ_MAX_QUESTIONS,
+      rank
     )
 
     if (qs.length === 0) {
@@ -509,7 +514,7 @@ export default function MCQ({ dark }: { dark: boolean }) {
   // Draws the admin-configured question mix for a stage and starts the simulator.
   function startSimulator(stage: string, sourceFilter: string | null = null) {
     const rows = simRows.filter(r => r.stage === stage)
-    const qs = drawSimulator(questions, rows, stage, lessonStageMap, sourceFilter)
+    const qs = drawSimulator(questions, rows, stage, lessonStageMap, sourceFilter, rank)
     if (qs.length === 0) {
       linkedStartRef.current = false
       showToast('❌ No simulator questions available for this stage yet', 'error')
@@ -824,6 +829,8 @@ export default function MCQ({ dark }: { dark: boolean }) {
     }
 
     // Awaited so the device copy exists before the results screen opens.
+    // Offline, the saved copy is kept because it cannot be fetched again.
+    if (user && navigator.onLine) refreshMemory(user.id)
     await saveFullAttempt(user?.id || null, {
       id: attemptId,
       questions: quizQuestions.map((q, i) => ({

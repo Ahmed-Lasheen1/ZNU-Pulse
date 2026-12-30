@@ -19,6 +19,8 @@ import { CardRowsSkeleton, TabRowSkeleton, ModuleNameRowSkeleton, ActionCardSkel
 import { ExamIcon } from '@/shared/icons/medicalIcons'
 import { BookIcon, PauseIcon, PlayIcon, EmptyBoxIcon, GraduationCapIcon } from '@/shared/icons/tool-icons'
 import { useWeakSpots } from '@/features/practice/mcq/useWeakSpots'
+import { useAuth } from '@/core/contexts'
+import { useDueQuestions } from '@/services/question-memory/dueQuestions'
 import SimulatorCard from '@/features/practice/SimulatorCard'
 import { MCQ_ACCENT } from '@/shared/theme/accents'
 import { ON_ACCENT } from '@/shared/theme/tokens'
@@ -140,6 +142,8 @@ export default function MCQBrowse({
 }: MCQBrowseProps) {
   const pt = getPulseTheme(dark)
   const navigate = useNavigate()
+  const { user } = useAuth() as { user: { id: string } | null }
+  const dueCount = useDueQuestions(user?.id)?.filter(q => q.module_id === activeModuleObj?.id).length ?? 0
   const { search } = useLocation()
   const [savedSubjectId, chooseDeckSubject] = useRememberedChoice(`study_subject_${activeModuleObj?.id}`)
   const lessonAccuracy = useWeakSpots(questions)
@@ -272,8 +276,8 @@ export default function MCQBrowse({
       )}
 
       <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 16 }}>
-        <Button dark={dark} variant="glass" onClick={() => navigate('/review')}>
-          <BookIcon color={pt.sub} size={14} /> Review Incorrect & Flagged
+        <Button dark={dark} variant="glass" onClick={() => navigate('/review', { state: { moduleId: activeModuleObj?.id } })}>
+          <BookIcon color={pt.sub} size={14} /> Review & Memory{dueCount > 0 && ` · ${dueCount} due`}
         </Button>
       </div>
 

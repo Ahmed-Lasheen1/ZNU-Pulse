@@ -34,6 +34,39 @@ export function shuffle(arr) {
   return a
 }
 
+// Treats every question alike (guests, or no review history yet).
+const noRank = () => 0
+
+// Target share of each review group in a quiz, by the ranks memoryRank returns.
+const MIX = [
+  { ranks: [0, 1], share: 0.4 }, // weak, then learning
+  { ranks: [2], share: 0.4 }, // never answered
+  { ranks: [3], share: 0.2 }, // mastered
+]
+
+// Returns a picker that keeps the whole quiz near the mix, even across many small draws.
+// A group that runs out is covered by the others, so the requested count is still filled.
+function createMixedPicker(rank) {
+  const taken = MIX.map(() => 0)
+
+  // Picks up to `count` questions from one list, always from the group furthest below its share.
+  return (list, count) => {
+    const random = shuffle(list)
+    const groups = MIX.map(({ ranks }) => random.filter(q => ranks.includes(rank(q))).sort((a, b) => rank(a) - rank(b)))
+    const picked = []
+    while (picked.length < count) {
+      let best = -1
+      groups.forEach((group, i) => {
+        if (group.length && (best < 0 || (taken[i] + 1) / MIX[i].share < (taken[best] + 1) / MIX[best].share)) best = i
+      })
+      if (best < 0) break
+      picked.push(groups[best].shift())
+      taken[best]++
+    }
+    return picked
+  }
+}
+
 // Questions eligible for one subject in a stage's simulator.
 export function simulatorPool(questions, subjectId, stage, lessonStageMap, source = null) {
   return questions.filter(q =>
@@ -83,11 +116,12 @@ export function simulatorSourceChoice(questions, rows, stage, lessonStageMap) {
   return { allCount, doctorCount }
 }
 
-// Draws each subject's quota at random and shuffles the whole set.
-/** @param {any[]} questions @param {any[]} rows @param {string} stage @param {any} lessonStageMap @param {string | null} [source] */
-export function drawSimulator(questions, rows, stage, lessonStageMap, source = null) {
+// Draws each subject's quota mixing review groups, and shuffles the whole set.
+/** @param {any[]} questions @param {any[]} rows @param {string} stage @param {any} lessonStageMap @param {string | null} [source] @param {(question: any) => number} [rank] */
+export function drawSimulator(questions, rows, stage, lessonStageMap, source = null, rank = noRank) {
+  const pick = createMixedPicker(rank)
   return shuffle(
-    rows.flatMap(r => shuffle(simulatorPool(questions, r.subject_id, stage, lessonStageMap, source)).slice(0, r.question_count))
+    rows.flatMap(r => pick(simulatorPool(questions, r.subject_id, stage, lessonStageMap, source), r.question_count))
   )
 }
 
@@ -117,15 +151,17 @@ function allocate(sizes, cap) {
   return quotas
 }
 
-// Picks at most `cap` questions, spread across subjects and then lessons in proportion to how many each has.
-export function drawProportional(questions, cap = QUIZ_MAX_QUESTIONS) {
+// Picks at most `cap` questions, spread across subjects and lessons by size; the review mix applies across the whole quiz.
+/** @param {any[]} questions @param {number} [cap] @param {(question: any) => number} [rank] */
+export function drawProportional(questions, cap = QUIZ_MAX_QUESTIONS, rank = noRank) {
   if (questions.length <= cap) return shuffle(questions)
   const subjects = groupBy(questions, q => q.subject_id)
   const subjectQuotas = allocate(subjects.map(group => group.length), cap)
+  const pick = createMixedPicker(rank)
   const picked = subjects.flatMap((group, i) => {
     const lessons = groupBy(group, q => q.lesson_id)
     const lessonQuotas = allocate(lessons.map(lesson => lesson.length), subjectQuotas[i])
-    return lessons.flatMap((lesson, j) => shuffle(lesson).slice(0, lessonQuotas[j]))
+    return lessons.flatMap((lesson, j) => pick(lesson, lessonQuotas[j]))
   })
   return shuffle(picked)
 }
