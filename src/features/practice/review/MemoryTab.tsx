@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useModules } from '@/core/contexts'
 import { saveModulePref } from '@/services/question-memory/modulePrefs'
 import { getPulseTheme, pulseType } from '@/shared/theme/premiumTheme'
@@ -6,7 +6,7 @@ import LiquidGlassCard from '@/shared/ui/glass/liquid-glass-card'
 import Button from '@/shared/ui/controls/Button'
 import { MCQ_ACCENT } from '@/shared/theme/accents'
 import { plural } from '@/shared/utils/format'
-import { useDueQuestions } from '@/services/question-memory/dueQuestions'
+import { useDueQuestions, loadSessionQuestions } from '@/services/question-memory/dueQuestions'
 
 // Questions in one review session.
 const SESSION_SIZE = 20
@@ -37,6 +37,16 @@ export default function MemoryTab({ dark, userId, moduleId, onStart }: {
   // Counts the due questions of one level.
   const count = (level: string) => due?.filter(q => q.level === level).length ?? 0
 
+  // The next session's questions, loaded ahead so Start is instant and works offline afterwards.
+  const [session, setSession] = useState<any[]>([])
+  const sessionIds = due?.slice(0, SESSION_SIZE).map(q => q.id).join(',') ?? ''
+  useEffect(() => {
+    let active = true
+    setSession([])
+    if (sessionIds) loadSessionQuestions(userId, sessionIds.split(',')).then(list => { if (active) setSession(list) })
+    return () => { active = false }
+  }, [userId, sessionIds])
+
   return (
     <LiquidGlassCard dark={dark} style={{ padding: '22px 24px', textAlign: 'center' }}>
       <h3 style={{ ...pulseType.sectionTitle, color: pt.textPrimary, marginBottom: 8 }}>
@@ -47,8 +57,8 @@ export default function MemoryTab({ dark, userId, moduleId, onStart }: {
           ? `${count('weak')} weak · ${count('learning')} learning · ${count('mastered')} mastered`
           : 'Questions come back here when it is time to review them.'}
       </p>
-      {!!due?.length && (
-        <Button dark={dark} variant="solid" size="md" color={MCQ_ACCENT} onClick={() => onStart(due.slice(0, SESSION_SIZE))}>
+      {!!session.length && (
+        <Button dark={dark} variant="solid" size="md" color={MCQ_ACCENT} onClick={() => onStart(session)}>
           Start review →
         </Button>
       )}

@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '@/core/supabase'
 import { cachedQuery, invalidateCache, MINUTE } from '@/core/dataCache'
-import { fetchAllRows } from '@/core/fetchAllRows'
 
 // Review state of one question (the server writes it on submit).
 export interface MemoryRow {
@@ -9,6 +8,9 @@ export interface MemoryRow {
   memory_step: number
   memory_misses: number
   memory_due_on: string
+  module_id: string
+  lesson_id: string | null
+  stages: string[] | null
 }
 
 export type MemoryMap = Map<string, MemoryRow>
@@ -17,16 +19,8 @@ const memoryKey = (userId: string) => `user:${userId}:memory`
 
 // Loads the student's tracked questions, falling back to the saved copy offline.
 export async function loadMemory(userId: string): Promise<MemoryRow[]> {
-  const { data } = await cachedQuery(
-    memoryKey(userId),
-    () => fetchAllRows(() => supabase
-      .from('answered_questions')
-      .select('question_id, memory_step, memory_misses, memory_due_on')
-      .eq('user_id', userId)
-      .not('memory_due_on', 'is', null)
-      .order('question_id')),
-    { ttl: MINUTE }
-  )
+  // One database function returns everything in a single request, whatever the number of rows.
+  const { data } = await cachedQuery(memoryKey(userId), () => supabase.rpc('get_question_memory'), { ttl: MINUTE })
   return (data as MemoryRow[] | null) || []
 }
 

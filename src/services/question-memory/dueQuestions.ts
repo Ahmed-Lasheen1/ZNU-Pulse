@@ -8,9 +8,19 @@ import { loadModulePrefs } from '@/services/question-memory/modulePrefs'
 import { listPendingAttempts } from '@/services/offline/offlineAttempts'
 import { isDue, memoryLevel, useMemory } from '@/services/question-memory/memory'
 
-const COLUMNS = 'id, question, option_a, option_b, option_c, option_d, module_id, subject_id, lesson_id, stages'
-// Ids sent per request, to keep the URL short.
-const BATCH = 100
+const COLUMNS = 'id, question, option_a, option_b, option_c, option_d, module_id, subject_id, lesson_id'
+
+// Loads the text of one review session (students read questions_public, which has no answer keys).
+export async function loadSessionQuestions(userId: string, ids: string[]) {
+  const { data } = await cachedQuery(
+    // The key names every id, so two different sessions never share a saved copy.
+    `user:${userId}:memory-session:${ids.map(id => id.slice(0, 8)).join('')}`,
+    () => supabase.from('questions_public').select(COLUMNS).in('id', ids),
+    { ttl: MINUTE }
+  )
+  const byId = new Map(((data as any[] | null) || []).map(q => [q.id, q]))
+  return ids.map(id => byId.get(id)).filter(Boolean)
+}
 
 // Loads the due questions (weak first) and the modules they belong to. A module is left out when the
 // student stopped it, or its exams are held and the student did not resume it. `reload` re-reads the choices.
@@ -21,24 +31,14 @@ export function useDueQuestions(userId: string | undefined, reload = 0) {
   useEffect(() => {
     if (!rows) return
     let active = true
-    // Fetches question details in batches, then applies the finished-exam rule per module.
+    // Works out what is due from the loaded rows, without downloading any question text.
     async function load() {
       // Questions answered offline and still waiting to sync are not asked again.
       const pending = await listPendingAttempts(userId)
       const answered = new Set(pending.flatMap((a: any) => a.answers.filter((x: any) => x.answer).map((x: any) => x.id)))
-      const dueRows = rows!.filter(row => isDue(row) && !answered.has(row.question_id)).sort((a, b) => a.question_id.localeCompare(b.question_id))
+      const dueRows = rows!.filter(row => isDue(row) && !answered.has(row.question_id))
       const levels = new Map(dueRows.map(row => [row.question_id, memoryLevel(row)]))
-      const questions: any[] = []
-      for (let i = 0; i < dueRows.length; i += BATCH) {
-        const ids = dueRows.slice(i, i + BATCH).map(row => row.question_id)
-        const { data } = await cachedQuery(
-          // The key names every id, so two different batches never share a saved copy.
-          `user:${userId}:memory-questions:${ids.map(id => id.slice(0, 8)).join('')}`,
-          () => supabase.from('questions').select(COLUMNS).in('id', ids),
-          { ttl: MINUTE }
-        )
-        questions.push(...((data as any[] | null) || []))
-      }
+      const questions = dueRows.map(row => ({ id: row.question_id, module_id: row.module_id, lesson_id: row.lesson_id, stages: row.stages }))
       const [{ data: exams }, { map: lessonStages }] = await Promise.all([fetchExamSchedules(), fetchLessonStageMap()])
       const prefs = await loadModulePrefs(userId!)
       const byModule = new Map<string, any[]>()
