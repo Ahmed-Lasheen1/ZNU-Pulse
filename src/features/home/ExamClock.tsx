@@ -6,6 +6,14 @@ const COLON_X = [672, 794]
 const UNIT_X = [612, 734, 856]
 const DIGIT_SCALE = 0.44
 
+// Heartbeat (lub-dub) of a changed digit. Two identical keyframes: switching between them restarts the beat
+// without remounting the digit, so its writing animation keeps running.
+const BEAT_CSS = ['A', 'B']
+  .map(n => `
+    .clock-digit-${n} { animation: clockDigit${n} 0.55s ease-out; transform-box: fill-box; transform-origin: center; }
+    @keyframes clockDigit${n} { 0% { transform: scale(1) } 20% { transform: scale(1.25) } 40% { transform: scale(1) } 60% { transform: scale(1.12) } 100% { transform: scale(1) } }`)
+  .join('')
+
 interface ExamClockProps {
   // Time left in milliseconds.
   left: number
@@ -24,37 +32,32 @@ function clockDigits(ms: number) {
     .map(Number)
 }
 
-// Handwritten live clock: a light runs through the digits, and a changed digit pumps as it is rewritten.
+// Handwritten live clock: the digits are written in the phase color, in step with the ECG light like the day number.
+// The writing classes come from ExamCountdown.
 export default function ExamClock({ left, ink, color, animate }: ExamClockProps) {
   return (
     <g fill="none" strokeLinecap="round" strokeLinejoin="round">
-      <style>{`
-        .clock-pump { animation: clockPump 0.55s ease-out; transform-box: fill-box; transform-origin: center; }
-        .clock-write { stroke-dasharray: 1 2; animation: clockWrite 0.45s ease-out; }
-        .clock-light { stroke-dasharray: 0.22 0.78; animation: clockLight 1.6s linear infinite; }
+      <style>{BEAT_CSS + `
         .clock-beat { animation: clockBeat 1s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
-        @keyframes clockPump { 0% { transform: scale(0.7) } 30% { transform: scale(1.28) } 50% { transform: scale(0.96) } 70% { transform: scale(1.1) } 100% { transform: scale(1) } }
-        @keyframes clockWrite { from { stroke-dashoffset: 1 } to { stroke-dashoffset: 0 } }
-        @keyframes clockLight { from { stroke-dashoffset: 1 } to { stroke-dashoffset: 0 } }
         @keyframes clockBeat { 0%,100% { transform: scale(1) } 15% { transform: scale(1.5) } 30% { transform: scale(1) } }
       `}</style>
 
       {/* Invisible area that makes the whole clock easy to tap. */}
       <rect x="560" y="255" width="360" height="145" fill="transparent" />
 
+      {/* A changed digit takes over mid-animation, so all six keep writing together. */}
       {clockDigits(left).map((digit, i) => (
-        <g key={i} transform={`translate(${DIGIT_X[i]} 272) scale(${DIGIT_SCALE})`}>
-          {/* Keyed by value, so a new digit pumps and writes itself. */}
-          <g key={digit} className={animate ? 'clock-pump' : undefined}>
-            <path d={DIGITS[digit]} stroke={ink} strokeWidth="17" pathLength="1" className={animate ? 'clock-write' : undefined} />
+        <g key={i} stroke={color} transform={`translate(${DIGIT_X[i]} 272) scale(${DIGIT_SCALE})`}>
+          {/* Each step of a countdown flips odd and even (including 0 to 9 and 0 to 5), so every change beats. */}
+          <g className={animate ? `clock-digit-${digit % 2 ? 'A' : 'B'}` : undefined}>
+            {/* Faint copy keeps the time readable between beats. */}
+            <path d={DIGITS[digit]} strokeWidth="15" strokeOpacity="0.55" />
+            <path d={DIGITS[digit]} strokeWidth="17" pathLength="1" className={animate ? 'exam-anim exam-write' : undefined} />
           </g>
-          {/* The light keeps its place when the digit changes; the delay makes it travel left to right. */}
-          {animate && (
-            <path d={DIGITS[digit]} stroke={color} strokeWidth="19" pathLength="1" className="clock-light" style={{ animationDelay: `${i * 0.16 - 1.6}s` }} />
-          )}
         </g>
       ))}
 
+      {/* Blinking colons. */}
       {COLON_X.map(x => (
         <g key={x} className={animate ? 'clock-beat' : undefined} fill={color}>
           <circle cx={x} cy="292" r="6" />
@@ -62,6 +65,7 @@ export default function ExamClock({ left, ink, color, animate }: ExamClockProps)
         </g>
       ))}
 
+      {/* Unit names under each pair. */}
       {['hours', 'min', 'sec'].map((unit, i) => (
         <text key={unit} x={UNIT_X[i]} y="385" textAnchor="middle" fontSize="26" fill={ink} opacity="0.75">{unit}</text>
       ))}
