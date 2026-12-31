@@ -21,6 +21,8 @@ const SITE_FIELDS = {
   'home-exam-schedules': 'examSchedules',
 }
 const MODULE_KEY = /^(questions|flashcards|summaries|facets|simulator|answer-keys):(.+)$/
+// A module's full schedule list, kept in site.json.
+const SCHEDULE_KEY = /^schedules:(.+)$/
 
 const memo = new Map()
 
@@ -33,6 +35,11 @@ function locate(key) {
     return kind === 'answer-keys'
       ? { name: `${id}-answers`, scope: id, field: 'answerKeys' }
       : { name: id, scope: id, field: kind }
+  }
+  const schedule = SCHEDULE_KEY.exec(key)
+  if (schedule) {
+    const pick = rows => rows.filter(row => row.module_id === schedule[1])
+    return { name: 'site', scope: 'site', field: 'schedules', pick }
   }
   if (SITE_FIELDS[key]) return { name: 'site', scope: 'site', field: SITE_FIELDS[key] }
   const field = REFERENCE_FIELDS[key]
@@ -83,12 +90,13 @@ function readFile(name) {
 export async function readPublished(key) {
   const location = locate(key)
   if (!location) return null
-  const { name, scope, field } = location
+  const { name, scope, field, pick = value => value } = location
   const [file, versions] = await Promise.all([readFile(name), quickVersions()])
   if (!file?.[field]) return null
-  if (!versions) return { data: file[field], state: 'unconfirmed' }
+  const data = pick(file[field])
+  if (!versions) return { data, state: 'unconfirmed' }
   // Without a 'site' version the database cannot report site edits, so the file is not trusted.
   if (scope === 'site' && !(scope in versions)) return null
   // An older file than the database means the admin has edited since publishing.
-  return { data: file[field], state: file.version < (versions[scope] ?? 0) ? 'outdated' : 'current' }
+  return { data, state: file.version < (versions[scope] ?? 0) ? 'outdated' : 'current' }
 }

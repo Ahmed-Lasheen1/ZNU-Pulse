@@ -125,6 +125,7 @@ async function handler(req, res) {
       driveUrl: setting('drive_url'),
       examSchedules: await rows(() => table('schedules', 'id, title, dates, exam_times, module_id, stage')
         .eq('type', 'exam').not('dates', 'is', null).order('id')),
+      schedules: await rows(() => table('schedules').order('created_at').order('id')),
     })
   }
 
