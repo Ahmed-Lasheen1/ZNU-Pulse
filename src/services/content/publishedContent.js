@@ -14,14 +14,27 @@ const REFERENCE_FIELDS = {
   'lesson-stages': 'lessonStages',
   'module-stages': 'moduleStages',
 }
-const MODULE_KEY = /^(questions|flashcards|summaries|facets):(.+)$/
+// Cache keys of the shared site data, mapped to their field in site.json.
+const SITE_FIELDS = {
+  'home-announcement': 'announcement',
+  'drive-url': 'driveUrl',
+  'home-exam-schedules': 'examSchedules',
+}
+const MODULE_KEY = /^(questions|flashcards|summaries|facets|simulator|answer-keys):(.+)$/
 
 const memo = new Map()
 
 // Returns where a cache key lives in the published files, or null when it is not published.
 function locate(key) {
   const match = MODULE_KEY.exec(key)
-  if (match) return { name: match[2], scope: match[2], field: match[1] }
+  if (match) {
+    const [, kind, id] = match
+    // Answers live in their own file, so opening a module downloads them separately.
+    return kind === 'answer-keys'
+      ? { name: `${id}-answers`, scope: id, field: 'answerKeys' }
+      : { name: id, scope: id, field: kind }
+  }
+  if (SITE_FIELDS[key]) return { name: 'site', scope: 'site', field: SITE_FIELDS[key] }
   const field = REFERENCE_FIELDS[key]
   return field ? { name: 'index', scope: 'ref', field } : null
 }
@@ -74,6 +87,8 @@ export async function readPublished(key) {
   const [file, versions] = await Promise.all([readFile(name), quickVersions()])
   if (!file?.[field]) return null
   if (!versions) return { data: file[field], state: 'unconfirmed' }
+  // Without a 'site' version the database cannot report site edits, so the file is not trusted.
+  if (scope === 'site' && !(scope in versions)) return null
   // An older file than the database means the admin has edited since publishing.
   return { data: file[field], state: file.version < (versions[scope] ?? 0) ? 'outdated' : 'current' }
 }

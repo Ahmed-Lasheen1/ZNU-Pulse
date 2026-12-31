@@ -15,7 +15,7 @@ export function fetchHomeAnnouncement(onUpdate) {
   return cachedQuery(
     ANNOUNCEMENT_KEY,
     () => supabase.from('site_settings').select('value').eq('key', 'home_announcement').maybeSingle(),
-    { ttl: 5 * MINUTE, onUpdate: result => { if (!result.error) onUpdate?.(result.data?.value || '') } }
+    { ttl: 5 * MINUTE, versioned: true, onUpdate: result => { if (!result.error) onUpdate?.(result.data?.value || '') } }
   )
 }
 
@@ -29,7 +29,7 @@ export function fetchExamSchedules() {
   return cachedQuery(
     EXAMS_KEY,
     () => supabase.from('schedules').select('id, title, dates, exam_times, module_id, stage').eq('type', 'exam').not('dates', 'is', null),
-    { ttl: 10 * MINUTE }
+    { ttl: 10 * MINUTE, versioned: true }
   )
 }
 

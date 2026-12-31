@@ -8,7 +8,7 @@ export async function fetchDriveUrl() {
   const { data } = await cachedQuery(
     KEY,
     () => supabase.from('site_settings').select('value').eq('key', 'drive_url').maybeSingle(),
-    { ttl: 10 * MINUTE }
+    { ttl: 10 * MINUTE, versioned: true }
   )
   return data?.value || ''
 }

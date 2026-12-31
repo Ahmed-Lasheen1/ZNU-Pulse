@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { requireAdmin } from '../_lib/auth.js'
 import { getAdminClient, fetchAllRows, requireCronSecret, safeHandler } from '../_lib/webpush.js'
 
@@ -30,24 +31,30 @@ async function getFile(name, accept) {
   return res.json()
 }
 
-// Creates or replaces one JSON file.
+// The id git gives a file with this content.
+const gitSha = content => createHash('sha1').update(`blob ${content.length}\0`).update(content).digest('hex')
+
+// Creates or replaces one JSON file; returns false when the published one is already identical.
 async function putFile(name, body) {
   // The object and raw formats also work for files over 1 MB.
   const sha = (await getFile(name, 'application/vnd.github.object+json'))?.sha
+  const content = Buffer.from(JSON.stringify(body))
+  if (sha === gitSha(content)) return false
   const saved = await github(name, {
     method: 'PUT',
     body: JSON.stringify({
       message: `Publish content: ${name}`,
-      content: Buffer.from(JSON.stringify(body)).toString('base64'),
+      content: content.toString('base64'),
       branch: BRANCH,
       sha,
     }),
   })
   if (!saved.ok) throw new Error(`GitHub write failed for ${name}: ${saved.status}`)
+  return true
 }
 
-// Publishes the public study content (never answers or explanations) as JSON files.
-// The admin button rewrites every file; the scheduled job rewrites only files older than the database.
+// Publishes the shared study content, answers included, as public JSON files. Only changed files are written.
+// The scheduled job also skips reading data for files that are already at the database version.
 async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' })
   const supabase = getAdminClient('publish-content')
@@ -70,26 +77,34 @@ async function handler(req, res) {
   const isCurrent = async (name, version) =>
     scheduled && (await getFile(name, 'application/vnd.github.raw+json'))?.version === version
 
+  // Writes one file and counts it when it changed.
+  const publish = async (name, body) => { if (await putFile(name, body)) files++ }
+
   for (const { id } of modules) {
     const version = versions[id] ?? 0
-    if (await isCurrent(id, version)) continue
+    if (await isCurrent(id, version) && await isCurrent(`${id}-answers`, version)) continue
     // Loads all of this module's rows from one table, oldest first.
     const inModule = (name, columns) => rows(() => table(name, columns).eq('module_id', id).order('created_at').order('id'))
     const facets = await supabase.rpc('get_module_content_facets', { p_module_id: id })
     if (facets.error) throw new Error(facets.error.message)
-    await putFile(id, {
+    const answers = await rows(() => table('questions', 'id, correct, explanation').eq('module_id', id).order('id'))
+    await publish(`${id}-answers`, {
+      version,
+      answerKeys: answers.map(({ id: question_id, correct, explanation }) => ({ question_id, correct, explanation })),
+    })
+    await publish(id, {
       version,
       questions: await inModule('questions', 'id, question, option_a, option_b, option_c, option_d, exam_type, module_id, subject_id, lesson_id, source, created_at, stages'),
       flashcards: await inModule('flashcards', 'id, lesson_id, front, back, created_at, stages'),
       summaries: await inModule('summaries'),
       facets: facets.data,
+      simulator: await rows(() => table('stage_simulator_config', 'stage, subject_id, question_count').eq('module_id', id).order('id')),
     })
-    files++
   }
 
   const refVersion = versions.ref ?? 0
   if (!(await isCurrent('index', refVersion))) {
-    await putFile('index', {
+    await publish('index', {
       version: refVersion,
       modules,
       subjects: await rows(() => table('subjects').order('created_at').order('id')),
@@ -97,7 +112,20 @@ async function handler(req, res) {
       lessonStages: await rows(() => table('lesson_exam_stages', 'lesson_id, stage, title').order('lesson_id').order('stage')),
       moduleStages: await rows(() => table('module_exam_stages', 'module_id, value, title, emoji, color, position').order('position').order('module_id').order('value')),
     })
-    files++
+  }
+
+  const siteVersion = versions.site ?? 0
+  if (!(await isCurrent('site', siteVersion))) {
+    const settings = await rows(() => table('site_settings', 'key, value').in('key', ['home_announcement', 'drive_url']).order('key'))
+    // The same shape the app gets from a single-row read.
+    const setting = key => ({ value: settings.find(row => row.key === key)?.value ?? '' })
+    await publish('site', {
+      version: siteVersion,
+      announcement: setting('home_announcement'),
+      driveUrl: setting('drive_url'),
+      examSchedules: await rows(() => table('schedules', 'id, title, dates, exam_times, module_id, stage')
+        .eq('type', 'exam').not('dates', 'is', null).order('id')),
+    })
   }
 
   return res.status(200).json({ modules: modules.length, files })

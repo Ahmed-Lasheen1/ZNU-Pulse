@@ -24,6 +24,9 @@ import { SiteHeader, SiteFooter, ScrollToTop, RouteSeo } from '@/app/AppShell'
 import { ensureProfile, readStoredUser } from '@/app/session'
 import { AuthContextProvider, ModulesContextProvider } from '@/app/ContextProviders'
 
+// Longest wait for the profile before pages stop showing it as loading.
+const PROFILE_WAIT_MS = 5000
+
 // Root component: color mode, auth session, modules list and the app shell.
 export default function App() {
   const [dark, setDark] = useState(() => storageGet('znu_theme') !== 'light')
@@ -152,7 +155,10 @@ export default function App() {
       const { data: { session } } = await supabase.auth.getSession()
       const sessionUser = session?.user ?? (!navigator.onLine ? readStoredUser() : null)
       setUser(sessionUser)
-      if (sessionUser) await handleSignedIn(sessionUser)
+      // Pages stop waiting for the profile after a few seconds; it still loads in the background.
+      if (sessionUser) {
+        await Promise.race([handleSignedIn(sessionUser), new Promise(resolve => setTimeout(resolve, PROFILE_WAIT_MS))])
+      }
       cleanUpAuthHash()
       setAuthLoaded(true)
     }

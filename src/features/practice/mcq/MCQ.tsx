@@ -31,6 +31,8 @@ import MCQExamFlow from '@/features/practice/mcq/MCQExamFlow'
 const OFFLINE_KEYS_MESSAGE = "Answer keys for this module aren't saved on this device — open it once while online."
 const OFFLINE_SAVED_MESSAGE = "Saved on this device — it will sync when you're back online. Points are added when it syncs."
 const OFFLINE_SAVE_FAILED_MESSAGE = "This device couldn't save the attempt — your results are shown here only."
+// Longest wait for the server to grade a finished quiz.
+const SUBMIT_TIMEOUT_MS = 10000
 
 type StartType = 'mock' | 'practice' | 'simulator'
 
@@ -758,6 +760,9 @@ export default function MCQ({ dark }: { dark: boolean }) {
 
     if (navigator.onLine) {
       attemptedOnline = true
+      // A database that does not answer in time counts as a failure, so the quiz is graded on the device.
+      const controller = new AbortController()
+      const submitTimer = setTimeout(() => controller.abort(), SUBMIT_TIMEOUT_MS)
       const response = user
         ? await supabase.rpc('submit_quiz_attempt', {
             p_answers: payload,
@@ -767,8 +772,9 @@ export default function MCQ({ dark }: { dark: boolean }) {
             p_time_sec: timeSec,
             p_stage: quizStage,
             p_attempt_id: attemptId
-          })
-        : await supabase.rpc('grade_mcq', { p_answers: payload })
+          }).abortSignal(controller.signal)
+        : await supabase.rpc('grade_mcq', { p_answers: payload }).abortSignal(controller.signal)
+      clearTimeout(submitTimer)
 
       if (!isMountedRef.current) {
         if (!response.error && user) clearActiveExam(user)

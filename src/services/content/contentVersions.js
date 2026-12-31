@@ -6,6 +6,8 @@ import { invalidateSubjectsCache } from '@/services/content/subjects'
 import { invalidateLessonsCache } from '@/services/content/lessons'
 import { invalidateLessonStagesCache } from '@/services/content/lessonStages'
 import { invalidateModuleStagesCache } from '@/services/content/moduleStages'
+import { invalidateHomeAnnouncement, invalidateExamSchedules } from '@/services/content/homeData'
+import { invalidateDriveUrlCache } from '@/services/content/siteSettings'
 
 const STORE_KEY = 'content-versions'
 const MIN_INTERVAL_MS = 60 * 1000
@@ -30,6 +32,10 @@ async function run(force) {
         invalidateLessonsCache()
         invalidateLessonStagesCache()
         invalidateModuleStagesCache()
+      } else if (scope === 'site') {
+        invalidateHomeAnnouncement()
+        invalidateExamSchedules()
+        invalidateDriveUrlCache()
       } else {
         invalidateModuleContent(scope)
       }
