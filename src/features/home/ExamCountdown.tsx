@@ -65,20 +65,23 @@ export default function ExamCountdown({ dark, exam, color, seconds, animate, onO
         examDate={exam.date} todayDate={cairoToday(new Date(now))} time={time}
       />
 
-      {/* Time left: the live clock near the start, otherwise the handwritten day count. */}
-      {showClock ? (
-        <ExamClock left={left} ink={ink} color={color} animate={animate} />
-      ) : (
-        <g fill="none" stroke={color} strokeLinecap="round" strokeLinejoin="round">
-          <rect x="620" y="180" width="180" height="260" fill="transparent" stroke="none" />
-          <g transform="translate(640 185) scale(1.25)">
-            {/* Faint copy keeps the number readable between beats. */}
-            <path d={glyph} strokeWidth="11" strokeOpacity="0.25" />
-            <path d={glyph} className={anim('exam-write')} pathLength="1" strokeWidth="13" />
+      {/* Time left: the live clock near the start, otherwise the handwritten day count.
+          Shifted right and up so it stays clear of the ECG line. */}
+      <g transform="translate(26 -18)">
+        {showClock ? (
+          <ExamClock left={left} ink={ink} color={color} animate={animate} />
+        ) : (
+          <g fill="none" stroke={color} strokeLinecap="round" strokeLinejoin="round">
+            <rect x="620" y="180" width="180" height="260" fill="transparent" stroke="none" />
+            <g transform="translate(640 185) scale(1.25)">
+              {/* Faint copy keeps the number readable between beats. */}
+              <path d={glyph} strokeWidth="11" strokeOpacity="0.25" />
+              <path d={glyph} className={anim('exam-write')} pathLength="1" strokeWidth="13" />
+            </g>
+            <text x="702" y="425" textAnchor="middle" fontSize="30" fill={ink} stroke="none">{caption}</text>
           </g>
-          <text x="702" y="425" textAnchor="middle" fontSize="30" fill={ink} stroke="none">{caption}</text>
-        </g>
-      )}
+        )}
+      </g>
 
       {/* Exam and module names, wrapping when long. */}
       <foreignObject x="200" y="735" width="654" height="160">
