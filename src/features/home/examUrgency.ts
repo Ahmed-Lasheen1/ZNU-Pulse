@@ -1,10 +1,8 @@
 import { useEffect, useState } from 'react'
 import type { UpcomingExam } from '@/features/home/upcomingExam'
 
-const HOUR_MS = 60 * 60 * 1000
 // The live clock replaces the day number this close to the start time.
-export const CLOCK_WINDOW_MS = 24 * HOUR_MS
-const RED_WINDOW_MS = 6 * HOUR_MS
+export const CLOCK_WINDOW_MS = 24 * 60 * 60 * 1000
 
 export type ExamUrgency = 'blue' | 'violet' | 'amber' | 'red'
 
@@ -16,12 +14,11 @@ export const URGENCY_COLORS: Record<ExamUrgency, { dark: string; light: string }
   red: { dark: '#ef4444', light: '#dc2626' },
 }
 
-// How urgent an exam is at a given moment.
-function urgencyAt(exam: UpcomingExam, now: number): ExamUrgency {
-  const left = exam.startsAt === null ? null : exam.startsAt - now
-  if (left !== null && left <= CLOCK_WINDOW_MS) return left < RED_WINDOW_MS ? 'red' : 'amber'
-  if (exam.days === 0) return 'red'
-  return exam.days <= 2 ? 'amber' : exam.days <= 4 ? 'violet' : 'blue'
+// Color phase by calendar days left: 6+ blue, 4–5 violet, 2–3 amber, 1 or less red.
+function urgencyFor(days: number): ExamUrgency {
+  if (days <= 1) return 'red'
+  if (days <= 3) return 'amber'
+  return days <= 5 ? 'violet' : 'blue'
 }
 
 // Seconds one pass of the light takes: shorter as the exam gets closer.
@@ -49,5 +46,5 @@ export function useSecondClock(exam: UpcomingExam | null) {
 // The exam's urgency and light duration; null when there is no exam.
 export function useExamLight(exam: UpcomingExam | null) {
   const now = useSecondClock(exam)
-  return exam ? { urgency: urgencyAt(exam, now), seconds: beamSeconds(exam, now) } : null
+  return exam ? { urgency: urgencyFor(exam.days), seconds: beamSeconds(exam, now) } : null
 }
